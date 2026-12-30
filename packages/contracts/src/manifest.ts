@@ -1,0 +1,109 @@
+import { z } from "zod";
+import { Archetype, AssetPath, Id, Locale, Mode, SCHEMA_VERSION, Sha256, SpokenText, URL_LIKE } from "./common.js";
+import { AiFact, Disclosure, decideDisclosure } from "./disclosure.js";
+
+const Sfx = z.strictObject({
+  asset: AssetPath,
+  offset_sec: z.number().min(0),
+  gain_db: z.number().min(-40).max(0),
+});
+
+const SceneBase = z.strictObject({
+  id: z.string().regex(/^sc_[a-z0-9_]{2,40}$/),
+  duration_sec: z.number().min(0.5).max(180),
+  caption_text: z.string().min(1).max(600),
+  claim_ids: z.array(Id).default([]),
+  sfx: z.array(Sfx).max(6).default([]),
+});
+
+const Crop = z.strictObject({
+  x: z.int().min(0), y: z.int().min(0), w: z.int().min(2), h: z.int().min(2),
+});
+
+/** Tramo de un vídeo existente. Conserva su audio, por eso no hay texto para TTS. */
+const ClipScene = SceneBase.extend({
+  renderer: z.literal("clip"),
+  source_sha256: Sha256,
+  in_sec: z.number().min(0),
+  out_sec: z.number().positive(),
+  layout: z.enum(["face_track", "split_v", "screen_over_cam", "blur_fit"]),
+  crops: z.array(Crop).max(2).default([]),
+  tts_spoken_text: z.null(),
+});
+
+const HyperframesScene = SceneBase.extend({
+  renderer: z.literal("hyperframes"),
+  template: z.string().regex(/^[a-z0-9_]{3,60}$/),
+  template_vars: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
+  media_assets: z.array(AssetPath).default([]),
+  tts_spoken_text: SpokenText,
+});
+
+export const VariantManifest = z
+  .strictObject({
+    schema_version: z.literal(SCHEMA_VERSION),
+    variant_id: Id,
+    batch_id: Id,
+    campaign_id: Id,
+    profile_id: Id,
+    version: z.int().min(1),
+    locale: Locale,
+    derived_from: Id.nullable(),
+    mode: Mode,
+    visual_archetype: Archetype,
+    hook_strategy: z.enum([
+      "pain_point", "paradox", "number_first", "demo_first", "question", "mistake", "before_after",
+    ]),
+    compliance: z.strictObject({ ai_facts: z.array(AiFact), disclosure: Disclosure }),
+    canvas: z.strictObject({
+      width: z.literal(1080),
+      height: z.literal(1920),
+      fps: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(50), z.literal(60)]),
+      safe_zone: z.strictObject({
+        top_px: z.literal(269), bottom_px: z.literal(672), left_px: z.literal(65), right_px: z.literal(120),
+      }),
+    }),
+    audio: z.strictObject({
+      tts: z
+        .strictObject({ engine: z.enum(["zonos3_mini", "qwen3_tts"]), voice_id: z.string().min(1) })
+        .nullable(),
+      music_track: AssetPath.nullable(),
+      music_ducking: z.boolean(),
+      target_lufs: z.literal(-16),
+    }),
+    scenes: z.array(z.discriminatedUnion("renderer", [ClipScene, HyperframesScene])).min(1).max(40),
+    platform_copy: z.strictObject({
+      youtube: z.strictObject({ title: z.string().min(1).max(100), description: z.string().max(5000) }),
+      instagram: z.strictObject({ caption: z.string().max(2200) }),
+      tiktok: z.strictObject({ caption: z.string().max(2200) }),
+      x: z.strictObject({ text: z.string().min(1).max(280) }),
+    }),
+  })
+  .superRefine((m, ctx) => {
+    const fail = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: "custom", path, message });
+    const total = m.scenes.reduce((s, x) => s + x.duration_sec, 0);
+    if (total < 3 || total > 180) fail(["scenes"], `duración total ${total.toFixed(2)} s fuera de 3-180`);
+    if (new Set(m.scenes.map((s) => s.id)).size !== m.scenes.length) fail(["scenes"], "id de escena repetido");
+    m.scenes.forEach((s, i) => {
+      if (s.renderer === "clip") {
+        if (Math.abs(s.out_sec - s.in_sec - s.duration_sec) > 0.05)
+          fail(["scenes", i, "duration_sec"], "no coincide con out_sec - in_sec");
+        const need = s.layout === "split_v" || s.layout === "screen_over_cam" ? 2 : 0;
+        if (s.crops.length < need) fail(["scenes", i, "crops"], `${s.layout} necesita 2 recortes`);
+      }
+    });
+    const speaks = m.scenes.some((s) => s.renderer === "hyperframes");
+    if (speaks && !m.audio.tts) fail(["audio", "tts"], "hay escenas con locución y falta la voz");
+    const voiceFacts = ["generic_synthetic_voice", "own_cloned_voice"] as const;
+    if (m.audio.tts && !voiceFacts.some((f) => m.compliance.ai_facts.includes(f)))
+      fail(["compliance", "ai_facts"], "se usa TTS y no consta");
+    const expected = decideDisclosure(m.compliance.ai_facts);
+    for (const k of Object.keys(expected) as (keyof typeof expected)[])
+      if (expected[k] && !m.compliance.disclosure[k])
+        fail(["compliance", "disclosure", k], "se puede añadir una etiqueta, pero no quitar una obligatoria");
+    if (URL_LIKE.test(m.platform_copy.x.text)) fail(["platform_copy", "x", "text"], "sin enlaces en X");
+    if ((m.derived_from === null) !== (m.locale === "es"))
+      fail(["derived_from"], "en v1 el español es el original y el inglés la derivada");
+  });
+export type VariantManifest = z.infer<typeof VariantManifest>;

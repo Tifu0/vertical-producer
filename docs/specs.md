@@ -2,15 +2,15 @@
 
 Estado: propuesta del 30-12-2026, pendiente de tu revisión. Investigación de partida: [RESEARCH_REPORT.md](RESEARCH_REPORT.md). Cuando este documento y el informe se contradicen, manda este documento.
 
-Los bloques `ts` y `sql` marcados con `// file:` o `-- file:` son contratos ejecutables: el sprint 1 los copia tal cual a esa ruta.
+**Qué va aquí:** solo lo que no se entiende leyendo el código: decisiones, motivos, reglas de las plataformas y lo que ocurre cuando algo falla. Los campos, tipos, tablas y transiciones están en [`packages/contracts`](../packages/contracts) y no se repiten. Si una sección pasa a ser evidente en el código, se borra en la misma PR.
 
 ## 1. Decisiones que condicionan todo lo demás
 
 | # | Decisión | Motivo |
 | --- | --- | --- |
 | D1 | **Coste adicional 0 €.** Solo se pagan las suscripciones de IA. | Decisión de Germán. Descarta la API de X, ElevenLabs, Replicate, el VPS, Workers Paid y los puentes de pago. |
-| D2 | **X se publica de forma asistida.** El sistema prepara el MP4 y el texto, y abre el compositor de X. | Cada post por API cuesta [0,015 $ y no hay nivel gratuito](https://docs.x.com/x-api/getting-started/pricing.md). |
-| D3 | **TikTok usa Inbox con una app en Sandbox**; si no funciona, publicación asistida. | Las [normas de revisión](https://developers.tiktok.com/doc/app-review-guidelines) rechazan apps «for private or personal use», así que no contamos con la aprobación. El [Sandbox](https://developers.tiktok.com/docs/en/add-a-sandbox) admite hasta 10 cuentas propias sin revisión. **Sin verificar:** que Sandbox entregue borradores de Inbox (tarea S4-01). |
+| D2 | **X se publica de forma asistida.** El sistema prepara el MP4 y el texto, y abre el compositor de X; tú publicas. Automatizar su web está prohibido (§7.6). | Cada post por API cuesta [0,015 $ y no hay nivel gratuito](https://docs.x.com/x-api/getting-started/pricing.md). |
+| D3 | **TikTok usa Inbox con una app en Sandbox**; si no funciona, el agente lo sube desde tu navegador (§7.6). | Las [normas de revisión](https://developers.tiktok.com/doc/app-review-guidelines) rechazan apps «for private or personal use», así que no contamos con la aprobación. El [Sandbox](https://developers.tiktok.com/docs/en/add-a-sandbox) admite hasta 10 cuentas propias sin revisión. **Sin verificar:** que Sandbox entregue borradores de Inbox (tarea S4-01). |
 | D4 | **YouTube se sube siempre desde el PC** con `status.publishAt`. | Google ejecuta la programación. No gasta nube. |
 | D5 | **Instagram y TikTok salen de la nube**: ambos descargan el vídeo desde una URL, sin streaming binario en Workers. | [`PULL_FROM_URL` en Inbox](https://developers.tiktok.com/doc/content-posting-api-reference-upload-video) y `video_url` en Instagram. |
 | D6 | **Subdominio gratuito `*.workers.dev`.** El Worker sirve los MP4 de R2. | No hay dominio propio. |
@@ -117,527 +117,19 @@ La derivada pasa el QA completo y se encola sin otra aprobación, tal como pidi�
 
 ## 4. Contratos
 
-La fuente es Zod 4. `pnpm contracts:build` genera `packages/contracts/schemas/*.json` y Python valida contra esos JSON Schema. La CI falla si los generados no coinciden. Las reglas cruzadas (`superRefine`) solo existen en Zod, por lo que **todo JSON pasa por `vs` antes de llegar a Python**.
+La fuente es Zod. `S1-02` genera los JSON Schema con los que valida Python. Las reglas que cruzan campos solo existen en Zod, así que **todo JSON pasa por `vs` antes de llegar a Python**.
 
-```ts
-// file: packages/contracts/src/common.ts
-import { z } from "zod";
+| Contrato | Archivo | Lo que no es evidente |
+| --- | --- | --- |
+| `CampaignBrief` | [`brief.ts`](../packages/contracts/src/brief.ts) | Una promoción exige `allowed_claims`: es lo que impide que el agente invente ventajas de un producto. |
+| `VariantManifest` | [`manifest.ts`](../packages/contracts/src/manifest.ts) | Las escenas `clip` conservan su audio original y por eso llevan `tts_spoken_text: null`. En el resto, el texto hablado no admite cifras, porque los modelos de voz fallan al leer fechas. |
+| `QAReport` | [`qa.ts`](../packages/contracts/src/qa.ts) | Deben constar los 21 controles. Un control que no se ha ejecutado es un informe no válido, no un aprobado. |
+| `ReviewPatch` | [`patch.ts`](../packages/contracts/src/patch.ts) | Lista cerrada de campos editables. Un comentario nunca puede cambiar la etiqueta de IA, los identificadores ni el volumen. |
+| `PublishJob` | [`publish.ts`](../packages/contracts/src/publish.ts) | El payload es autosuficiente. La clave de idempotencia no incluye la hora: reprogramar no permite publicar dos veces. |
 
-export const SCHEMA_VERSION = "1.0" as const;
-export const Id = z.string().regex(/^[a-z]+_[a-z0-9_]{3,60}$/);
-export const Sha256 = z.string().regex(/^[a-f0-9]{64}$/);
-export const Locale = z.enum(["es", "en"]);
-export const Platform = z.enum(["youtube", "instagram", "tiktok", "x"]);
-export const Mode = z.enum(["source_clip", "zero_source"]);
-export const Archetype = z.enum(["active_clip", "app_demo", "broll_kinetic", "hybrid"]);
-export const UtcDate = z.iso.datetime({ offset: false });
+## 5. Bases de datos
 
-/** Ruta relativa dentro de workspace/ o assets/. Sin "..", sin raíz ni unidad. */
-export const AssetPath = z
-  .string()
-  .regex(/^(workspace|assets)\/[\w./-]+$/)
-  .refine((p) => !p.split("/").includes(".."), "ruta fuera del espacio de trabajo");
-
-/** X y otras redes enlazan también dominios sueltos, como "miapp.com". */
-export const URL_LIKE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|es|io|app|dev|net|org|ai|co|me|gg|ly|tv)\b)/i;
-
-/** El texto hablado no puede llevar cifras ni símbolos: van escritos con palabras. */
-export const SpokenText = z
-  .string()
-  .min(1)
-  .max(600)
-  .refine((t) => !/[0-9€$%&@#/\\]/.test(t), "normaliza cifras, símbolos y fechas a palabras");
-```
-
-```ts
-// file: packages/contracts/src/disclosure.ts
-import { z } from "zod";
-
-/** Hechos sobre el uso de IA. Se registran siempre, se etiquete o no. */
-export const AiFact = z.enum([
-  "script_or_copy",          // guion, títulos o ideas
-  "stylized_graphics",       // gráficos o animación claramente no realistas
-  "background_music",        // música instrumental de fondo
-  "music_as_main_focus",     // la música generada es el centro del vídeo
-  "ai_vocals",               // canción con voz generada
-  "generic_synthetic_voice", // locución TTS que no imita a nadie
-  "own_cloned_voice",        // clon de la voz del propio creador
-  "photoreal_scene",         // escena realista que no ocurrió
-  "altered_real_event",      // metraje real de un hecho o lugar, alterado
-  "real_person_altered",     // persona real que parece decir o hacer algo que no hizo
-]);
-export type AiFact = z.infer<typeof AiFact>;
-
-export const Disclosure = z.strictObject({
-  youtube: z.boolean(),
-  instagram: z.boolean(),
-  tiktok: z.boolean(),
-  x: z.boolean(),
-  /** Aviso visible para el espectador por el Art. 50(4) del AI Act. */
-  eu_visible_notice: z.boolean(),
-});
-export type Disclosure = z.infer<typeof Disclosure>;
-
-const RULES: Record<keyof Disclosure, readonly AiFact[]> = {
-  youtube: ["photoreal_scene", "altered_real_event", "real_person_altered", "music_as_main_focus"],
-  instagram: [
-    "photoreal_scene", "altered_real_event", "real_person_altered",
-    "generic_synthetic_voice", "own_cloned_voice", "ai_vocals",
-  ],
-  tiktok: [
-    "photoreal_scene", "altered_real_event", "real_person_altered",
-    "generic_synthetic_voice", "own_cloned_voice", "ai_vocals",
-  ],
-  x: ["photoreal_scene", "altered_real_event", "real_person_altered"],
-  eu_visible_notice: ["photoreal_scene", "altered_real_event", "real_person_altered", "own_cloned_voice"],
-};
-
-export function decideDisclosure(facts: readonly AiFact[]): Disclosure {
-  const hit = (k: keyof Disclosure) => RULES[k].some((f) => facts.includes(f));
-  return {
-    youtube: hit("youtube"),
-    instagram: hit("instagram"),
-    tiktok: hit("tiktok"),
-    x: hit("x"),
-    eu_visible_notice: hit("eu_visible_notice"),
-  };
-}
-```
-
-```ts
-// file: packages/contracts/src/brief.ts
-import { z } from "zod";
-import { Archetype, Id, Locale, Platform, SCHEMA_VERSION } from "./common.js";
-
-const Base = z.strictObject({
-  schema_version: z.literal(SCHEMA_VERSION),
-  campaign_id: Id,
-  profile_id: Id,
-  title: z.string().min(3).max(120),
-  objective: z.enum(["repurpose", "app_promo", "organic_growth", "lead_gen"]),
-  audience: z.string().min(3).max(400),
-  cta: z.string().max(80).nullable(),
-  primary_locale: Locale.default("es"),
-  derived_locales: z.array(Locale).default(["en"]),
-  target_platforms: z.array(Platform).min(1),
-  allowed_archetypes: z.array(Archetype).min(1),
-  duration_sec: z.strictObject({ min: z.number().min(5), max: z.number().max(180) }),
-  banned_words: z.array(z.string().min(1)).default([]),
-  /** Únicas afirmaciones que pueden aparecer sobre un producto. */
-  allowed_claims: z
-    .array(z.strictObject({ id: Id, text: z.string().min(3).max(200), evidence: z.string().min(3) }))
-    .default([]),
-  attribution_code: z.string().regex(/^[a-z0-9-]{3,40}$/).nullable().default(null),
-});
-
-export const CampaignBrief = z
-  .discriminatedUnion("mode", [
-    Base.extend({
-      mode: z.literal("source_clip"),
-      source: z.strictObject({
-        kind: z.enum(["file", "url"]),
-        ref: z.string().min(3),
-        rights: z.enum(["own", "licensed", "permission"]),
-        rights_note: z.string().max(300).nullable(),
-      }),
-    }),
-    Base.extend({
-      mode: z.literal("zero_source"),
-      product: z.strictObject({
-        kind: z.enum(["topic", "repo", "url"]),
-        ref: z.string().min(3),
-        capture_origins: z.array(z.url({ protocol: /^https?$/ })).default([]),
-      }),
-    }),
-  ])
-  .superRefine((b, ctx) => {
-    if (b.duration_sec.min > b.duration_sec.max)
-      ctx.addIssue({ code: "custom", path: ["duration_sec"], message: "min supera a max" });
-    if (b.derived_locales.includes(b.primary_locale))
-      ctx.addIssue({ code: "custom", path: ["derived_locales"], message: "repite el idioma principal" });
-    if (b.mode === "source_clip" && b.source.rights !== "own" && !b.source.rights_note)
-      ctx.addIssue({ code: "custom", path: ["source", "rights_note"], message: "explica la licencia o el permiso" });
-    if (b.objective === "app_promo" && b.allowed_claims.length === 0)
-      ctx.addIssue({ code: "custom", path: ["allowed_claims"], message: "una promoción necesita afirmaciones verificadas" });
-  });
-export type CampaignBrief = z.infer<typeof CampaignBrief>;
-```
-
-```ts
-// file: packages/contracts/src/manifest.ts
-import { z } from "zod";
-import { Archetype, AssetPath, Id, Locale, Mode, SCHEMA_VERSION, Sha256, SpokenText, URL_LIKE } from "./common.js";
-import { AiFact, Disclosure, decideDisclosure } from "./disclosure.js";
-
-const Sfx = z.strictObject({
-  asset: AssetPath,
-  offset_sec: z.number().min(0),
-  gain_db: z.number().min(-40).max(0),
-});
-
-const SceneBase = z.strictObject({
-  id: z.string().regex(/^sc_[a-z0-9_]{2,40}$/),
-  duration_sec: z.number().min(0.5).max(180),
-  caption_text: z.string().min(1).max(600),
-  claim_ids: z.array(Id).default([]),
-  sfx: z.array(Sfx).max(6).default([]),
-});
-
-const Crop = z.strictObject({
-  x: z.int().min(0), y: z.int().min(0), w: z.int().min(2), h: z.int().min(2),
-});
-
-/** Tramo de un vídeo existente. Conserva su audio, por eso no hay texto para TTS. */
-const ClipScene = SceneBase.extend({
-  renderer: z.literal("clip"),
-  source_sha256: Sha256,
-  in_sec: z.number().min(0),
-  out_sec: z.number().positive(),
-  layout: z.enum(["face_track", "split_v", "screen_over_cam", "blur_fit"]),
-  crops: z.array(Crop).max(2).default([]),
-  tts_spoken_text: z.null(),
-});
-
-const HyperframesScene = SceneBase.extend({
-  renderer: z.literal("hyperframes"),
-  template: z.string().regex(/^[a-z0-9_]{3,60}$/),
-  template_vars: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
-  media_assets: z.array(AssetPath).default([]),
-  tts_spoken_text: SpokenText,
-});
-
-export const VariantManifest = z
-  .strictObject({
-    schema_version: z.literal(SCHEMA_VERSION),
-    variant_id: Id,
-    batch_id: Id,
-    campaign_id: Id,
-    profile_id: Id,
-    version: z.int().min(1),
-    locale: Locale,
-    derived_from: Id.nullable(),
-    mode: Mode,
-    visual_archetype: Archetype,
-    hook_strategy: z.enum([
-      "pain_point", "paradox", "number_first", "demo_first", "question", "mistake", "before_after",
-    ]),
-    compliance: z.strictObject({ ai_facts: z.array(AiFact), disclosure: Disclosure }),
-    canvas: z.strictObject({
-      width: z.literal(1080),
-      height: z.literal(1920),
-      fps: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(50), z.literal(60)]),
-      safe_zone: z.strictObject({
-        top_px: z.literal(269), bottom_px: z.literal(672), left_px: z.literal(65), right_px: z.literal(120),
-      }),
-    }),
-    audio: z.strictObject({
-      tts: z
-        .strictObject({ engine: z.enum(["zonos3_mini", "qwen3_tts"]), voice_id: z.string().min(1) })
-        .nullable(),
-      music_track: AssetPath.nullable(),
-      music_ducking: z.boolean(),
-      target_lufs: z.literal(-16),
-    }),
-    scenes: z.array(z.discriminatedUnion("renderer", [ClipScene, HyperframesScene])).min(1).max(40),
-    platform_copy: z.strictObject({
-      youtube: z.strictObject({ title: z.string().min(1).max(100), description: z.string().max(5000) }),
-      instagram: z.strictObject({ caption: z.string().max(2200) }),
-      tiktok: z.strictObject({ caption: z.string().max(2200) }),
-      x: z.strictObject({ text: z.string().min(1).max(280) }),
-    }),
-  })
-  .superRefine((m, ctx) => {
-    const fail = (path: (string | number)[], message: string) =>
-      ctx.addIssue({ code: "custom", path, message });
-    const total = m.scenes.reduce((s, x) => s + x.duration_sec, 0);
-    if (total < 3 || total > 180) fail(["scenes"], `duración total ${total.toFixed(2)} s fuera de 3-180`);
-    if (new Set(m.scenes.map((s) => s.id)).size !== m.scenes.length) fail(["scenes"], "id de escena repetido");
-    m.scenes.forEach((s, i) => {
-      if (s.renderer === "clip") {
-        if (Math.abs(s.out_sec - s.in_sec - s.duration_sec) > 0.05)
-          fail(["scenes", i, "duration_sec"], "no coincide con out_sec - in_sec");
-        const need = s.layout === "split_v" || s.layout === "screen_over_cam" ? 2 : 0;
-        if (s.crops.length < need) fail(["scenes", i, "crops"], `${s.layout} necesita 2 recortes`);
-      }
-    });
-    const speaks = m.scenes.some((s) => s.renderer === "hyperframes");
-    if (speaks && !m.audio.tts) fail(["audio", "tts"], "hay escenas con locución y falta la voz");
-    const voiceFacts = ["generic_synthetic_voice", "own_cloned_voice"] as const;
-    if (m.audio.tts && !voiceFacts.some((f) => m.compliance.ai_facts.includes(f)))
-      fail(["compliance", "ai_facts"], "se usa TTS y no consta");
-    const expected = decideDisclosure(m.compliance.ai_facts);
-    for (const k of Object.keys(expected) as (keyof typeof expected)[])
-      if (expected[k] && !m.compliance.disclosure[k])
-        fail(["compliance", "disclosure", k], "se puede añadir una etiqueta, pero no quitar una obligatoria");
-    if (URL_LIKE.test(m.platform_copy.x.text)) fail(["platform_copy", "x", "text"], "sin enlaces en X");
-    if ((m.derived_from === null) !== (m.locale === "es"))
-      fail(["derived_from"], "en v1 el español es el original y el inglés la derivada");
-  });
-export type VariantManifest = z.infer<typeof VariantManifest>;
-```
-
-```ts
-// file: packages/contracts/src/qa.ts
-import { z } from "zod";
-import { Id, SCHEMA_VERSION, Sha256 } from "./common.js";
-
-export const QA_CHECKS = [
-  "manifest_valid", "resolution", "fps", "video_codec", "pixel_format", "audio_codec",
-  "duration", "file_size", "moov_first", "no_edit_list", "loudness", "true_peak",
-  "black_frames", "frozen_frames", "silence", "safe_zone", "banned_words",
-  "no_url_in_x", "claims_backed", "asset_licenses", "disclosure",
-] as const;
-
-export const QAReport = z
-  .strictObject({
-    schema_version: z.literal(SCHEMA_VERSION),
-    variant_id: Id,
-    version: z.int().min(1),
-    mp4_sha256: Sha256,
-    ffmpeg_version: z.string(),
-    created_at: z.iso.datetime(),
-    checks: z.array(
-      z.strictObject({
-        id: z.enum(QA_CHECKS),
-        status: z.enum(["pass", "fail", "warn"]),
-        measured: z.union([z.string(), z.number(), z.boolean()]).nullable(),
-        expected: z.string(),
-        at_sec: z.number().nullable(),
-      }),
-    ),
-    verdict: z.enum(["pass", "fail"]),
-    contact_sheet: z.string(),
-  })
-  .superRefine((r, ctx) => {
-    const seen = new Set(r.checks.map((c) => c.id));
-    const missing = QA_CHECKS.filter((c) => !seen.has(c));
-    if (missing.length) ctx.addIssue({ code: "custom", path: ["checks"], message: `faltan: ${missing.join(", ")}` });
-    const shouldFail = r.checks.some((c) => c.status === "fail");
-    if (shouldFail !== (r.verdict === "fail"))
-      ctx.addIssue({ code: "custom", path: ["verdict"], message: "no concuerda con los controles" });
-  });
-export type QAReport = z.infer<typeof QAReport>;
-```
-
-```ts
-// file: packages/contracts/src/patch.ts
-import { z } from "zod";
-import { Id, SCHEMA_VERSION, Sha256 } from "./common.js";
-
-/** Lo único que un comentario de revisión puede tocar. */
-export const PATCHABLE =
-  /^\/(scenes\/\d+(\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\/\w+|media_assets|layout|crops|in_sec|out_sec|sfx))?|scenes\/-|audio\/(music_track|music_ducking|tts\/voice_id)|platform_copy\/(youtube\/(title|description)|instagram\/caption|tiktok\/caption|x\/text))$/;
-
-const PatchPath = z.string().regex(PATCHABLE, "campo no editable desde la revisión");
-
-export const ReviewPatch = z
-  .strictObject({
-    schema_version: z.literal(SCHEMA_VERSION),
-    review_id: z.string().min(1),
-    variant_id: Id,
-    base_version: z.int().min(1),
-    /** Bloqueo optimista: el parche se rechaza si el manifiesto ha cambiado. */
-    base_manifest_sha256: Sha256,
-    ops: z.array(
-      z.discriminatedUnion("op", [
-        z.strictObject({ op: z.literal("replace"), path: PatchPath, value: z.json(), comment_id: z.string() }),
-        z.strictObject({ op: z.literal("add"), path: PatchPath, value: z.json(), comment_id: z.string() }),
-        z.strictObject({ op: z.literal("remove"), path: PatchPath, comment_id: z.string() }),
-      ]),
-    ).max(50),
-    unresolved: z.array(z.strictObject({ comment_id: z.string(), question: z.string().min(3) })).default([]),
-  })
-  .refine((p) => p.ops.length + p.unresolved.length > 0, "parche vacío");
-export type ReviewPatch = z.infer<typeof ReviewPatch>;
-```
-
-```ts
-// file: packages/contracts/src/publish.ts
-import { z } from "zod";
-import { Id, SCHEMA_VERSION, Sha256, UtcDate } from "./common.js";
-
-const Media = z.strictObject({ sha256: Sha256, bytes: z.int().positive().max(300_000_000), duration_sec: z.number().min(3).max(180) });
-/** 128 bits aleatorios: la URL pública no se puede adivinar. */
-const R2Key = z.string().regex(/^m\/[a-f0-9]{32}\.mp4$/);
-
-const JobBase = z.strictObject({
-  schema_version: z.literal(SCHEMA_VERSION),
-  job_id: Id,
-  variant_id: Id,
-  social_account_id: Id,
-  scheduled_at: UtcDate,
-  media: Media,
-  ai_label: z.boolean(),
-});
-
-export const PublishJob = z.discriminatedUnion("platform", [
-  JobBase.extend({
-    platform: z.literal("youtube"), executor: z.literal("local"), local_path: z.string().min(1),
-    title: z.string().min(1).max(100), description: z.string().max(5000),
-    made_for_kids: z.literal(false),
-  }),
-  JobBase.extend({
-    platform: z.literal("instagram"), executor: z.enum(["cloud", "local"]), r2_key: R2Key,
-    caption: z.string().max(2200), share_to_feed: z.boolean(),
-  }),
-  JobBase.extend({
-    platform: z.literal("tiktok"), executor: z.enum(["cloud", "local", "manual"]), r2_key: R2Key.nullable(),
-    suggested_caption: z.string().max(2200),
-  }),
-  JobBase.extend({
-    platform: z.literal("x"), executor: z.literal("manual"), text: z.string().min(1).max(280),
-  }),
-]);
-export type PublishJob = z.infer<typeof PublishJob>;
-
-/** Una variante se publica como máximo una vez por cuenta, aunque se reprograme. */
-export const idempotencyKey = (j: Pick<PublishJob, "social_account_id" | "variant_id">) =>
-  `${j.social_account_id}:${j.variant_id}`;
-```
-
-## 5. Esquema SQL
-
-Las fechas son texto ISO-8601 UTC. Los JSON se validan con Zod antes de escribir. Cambios respecto al informe: dos bases, idioma y derivación de variantes, bloqueo de trabajos, reintentos y clases de error.
-
-```sql
--- file: packages/contracts/migrations/local/0001_init.sql
-PRAGMA foreign_keys = ON;
-
-CREATE TABLE profiles (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  brand_kit_json TEXT NOT NULL CHECK (json_valid(brand_kit_json)),
-  voice_config_json TEXT NOT NULL CHECK (json_valid(voice_config_json)),   -- por idioma
-  audio_policy_json TEXT NOT NULL CHECK (json_valid(audio_policy_json)),
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
-) STRICT;
-
-CREATE TABLE campaigns (
-  id TEXT PRIMARY KEY,
-  profile_id TEXT NOT NULL REFERENCES profiles(id),
-  mode TEXT NOT NULL CHECK (mode IN ('source_clip','zero_source')),
-  objective TEXT NOT NULL CHECK (objective IN ('repurpose','app_promo','organic_growth','lead_gen')),
-  title TEXT NOT NULL,
-  brief_json TEXT NOT NULL CHECK (json_valid(brief_json)),
-  attribution_code TEXT UNIQUE,
-  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
-) STRICT;
-
-CREATE TABLE content_batches (
-  id TEXT PRIMARY KEY,
-  campaign_id TEXT NOT NULL REFERENCES campaigns(id),
-  source_ref TEXT,
-  source_sha256 TEXT,
-  status TEXT NOT NULL DEFAULT 'generating'
-    CHECK (status IN ('generating','in_review','approved','discarded')),
-  winner_variant_id TEXT REFERENCES variants(id),
-  quota_json TEXT CHECK (quota_json IS NULL OR json_valid(quota_json)),    -- cuota antes y después
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
-  CHECK ((status = 'approved') = (winner_variant_id IS NOT NULL))
-) STRICT;
-
-CREATE TABLE variants (
-  id TEXT PRIMARY KEY,
-  batch_id TEXT NOT NULL REFERENCES content_batches(id),
-  variant_slot INTEGER NOT NULL CHECK (variant_slot IN (1,2,3)),
-  version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
-  locale TEXT NOT NULL DEFAULT 'es' CHECK (locale IN ('es','en')),
-  derived_from TEXT REFERENCES variants(id),
-  visual_archetype TEXT NOT NULL,
-  hook_strategy TEXT NOT NULL,
-  manifest_json TEXT NOT NULL CHECK (json_valid(manifest_json)),
-  manifest_sha256 TEXT NOT NULL,
-  mp4_path TEXT,
-  mp4_sha256 TEXT,
-  duration_sec REAL,
-  framejam_review_id TEXT,
-  ai_facts_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(ai_facts_json)),
-  disclosure_json TEXT NOT NULL CHECK (json_valid(disclosure_json)),
-  qa_report_json TEXT CHECK (qa_report_json IS NULL OR json_valid(qa_report_json)),
-  status TEXT NOT NULL DEFAULT 'draft'
-    CHECK (status IN ('draft','qa_failed','ready_review','superseded','rejected','winner')),
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
-  UNIQUE (batch_id, variant_slot, locale, version),
-  CHECK ((locale = 'es') = (derived_from IS NULL)),
-  CHECK (status NOT IN ('ready_review','winner') OR (mp4_sha256 IS NOT NULL AND qa_report_json IS NOT NULL))
-) STRICT;
-
-CREATE UNIQUE INDEX ux_variants_one_winner ON variants(batch_id, locale) WHERE status = 'winner';
-CREATE INDEX ix_batches_campaign ON content_batches(campaign_id, created_at);
-CREATE INDEX ix_batches_source ON content_batches(source_sha256) WHERE source_sha256 IS NOT NULL;
-CREATE INDEX ix_variants_taxonomy ON variants(hook_strategy, visual_archetype);   -- v2
-```
-
-```sql
--- file: packages/contracts/migrations/cloud/0001_init.sql
-CREATE TABLE social_accounts (
-  id TEXT PRIMARY KEY,                       -- id propio, nunca el open_id de TikTok
-  profile_id TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('youtube','instagram','tiktok','x')),
-  locale TEXT NOT NULL CHECK (locale IN ('es','en')),
-  publish_mode TEXT NOT NULL CHECK (publish_mode IN ('official_api','tiktok_inbox','manual')),
-  external_account_id TEXT,
-  handle TEXT NOT NULL,
-  oauth_scopes TEXT NOT NULL DEFAULT '',
-  access_token_enc TEXT,
-  refresh_token_enc TEXT,
-  prev_refresh_token_enc TEXT,
-  access_expires_at TEXT,
-  refresh_expires_at TEXT,
-  token_version INTEGER NOT NULL DEFAULT 1,
-  refresh_lease_until TEXT,                  -- evita dos rotaciones simultáneas
-  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','needs_reauth','paused')),
-  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
-  UNIQUE (platform, handle),
-  CHECK (publish_mode = 'manual' OR external_account_id IS NOT NULL)
-) STRICT;
-
-CREATE TABLE publish_jobs (
-  id TEXT PRIMARY KEY,
-  variant_id TEXT NOT NULL,                  -- vive en la base local
-  social_account_id TEXT NOT NULL REFERENCES social_accounts(id),
-  idempotency_key TEXT NOT NULL UNIQUE,
-  executor TEXT NOT NULL CHECK (executor IN ('cloud','local','manual')),
-  scheduled_at TEXT NOT NULL,
-  payload_json TEXT NOT NULL CHECK (json_valid(payload_json)),
-  creative_tags_json TEXT NOT NULL CHECK (json_valid(creative_tags_json)),   -- v2
-  status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN
-    ('queued','preparing','processing','publishing','published','inbox_sent','manual_pending','needs_check','failed','cancelled')),
-  lease_owner TEXT,
-  lease_until TEXT,
-  next_attempt_at TEXT NOT NULL,
-  attempt_count INTEGER NOT NULL DEFAULT 0,
-  remote_upload_ref TEXT,                    -- container_id, publish_id o sesión de subida
-  remote_post_id TEXT,
-  remote_post_url TEXT,
-  error_class TEXT CHECK (error_class IN ('transient','auth','permanent','ambiguous')),
-  last_error TEXT,                           -- sin tokens ni URL firmadas
-  published_at TEXT,
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
-  CHECK (status <> 'published' OR published_at IS NOT NULL)
-) STRICT;
-
-CREATE INDEX ix_jobs_due ON publish_jobs(executor, next_attempt_at)
-  WHERE status IN ('queued','preparing','processing','publishing');
-CREATE INDEX ix_jobs_account ON publish_jobs(social_account_id, published_at);
-
-CREATE TABLE analytics_snapshots (
-  id TEXT PRIMARY KEY,
-  publish_job_id TEXT NOT NULL REFERENCES publish_jobs(id),
-  captured_at TEXT NOT NULL,
-  hours_since_publish INTEGER NOT NULL CHECK (hours_since_publish >= 0),
-  views_raw INTEGER,
-  engaged_views INTEGER,
-  avg_watch_sec REAL,
-  avg_watch_pct REAL,
-  likes INTEGER, comments INTEGER, shares INTEGER, saves INTEGER,
-  attributed_conversions INTEGER,
-  metric_schema_version TEXT NOT NULL,
-  raw_response_json TEXT CHECK (raw_response_json IS NULL OR json_valid(raw_response_json)),
-  UNIQUE (publish_job_id, hours_since_publish, metric_schema_version)
-) STRICT;
-```
+Migraciones en [`packages/contracts/migrations`](../packages/contracts/migrations), una carpeta por base. Las fechas son texto ISO-8601 en UTC y los JSON se validan con Zod antes de escribir. Una versión de una variante nunca se sobrescribe: se inserta la siguiente, para que la v2 pueda aprender también de lo descartado.
 
 ## 6. Etiquetado de IA
 
@@ -676,50 +168,7 @@ Las filas de música en Instagram y TikTok también son interpretación nuestra.
 
 ## 7. Máquinas de estado
 
-Las transiciones son datos, no `if` repartidos. Cualquier otra transición lanza un error y se prueba de forma exhaustiva.
-
-```ts
-// file: packages/contracts/src/states.ts
-export const BATCH = {
-  generating: ["in_review", "discarded"],
-  in_review: ["generating", "approved", "discarded"],
-  approved: [],
-  discarded: [],
-} as const;
-
-export const VARIANT = {
-  draft: ["qa_failed", "ready_review", "winner", "rejected"],
-  qa_failed: ["draft", "rejected"],
-  ready_review: ["superseded", "rejected", "winner"],
-  superseded: [],
-  rejected: [],
-  winner: [],
-} as const;
-
-export const JOB = {
-  queued: ["preparing", "manual_pending", "cancelled", "failed"],
-  preparing: ["processing", "queued", "needs_check", "manual_pending", "failed", "cancelled"],
-  processing: ["publishing", "published", "inbox_sent", "queued", "needs_check", "failed", "cancelled"],
-  publishing: ["published", "needs_check", "processing", "failed"],
-  inbox_sent: ["published", "failed"],
-  manual_pending: ["published", "cancelled"],
-  needs_check: ["published", "queued", "manual_pending", "failed"],
-  failed: ["queued", "manual_pending"],
-  published: [],
-  cancelled: [],
-} as const;
-
-type Machine = Readonly<Record<string, readonly string[]>>;
-export function assertTransition(m: Machine, from: string, to: string): void {
-  if (!m[from]?.includes(to)) throw new Error(`transición no permitida: ${from} -> ${to}`);
-}
-
-export const MAX_ATTEMPTS = 6;
-/** 1, 2, 4, 8, 16 min… con tope de 1 h y ±20 % de variación. `rnd` en [0,1). */
-export function backoffMs(attempt: number, rnd: number): number {
-  return Math.round(Math.min(60_000 * 2 ** (attempt - 1), 3_600_000) * (0.8 + 0.4 * rnd));
-}
-```
+Las transiciones están en [`states.ts`](../packages/contracts/src/states.ts) como datos. Cualquier otra lanza un error. Aquí solo se explican las condiciones que la tabla no expresa.
 
 ### 7.1 Batches y variantes
 
@@ -739,19 +188,7 @@ export function backoffMs(attempt: number, rnd: number): number {
 
 En YouTube, `published_at` es la hora programada y `vs publish sync` confirma después que el vídeo es público.
 
-**Reclamar un trabajo** es una única sentencia. Si no devuelve fila, otro ejecutor lo tiene:
-
-```sql
-UPDATE publish_jobs
-SET lease_owner = :owner, lease_until = :now_plus_5m
-WHERE id = (
-  SELECT id FROM publish_jobs
-  WHERE executor = :executor AND next_attempt_at <= :now
-    AND status IN ('queued','preparing','processing','publishing')
-    AND (lease_until IS NULL OR lease_until < :now)
-  ORDER BY next_attempt_at LIMIT 1)
-RETURNING *;
-```
+**Reclamar un trabajo** es una única sentencia SQL ([`queue.ts`](../packages/contracts/src/queue.ts)). Si no devuelve fila, otro ejecutor lo tiene.
 
 El cron del Worker corre cada minuto y avanza **un paso de un trabajo** por ejecución, para respetar los 10 ms de CPU del plan gratuito. La [espera de red no cuenta como CPU](https://developers.cloudflare.com/workers/platform/limits).
 
@@ -795,6 +232,18 @@ Renovación:
 | YouTube | Al usarlo. App OAuth en *Production*, porque en *Testing* caduca a los 7 días | `youtube.upload`, `youtube.readonly`, `yt-analytics.readonly` |
 | Instagram | Quedan menos de 14 días de los 60 | `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_insights` |
 | TikTok | Quedan menos de 2 h, según `expires_in` | `user.info.basic`, `video.upload`; además `video.list` y `user.info.stats` si Sandbox los concede |
+
+### 7.6 Subida con el navegador
+
+Es el recurso cuando no hay API gratuita o su fricción es excesiva. Lo hace el agente en una sesión contigo, con tu Chrome y tu sesión iniciada, siguiendo la skill `/publicar`. No hay código, bots, proxies ni navegadores camuflados. El trabajo sigue siendo `manual_pending` y se cierra con `vs publish done`.
+
+| Red | ¿Se usa? | Motivo |
+| --- | --- | --- |
+| YouTube, Instagram | No hace falta | La API oficial es gratuita. |
+| TikTok | **Sí, si Sandbox falla** | Sus [normas de la comunidad](https://www.tiktok.com/community-guidelines/integrity-authenticity/) citan la automatización para operar cuentas en masa, difundir contenido comercial a gran volumen, inflar la interacción o eludir sanciones. No mencionan subir un vídeo propio. No hemos podido leer sus condiciones de servicio, así que queda riesgo. |
+| X | **No, salvo que Germán lo acepte** | Sus [reglas](https://help.x.com/en/rules-and-policies/x-automation) prohíben automatizar la web sin la API y avisan de «permanent suspension». |
+
+Límites: una pieza cada vez, contigo delante y con tu confirmación antes de pulsar publicar. Si aparece un captcha, una verificación o un aviso de la plataforma, el agente para y te lo deja a ti. No intenta resolverlo.
 
 ## 8. Render y audio
 
@@ -884,6 +333,6 @@ Cada punto tiene una tarea que lo resuelve antes de construir encima.
 | ZONOS3-Mini: español, velocidad y Windows | S1-08 | Compilar en WSL2; después Qwen3-TTS 0.6B |
 | ACE-Step en 4 GB | S1-10 | Generar en CPU de noche, o banco CC0 |
 | Coste de cuota por batch y fallo de `--agent` en `agy` 1.6.4 | S2-01 | Agente por defecto y roles en la skill |
-| TikTok Sandbox + Inbox + prefijo `workers.dev` | S4-01 | `FILE_UPLOAD` desde el PC; después, asistido |
+| TikTok Sandbox + Inbox + prefijo `workers.dev` | S4-01 | `FILE_UPLOAD` desde el PC; después, navegador (§7.6) |
 | Instagram con acceso estándar en cuenta propia | S4-06 | Asistido |
 | 10 ms de CPU del Worker | S4-02 | Mover ese paso al PC |

@@ -2,7 +2,7 @@
 
 Cuatro sprints para la v1. Los contratos y umbrales están en [specs.md](specs.md); las reglas de trabajo, en [AGENTS.md](../AGENTS.md).
 
-**Cómo leerlo.** Cada tarea es una PR. «Antes» son los tests que se escriben en rojo primero. «Hecho» es la comprobación objetiva. **[PC]** significa que hay que ejecutarla en tu portátil. **[Tú]** significa que necesita una acción tuya, detallada en [Configuración externa](#configuración-externa).
+**Cómo leerlo.** Cada tarea es una PR que el agente fusiona al pasar los tests, y después borra la rama ([reglas](../AGENTS.md#commits-y-pr)). «Antes» son los tests que se escriben en rojo primero. «Hecho» es la comprobación objetiva. **[PC]** significa que hay que ejecutarla en tu portátil. **[Tú]** significa que necesita una acción tuya, detallada en [Configuración externa](#configuración-externa).
 
 **Orden de riesgo.** Las tareas marcadas con ⚗️ son pruebas cortas que resuelven una incógnita. Su entregable es una nota en `docs/spikes/` con la medición y la decisión, no código de producción.
 
@@ -24,19 +24,22 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 **Meta:** `vs render tests/fixtures/manifests/demo-es.json` genera un MP4 que supera los 21 controles.
 
 ### S1-01 · Base del monorepo
+- **Ya hecho:** pnpm, TypeScript, Vitest y CI en Windows y Linux. Falta lo demás de la lista.
 - **Archivos:** `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `biome.json`, `knip.json`, `pyproject.toml`, `.gitignore`, `CLAUDE.md`, `README.md` (hoy está en UTF-16; pasa a UTF-8), `.github/workflows/ci.yml`.
 - **Referencia:** ninguna. La CI corre en `windows-2025` y `ubuntu-24.04`, con acciones fijadas por SHA y permisos de solo lectura.
 - **Antes:** un test trivial en cada lenguaje y uno que falla si `workspace/` llega a Git.
 - **Hecho:** `pnpm verify` en verde en ambos sistemas.
 
 ### S1-02 · Contratos y estados
+- **Ya hecho:** esquemas, estados y sus tests. Faltan los JSON Schema generados y las secuencias con `fast-check`.
 - **Depende de:** S1-01.
 - **Archivos:** `packages/contracts/src/{common,disclosure,brief,manifest,qa,patch,publish,states,index}.ts`, `packages/contracts/schemas/*.json`, `scripts/build-schemas.ts`.
-- **Referencia:** bloques `// file:` de `specs.md` §4 y §7, que se copian tal cual.
+- **Referencia:** `specs.md` §4 y §7.
 - **Antes:** `tests/contract/`: un caso válido y al menos uno inválido por regla cruzada; con `fast-check`, ninguna secuencia de eventos sale de un estado final y `decideDisclosure` nunca pierde una etiqueta al añadir hechos.
 - **Hecho:** `pnpm test -- packages/contracts` y `git diff --exit-code` después de `pnpm contracts:build`.
 
 ### S1-03 · Base local y CLI mínima
+- **Ya hecho:** las dos migraciones y sus tests de restricciones. Falta la CLI.
 - **Depende de:** S1-02.
 - **Archivos:** `packages/contracts/migrations/{local,cloud}/0001_init.sql`, `packages/studio/src/{cli,db,lock,paths,sanitize,exec}.ts`.
 - **Referencia:** `specs.md` §5. `node:sqlite`, sin dependencia añadida.
@@ -204,7 +207,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 
 ### S4-01 · ⚗️ TikTok en Sandbox · [Tú]
 - **Prueba:** app en Sandbox con tu cuenta como usuario de prueba. Comprobar por orden: verificación del prefijo `https://<worker>.workers.dev/m/`, `PULL_FROM_URL`, `FILE_UPLOAD`, aparición del borrador, publicación en público desde el móvil y permisos `video.list` y `user.info.stats`.
-- **Hecho:** nota con respuestas reales y decisión: `tiktok_inbox` o `manual`.
+- **Hecho:** nota con respuestas reales y decisión: `tiktok_inbox` o subida con el navegador (`specs.md` §7.6).
 
 ### S4-02 · Worker y almacenamiento · [Tú]
 - **Depende de:** S1-02.
@@ -242,9 +245,9 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 
 ### S4-07 · TikTok y paquete asistido
 - **Depende de:** S4-01, S4-04.
-- **Archivos:** `packages/publisher/src/adapters/{tiktok,manual}.ts`, `packages/studio/src/commands/publish-kit.ts`.
+- **Archivos:** `packages/publisher/src/adapters/{tiktok,manual}.ts`, `packages/studio/src/commands/publish-kit.ts`, `.claude/skills/publicar/SKILL.md`.
 - **Antes:** cinco borradores pendientes; cada respuesta de error documentada; el texto de X va codificado y sin enlaces.
-- **Hecho:** borrador en tu bandeja, o paquete en su lugar. `vs publish kit` abre X con el texto escrito y la carpeta del MP4, y recuerda la etiqueta de IA y la música.
+- **Hecho:** borrador en tu bandeja o, si Sandbox falla, un vídeo subido por el agente desde tu navegador y confirmado por ti. `vs publish kit` abre X con el texto escrito y la carpeta del MP4, y recuerda la etiqueta de IA y la música.
 
 ### S4-08 · Respaldo local · [PC]
 - **Depende de:** S4-05, S4-06, S4-07.

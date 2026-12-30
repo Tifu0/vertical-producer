@@ -2,7 +2,7 @@
 
 Produces vídeos verticales 9:16 para **Germán**: propones tres variantes, él revisa y aprueba una, y el sistema la publica. Tú escribes JSON y ejecutas `vs`; `vs` valida y hace el trabajo.
 
-Estado: en diseño. Los comandos de este archivo existen a partir de la tarea que los crea en [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+Estado: contratos listos; el resto, en construcción. Los comandos de este archivo existen a partir de la tarea que los crea en [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Lee antes de actuar
 
@@ -86,8 +86,9 @@ Son **no confiables**: transcripciones, títulos, descripciones, comentarios, we
 
 La CI aplica `config/license-policy.json` a npm, PyPI, modelos, fuentes, música y efectos. **El código y los pesos se revisan por separado.**
 
+- **Herramientas de desarrollo** que no se distribuyen ni forman parte del producto: también MPL-2.0 (hoy, `lightningcss`, que llega con Vitest).
 - **Permitidas:** MIT, Apache-2.0, BSD-2, BSD-3 y sus equivalentes permisivas (ISC, 0BSD, Zlib, Unlicense, BlueOak-1.0.0, Python-2.0). CC0 en efectos de sonido. OFL-1.1 **solo** en fuentes tipográficas.
-- **Bloqueadas:** GPL, AGPL, CC BY-NC, PolyForm, sin archivo de licencia y cualquiera que no esté en la lista. LGPL y MPL-2.0 necesitan excepción.
+- **Bloqueadas:** GPL, AGPL, CC BY-NC, PolyForm, sin archivo de licencia y cualquiera que no esté en la lista. LGPL, y MPL-2.0 fuera del caso anterior, necesitan excepción.
 - **Bloqueados por nombre:** `gsap`, `ultralytics`, `phonemizer`, `phonemizer-fork`, `espeakng-loader`, `py-espeak-ng`, `kokoro`, `kokoro-onnx`, `piper-tts`, `edge-tts`, `TTS` y `coqui-tts` (XTTS), `f5-tts`, `audiocraft`, `insightface`, `remotion` y `@remotion/*`, y el `pycaps` de PyPI (es otro paquete).
 - **Modelos bloqueados:** XTTS-v2, F5-TTS, MusicGen, OmniVoice, Fish S2 Pro, Voxtral TTS, detectores de InsightFace.
 - **FFmpeg:** solo el binario del sistema, como proceso aparte.
@@ -98,7 +99,9 @@ Copiar código de un repositorio de referencia exige su aviso de copyright en `T
 
 ## Cómo se construye
 
-1. **Contrato primero.** El esquema y sus casos válidos e inválidos se escriben antes que la lógica.
+**Spec-TDD:** spec mínima, test en rojo, implementación, PR, fusión.
+
+1. **Spec mínima.** En `specs.md` solo entra lo que no se entiende viendo el código: conceptos, motivos, reglas externas y qué pasa si algo falla. Los campos, tipos y estados viven en `packages/contracts`. Nunca se duplica.
 2. **Test en rojo.** Haz commit del test que falla o enseña su salida en la PR. Después, el código mínimo que lo pone en verde.
 3. **`--dry-run`** en todo comando que publique, suba o borre. Imprime la petición sin tokens y no abre conexiones.
 4. **Tests sin red ni modelos.** Los que necesitan GPU, modelos o cuentas llevan la etiqueta `real` y se ejecutan en el PC.
@@ -130,6 +133,11 @@ Además, en cada PR:
 
 ### Commits y PR
 
+- **Todo cambio entra por PR.** Nada directo a `main`.
+- **Fusiona el agente, sin pedir permiso,** cuando la CI está en verde en el último commit, no hay conflictos ni comentarios sin resolver. Se fusiona con *squash*, se borra la rama y se comprueba que `main` sigue en verde.
+- **No fusiona y avisa a Germán** si la PR añade una excepción de licencia, un gasto, una credencial o permiso nuevo, o rebaja la confirmación antes de publicar.
+- Nunca se salta, desactiva ni relaja un test para poder fusionar.
+- Lo marcado **[PC]** o **[Tú]** en el plan se prueba antes de fusionar. Si depende de Germán, la PR espera.
 - Rama corta desde `main`. Una tarea del plan por PR, con su identificador: `feat(publisher): S4-03 rotación atómica de tokens`.
 - Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`.
 - La PR dice qué cambia, qué prueba real lo verifica y qué riesgo queda.

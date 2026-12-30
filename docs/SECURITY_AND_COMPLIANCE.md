@@ -65,6 +65,8 @@ Ningún filtro detecta todas las inyecciones. La defensa que cuenta es que, aunq
 - El primer vídeo real de cada cuenta se publica en privado o como borrador donde la plataforma lo permita.
 - El adaptador compara la cuenta autenticada con `external_account_id` antes de publicar.
 
+- El navegador solo se usa donde lo permite `specs.md` §7.6. El agente no toca otras pestañas ni ajustes de la cuenta.
+
 ### 3.5 Gasto inesperado
 
 | Riesgo | Control |
@@ -142,7 +144,8 @@ QA aprobado para **ese** hash de MP4, confirmación tuya, cuenta activa y del id
 
 | Riesgo | Por qué |
 | --- | --- |
-| TikTok en Sandbox puede no servir o cambiar | No hay alternativa gratuita automática. El paquete asistido siempre funciona. |
+| TikTok en Sandbox puede no servir o cambiar | El plan B es subir desde tu navegador, contigo delante. |
+| Subir a TikTok con el navegador podría acarrear restricciones | Lo has pedido como alternativa. Volumen bajo, sin técnicas para ocultarlo y parando ante cualquier aviso. |
 | La versión inglesa se publica sin que la revises | Lo has pedido así. Tiene QA completo, 10 minutos para cancelar y `--hold`. |
 | Quien consiga la URL del MP4 puede verlo antes de tiempo | Instagram y TikTok necesitan una URL pública. La ruta tiene 128 bits aleatorios y caduca. |
 | Otro programa que se ejecute con tu usuario de Windows podría leer las credenciales | Protegerse de eso exige otro equipo o usuario. |
