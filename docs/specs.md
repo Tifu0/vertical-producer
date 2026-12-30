@@ -313,6 +313,10 @@ ffmpeg -y -i mix.mp4 \
 | Silencio        | ≥ 1,2 s por debajo de -45 dB; aviso desde 0,7 s                                                                              |
 | Contenido       | Elemento fuera de zona segura, palabra prohibida, afirmación sin respaldo, recurso sin licencia o etiqueta de IA incoherente |
 
+- Las palabras prohibidas y las afirmaciones permitidas salen del brief. Sin él, el control de palabras queda en aviso y cualquier afirmación citada falla.
+- La música y los efectos solo pueden salir de `assets/`. Las capturas de `workspace/` las cubren los derechos declarados en el brief.
+- Un manifiesto con campos que faltan o sobran no genera informe: el comando falla y dice cuáles.
+
 ## 9. Worker en la nube
 
 | Ruta                               | Función                                                                            |
