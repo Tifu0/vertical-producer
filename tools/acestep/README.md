@@ -1,6 +1,6 @@
 # Generar música con ACE-Step en Windows
 
-Solo hace falta para ampliar el banco: `vs` usa las pistas ya guardadas en `assets/music`. Usa la gráfica con Vulkan, sin CUDA. Necesita Visual Studio 2022 con C++, CMake, Ninja, Python 3 y Git Bash. Ocupa unos 6 GB.
+Solo hace falta para ampliar el banco: `vs` usa las pistas ya guardadas en `workspace/music`. Usa la gráfica con Vulkan, sin CUDA. Necesita Visual Studio 2022 con C++, CMake, Ninja, Python 3 y Git Bash. Ocupa unos 6 GB.
 
 | Pieza                                                                 | Licencia         |
 | --------------------------------------------------------------------- | ---------------- |

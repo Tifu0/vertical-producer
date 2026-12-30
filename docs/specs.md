@@ -279,9 +279,10 @@ Vienen de lo aprendido en tu canal y son ajustables por perfil: gancho hablado y
 ### 8.5 Música y efectos
 
 - ACE-Step 1.5 (MIT) solo genera el **banco**, nunca dentro de un batch. Se usa [acestep.cpp](../tools/acestep/README.md) con Vulkan, porque PyTorch con CUDA incluye bibliotecas propietarias. Medido en el PC de referencia: de 21 a 30 s por pista de 60 s y 2,5 GB de memoria gráfica.
-- **Entrada en el banco:** Germán escucha las pistas y `vs vault add` comprueba lo medible: duración, silencio final, volumen y voz hablada.
+- **Cada usuario tiene su propio banco**, en `workspace/music` y fuera de Git, con su propio `licenses.json`. No hay copia de seguridad y la CI no puede comprobarlas: lo hace el QA de cada vídeo.
+- **Entrada en el banco:** el usuario escucha las pistas y `vs vault add` comprueba lo medible: duración, silencio final, volumen y voz hablada.
 - **Detectar voz no es fiable del todo.** Whisper inventa texto sobre la música, así que solo cuenta el que oye con confianza. Se midió con voz hablada; los coros y tarareos dependen de la escucha.
-- Cada recurso tiene su entrada en `assets/licenses.json`: origen, licencia, hash y fecha. Sin entrada, el QA falla.
+- Cada recurso de `assets/` tiene su entrada en `assets/licenses.json`: origen, licencia, hash y fecha. Sin entrada, el QA falla.
 - Que la música sea original reduce el riesgo de reclamaciones de Content ID, pero no lo elimina.
 - _Ducking_ con `sidechaincompress`, micro-fades de 30 ms en cada corte.
 

@@ -77,7 +77,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 
 ### S1-10 · Banco de música y efectos · Hecho
 
-- **Incluye:** `vs vault list --mood upbeat --bpm 110-125`, `vs vault add` y las pistas que Germán ha aceptado, en `assets/music`.
+- **Incluye:** `vs vault list --mood upbeat --bpm 110-125` y `vs vault add`. Cada usuario tiene su banco en `workspace/music`, fuera de Git; el de Germán empieza con las 17 pistas que ha aceptado.
 - **Cambio:** el generador es acestep.cpp en lugar de la versión con PyTorch. Los efectos de sonido no entran todavía: se añaden con la primera plantilla que los use.
 
 ### S1-11 · QA previo · Hecho

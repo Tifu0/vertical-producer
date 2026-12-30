@@ -25,12 +25,14 @@ const Track = z.object({
 type Track = z.infer<typeof Track>;
 type Info = Pick<Track, "mood" | "bpm" | "source">;
 
-const registryPath = (root: string) => join(root, "assets", "licenses.json");
-const readRegistry = (root: string): Record<string, unknown> =>
-  JSON.parse(readFileSync(registryPath(root), "utf8"));
+/** Cada usuario tiene su propio banco, fuera de Git, con el mismo registro que assets/. */
+export const BANK = "workspace/music/";
+const registryPath = (root: string) => join(workspaceDir(root), "music", "licenses.json");
+export const readBank = (root: string): Record<string, unknown> =>
+  existsSync(registryPath(root)) ? JSON.parse(readFileSync(registryPath(root), "utf8")) : {};
 const sha256 = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 
-/** Prepara una pista generada y la registra. Germán ya la ha escuchado: aquí solo se comprueba lo medible. */
+/** Prepara una pista generada y la registra. El usuario ya la ha escuchado: aquí solo se comprueba lo medible. */
 export async function addTrack(
   root: string,
   input: string,
@@ -56,8 +58,8 @@ export async function addTrack(
 
     const hash = sha256(encoded);
     const name = `music/${info.mood}-${info.bpm}-${hash.slice(0, 8)}.m4a`;
-    mkdirSync(join(root, "assets", "music"), { recursive: true });
-    renameSync(encoded, join(root, "assets", name));
+    mkdirSync(join(workspaceDir(root), "music"), { recursive: true });
+    renameSync(encoded, join(workspaceDir(root), name));
     const entry: Track = {
       license: "MIT",
       source: info.source,
@@ -67,9 +69,9 @@ export async function addTrack(
       bpm: info.bpm,
       duration_sec: Math.round(seconds * 10) / 10,
     };
-    const registry = { ...readRegistry(root), [name]: entry };
+    const registry = { ...readBank(root), [name]: entry };
     writeFileSync(registryPath(root), `${JSON.stringify(registry, null, 2)}\n`);
-    return `assets/${name}`;
+    return `workspace/${name}`;
   } finally {
     rmSync(trimmed, { force: true });
     rmSync(encoded, { force: true });
@@ -81,15 +83,14 @@ export function listTracks(
   root: string,
   filter: { mood?: Track["mood"]; bpm?: readonly [min: number, max: number] },
 ): (Track & { path: string })[] {
-  return Object.entries(readRegistry(root)).flatMap(([name, entry]) => {
-    if (!name.startsWith("music/")) return [];
-    const file = safePath(root, `assets/${name}`);
+  return Object.entries(readBank(root)).flatMap(([name, entry]) => {
+    const file = safePath(root, `workspace/${name}`);
     const track = Track.safeParse(entry).data;
     if (!track || !existsSync(file)) return [];
     const input = { packages: [], lockedNames: [], sources: [], assets: { [name]: track } };
     if (checkLicenses({ ...input, assetFiles: { [name]: sha256(file) } }, policy).length > 0) return [];
     if (filter.mood && track.mood !== filter.mood) return [];
     if (filter.bpm && (track.bpm < filter.bpm[0] || track.bpm > filter.bpm[1])) return [];
-    return [{ path: `assets/${name}`, ...track }];
+    return [{ path: `workspace/${name}`, ...track }];
   });
 }
