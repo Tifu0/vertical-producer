@@ -47,7 +47,7 @@
       "template": "kinetic_hook",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4,
+      "duration_sec": 3.1,
       "caption_text": "¿Cuántas horas pierdes editando vídeos verticales?",
       "tts_spoken_text": "¿Cuántas horas pierdes editando vídeos verticales?"
     },
@@ -67,7 +67,7 @@
       "template": "captions",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 5,
+      "duration_sec": 4,
       "caption_text": "Tú solo miras tres versiones y eliges la que más te gusta.",
       "tts_spoken_text": "Tú solo miras tres versiones y eliges la que más te gusta."
     },
@@ -77,7 +77,7 @@
       "template": "kinetic_hook",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.5,
+      "duration_sec": 2.7,
       "caption_text": "Tú decides. La máquina edita.",
       "tts_spoken_text": "Tú decides. La máquina edita."
     }

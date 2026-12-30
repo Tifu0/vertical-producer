@@ -307,6 +307,8 @@ ffmpeg -y -i mix.mp4 \
 
 `-bf 0` es necesario: sin _edit lists_, los fotogramas B retrasan el vídeo 67 ms respecto al audio a 30 fps.
 
+The first frame lasts 21 ms longer, to match the AAC encoder delay that an edit list would hide. That is why a 30 fps master reads as 29.97 fps on short videos; sound and image stay in sync.
+
 ### 8.7 Umbrales del QA
 
 | Control         | Falla si                                                                                                                     |
