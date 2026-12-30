@@ -78,7 +78,7 @@ No filter detects every injection. The defence that counts is that, even if the 
 
 ### 3.6 Copyright and Content ID
 
-- **Mode A:** no ingest without declaring `rights`. With `licensed` or `permission`, the basis must be noted. Downloading from YouTube with yt-dlp may breach its terms: use the local master whenever there is one.
+- **Mode A:** no ingest without declaring `rights`. With `licensed` or `permission`, the basis must be noted: the creator's clipping programme or their written permission ([rules](specs.md#31-clipping--mode-a--source_clip)). Downloading from YouTube with yt-dlp may breach its terms: use the local master whenever there is one.
 - **Music:** own ACE-Step bank or CC0. Trending sounds from TikTok and Instagram and their libraries are forbidden in the shared master, because their license does not cover other networks.
 - **Stock video and images:** the URL, author, license and date are stored. Recognizable brands and people are excluded from ads.
 - A claim is noted in `assets/licenses.json` and removes the track from the bank.

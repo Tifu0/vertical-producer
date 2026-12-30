@@ -4,9 +4,10 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CampaignBrief, CaptureFlow } from "@vs/contracts";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import type { Page } from "playwright-core";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { isPrivate, launchLimited } from "../../src/campaign/browser.js";
-import { captureFlow } from "../../src/campaign/capture.js";
+import { captureFlow, settledShot } from "../../src/campaign/capture.js";
 import { inspectApp } from "../../src/campaign/inspect.js";
 
 const FIXTURE = join(import.meta.dirname, "../../../../tests/fixtures/app");
@@ -134,6 +135,19 @@ test.each([
   },
   60_000,
 );
+
+test("a photo that fails while the page changes is taken again", async () => {
+  const photo = Buffer.from("photo");
+  const screenshot = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("Not attached to an active page"))
+    .mockResolvedValue(photo);
+  const page = { screenshot, waitForTimeout: async () => {} } as unknown as Page;
+  expect(await settledShot(page)).toBe(photo);
+
+  screenshot.mockRejectedValue(new Error("still broken"));
+  await expect(settledShot(page)).rejects.toThrow("still broken");
+});
 
 test("only opens the origins of the brief, and private addresses only as localhost", async () => {
   await expect(captureFlow(dir, flow("/", "text=Hoy"), brief([]))).rejects.toThrow("not in capture_origins");

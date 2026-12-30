@@ -98,7 +98,7 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 
 ## Sprint 2 · The three flows
 
-**Goal:** a recording of yours, a campaign brief and a story premise each produce three different variants with QA passed.
+**Goal:** a long video, a campaign brief and a story premise each produce three different variants with QA passed.
 
 | Flow ([specs §3](specs.md#3-flows)) | Tasks                                | Already works                           |
 | ----------------------------------- | ------------------------------------ | --------------------------------------- |
@@ -145,7 +145,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 ### S2-06 · App capture · Done
 
-- **Includes:** `vs capture <flow> --brief <json>`, `vs inspect <url>` and the gestures of `app_mockup`. `tests/fixtures/app` has a demo app and its three-step flow, checked in light and dark at 1080×1920.
+- **Includes:** `vs capture <flow> --brief <json>`, `vs inspect <url>` and the gestures of `app_mockup`. `tests/fixtures/app` has a demo app and its three-step flow, checked in light and dark at 1080×1920. After Germán's first review it gained camera punches, a colour change and a sound on each tap, and captions word by word.
 - **Reference:** 390×844 format from [claude-remotion-editor](https://github.com/ytrofr/claude-remotion-editor) (MIT). The gestures are our own, because that project depends on Remotion.
 - **Known limit:** dark mode follows `prefers-color-scheme` or, if the app has its own switch, the value it keeps in `localStorage` (`theme_storage`). Apps that need to sign in are not supported.
 
@@ -155,7 +155,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Files:** `packages/studio/src/commands/batch.ts`, `.claude/skills/{vertical-batch,app-promo}/SKILL.md`.
 - **Reference:** token savings from [video-use](https://github.com/browser-use/video-use) (MIT).
 - **Before:** three identical variants are rejected; a third QA failure stops the batch; an unbacked claim is rejected.
-- **Done:** **[PC] [You]** three variants from a real video of yours and three from a real app. Record the quota used per batch.
+- **Done:** **[PC] [You]** three variants from a real long video and three from a real app. Record the quota used per batch.
 
 ### S2-08 · Active speaker (only if needed)
 
@@ -167,7 +167,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 - **Depends on:** S2-05.
 - **Files:** `packages/contracts/src/manifest.ts` (edits of a `clip` scene), `packages/studio/src/clip/edits.ts`, `compositions/captions/`.
-- **Before:** removing a pause does not cut a word or desynchronize the captions; a zoom does not take the face out of the frame; more than 4 s without a visual change gives a warning.
+- **Before:** removing a pause does not cut a word or desynchronize the captions; a zoom does not take the face out of the frame; more than 4 s without a visual change gives a warning; with `rights` other than `own`, a clip without added context is rejected.
 - **Done:** **[PC] [You]** the same section with and without editing, side by side, and you prefer the edited one. Gameplay below the video is left for a later PR, if you ask for it.
 
 ### S2-10 · General advertising (Campaigns)
@@ -331,7 +331,7 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 
 ### During sprint 2 (for the first real test)
 
-- [ ] Choose a video of your own for Mode A and an app with a demo section for Mode B.
+- [ ] Choose a long video for Mode A, yours or from a creator who allows clips, and an app with a demo section for Mode B.
 - [ ] One or two reference videos per flow, to get the style right.
 - [ ] A premise for the first story.
 - [ ] Free Pexels and Pixabay keys, if stock video is used.
@@ -351,7 +351,7 @@ Only the accounts for clipping in Spanish. Those of the other flows and of Engli
 - [ ] New Google Cloud project, separate from the one you use for your channel. YouTube Data API v3 and YouTube Analytics API enabled.
 - [ ] External OAuth screen in **Production**. An unverified app warning will appear, which is normal for personal use.
 - [ ] Desktop-type OAuth client.
-- [ ] A new channel for clipping in Spanish.
+- [ ] A new channel for clipping in Spanish, in a Google account separate from the one of your current channel ([reason](specs.md#31-clipping--mode-a--source_clip)).
 
 **Instagram**
 

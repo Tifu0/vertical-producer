@@ -11,16 +11,20 @@ const SETTLE_TRIES = 20;
 /** A free server that was asleep takes about a minute to answer. */
 const WAIT_MS = 90_000;
 
-/** Photo of the screen once it stops changing. */
+/** Photo of the screen once it stops changing. Chrome cannot take one while it opens another page. */
 export async function settledShot(page: Page): Promise<Buffer> {
-  const shoot = () => page.screenshot({ animations: "disabled", caret: "hide" });
-  let last = await shoot();
-  for (let i = 0; i < SETTLE_TRIES; i++) {
-    await page.waitForTimeout(SETTLE_MS);
-    const next = await shoot();
-    if (next.equals(last)) return next;
+  let last: Buffer | undefined;
+  let failure: unknown;
+  for (let i = 0; i <= SETTLE_TRIES; i++) {
+    if (i > 0) await page.waitForTimeout(SETTLE_MS);
+    const next = await page.screenshot({ animations: "disabled", caret: "hide" }).catch((error) => {
+      failure = error;
+      return undefined;
+    });
+    if (next && last?.equals(next)) return next;
     last = next;
   }
+  if (!last) throw failure;
   return last; // Something never stops, such as a video: the photo is still valid.
 }
 

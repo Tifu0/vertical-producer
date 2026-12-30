@@ -15,6 +15,8 @@ const Common = z.strictObject({ allow_static: z.boolean().optional() });
 
 /** One gesture per photo change, as `vs capture` writes them: "x y" as a percentage of the screen, or "-" for none. */
 const Taps = z.string().regex(/^(-|\d{1,3}(\.\d)? \d{1,3}(\.\d)?)(, (-|\d{1,3}(\.\d)? \d{1,3}(\.\d)?))*$/);
+/** Point of the last photo where the camera ends, such as the figure that is the news. Same format as one tap. */
+const Focus = z.string().regex(/^\d{1,3}(\.\d)? \d{1,3}(\.\d)?$/);
 
 const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
   captions: { vars: Common, needsImage: false },
@@ -24,6 +26,7 @@ const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
       title: z.string().min(1).max(60),
       taps: Taps.optional(),
       cues: z.string().optional(),
+      focus: Focus.optional(),
     }),
     needsImage: true,
   },
@@ -82,6 +85,19 @@ function gestureTimes(scene: HyperframesScene, count: number, words: Transcript[
   });
 }
 
+/** A tap that is seen is also heard. They are not in the manifest because their moment depends on the voice. */
+export function gestureSounds(scene: HyperframesScene, words: Transcript["words"]) {
+  const { taps } = scene.template_vars;
+  if (typeof taps !== "string") return [];
+  const gestures = taps.split(",").map((tap) => tap.trim());
+  const times = gestureTimes(scene, gestures.length, words).map((ms) => ms / 1000);
+  return gestures.flatMap((tap, i) => {
+    const at = times[i] ?? 0;
+    const change = { asset: "assets/sfx/whoosh.wav", at, gainDb: -12 };
+    return tap === "-" ? [change] : [{ asset: "assets/sfx/tap.wav", at, gainDb: -6 }, change];
+  });
+}
+
 /** Groups of up to 5 words that do not cross sentences and appear when they are heard. */
 function chunkCaption(text: string, durationSec: number, words: Transcript["words"]) {
   const groups = text.split(/(?<=[.?!…])\s+/).flatMap((sentence) => {
@@ -97,11 +113,19 @@ function chunkCaption(text: string, durationSec: number, words: Transcript["word
     done += group.length;
     return Math.round(at * 1000);
   });
-  return groups.map((text, i) => ({
-    text,
-    start: starts[i] ?? 0,
-    end: starts[i + 1] ?? Math.round(durationSec * 1000),
-  }));
+  let before = 0;
+  return groups.map((text, i) => {
+    const start = starts[i] ?? 0;
+    const end = starts[i + 1] ?? Math.round(durationSec * 1000);
+    let last = start;
+    const parts = [...text.matchAll(/\S+/g)].map(({ 0: word, index }) => {
+      const at = index === 0 ? start : timeAt((before + index) / letters, words, durationSec, "start") * 1000;
+      last = Math.min(end, Math.max(last, Math.round(at)));
+      return { text: word, start: last };
+    });
+    before += text.length;
+    return { text, start, end, words: parts };
+  });
 }
 
 /** `<` would close the script if HyperFrames inlines it, and it looks for URLs in the project to download them. */
