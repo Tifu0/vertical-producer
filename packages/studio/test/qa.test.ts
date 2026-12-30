@@ -17,10 +17,14 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { manifest as baseManifest } from "../../contracts/test/fixtures.js";
 import { run } from "../src/cli.js";
 import { ffmpeg } from "../src/ffmpeg.js";
+import { measureLoudness } from "../src/master/measure.js";
 import { inspectVideo } from "../src/qa/index.js";
 import { safeZoneCheck } from "../src/qa/safe-zone.js";
 
 const REPO = join(import.meta.dirname, "../../..");
+// Ganancia fija y no loudnorm: su ajuste dinámico cambia de una versión de FFmpeg a otra.
+const NOISE = "anoisesrc=c=pink:r=48000:seed=7";
+let gain: number;
 let root: string;
 const at = (...parts: string[]) => join(root, "workspace", ...parts);
 
@@ -53,8 +57,8 @@ function video(name: string, options: Options = {}): string {
   const { seconds = 4, vf = "null", af = "anull", rate = 30, output = [] } = options;
   ffmpeg([
     ...["-y", "-f", "lavfi", "-i", `testsrc2=s=1080x1920:r=${rate}`],
-    ...["-f", "lavfi", "-i", "anoisesrc=c=pink:r=48000:seed=7", "-t", String(seconds)],
-    ...["-vf", `${vf},format=yuv420p`, "-af", `loudnorm=I=-16:TP=-3,aresample=48000,${af}`],
+    ...["-f", "lavfi", "-i", NOISE, "-t", String(seconds)],
+    ...["-vf", `${vf},format=yuv420p`, "-af", `volume=${gain}dB,${af}`],
     ..."-c:v libx264 -preset ultrafast -profile:v high -x264-params 8x8dct=1 -bf 0 -ac 2 -c:a aac".split(" "),
     ..."-use_editlist 0 -movflags +faststart".split(" "),
     ...output,
@@ -80,6 +84,8 @@ beforeAll(() => {
   }
   writeFileSync(join(root, "assets", "licenses.json"), JSON.stringify(licenses));
   writeFileSync(at("brief.json"), JSON.stringify(brief()));
+  ffmpeg(["-f", "lavfi", "-i", NOISE, "-t", "4", "-ac", "2", "-c:a", "aac", at("ruido.m4a")]);
+  gain = -16 - measureLoudness(at("ruido.m4a")).lufs;
   video("bueno.mp4");
 }, 60_000);
 afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
@@ -119,10 +125,10 @@ describe("cada defecto del vídeo falla solo en su control", () => {
     ["moov_first", { output: ["-movflags", "-faststart"] }],
     ["no_edit_list", { output: ["-use_editlist", "1"] }],
     ["loudness", { af: "volume=-5dB" }],
-    ["true_peak", { af: "asetnsamples=480,volume='if(between(t,1,1.02),12,1)':eval=frame" }],
+    ["true_peak", { af: "asetnsamples=480,volume='if(between(t,1,1.005),11,1)':eval=frame" }],
     ["black_frames", { vf: "drawbox=t=fill:c=black:enable='between(t,1,1.5)'" }],
     ["frozen_frames", { seconds: 5, vf: "loop=loop=90:size=1:start=30" }],
-    ["silence", { seconds: 5, af: "volume=0:enable='between(t,1,2.5)',volume=1.5dB" }],
+    ["silence", { seconds: 5, af: "volume=0:enable='between(t,1,2.5)',volume=0.6dB" }],
   ])(
     "%s",
     (check, options) => {
@@ -146,7 +152,7 @@ describe("cada defecto del vídeo falla solo en su control", () => {
   }, 60_000);
 
   test("un silencio corto solo avisa, y una escena estática permitida no cuenta como congelada", () => {
-    video("corto.mp4", { af: "volume=0:enable='between(t,1,1.9)',volume=1.5dB" });
+    video("corto.mp4", { af: "volume=0:enable='between(t,1,1.9)',volume=0.6dB" });
     const short = inspectVideo(root, "workspace/corto.mp4", manifest());
     expect(short.filter((c) => c.status !== "pass")).toMatchObject([{ id: "silence", status: "warn" }]);
 
