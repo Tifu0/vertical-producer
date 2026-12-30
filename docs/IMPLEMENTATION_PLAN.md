@@ -107,7 +107,7 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 | **3 · Stories**                     | S2-11 to S2-14                       | Voice, captions and music from a script |
 | **Shared**                          | S2-01, S2-02, S2-07                  | Quota calculation                       |
 
-Proposed order: clipping, campaigns, stories. The S2-11 experiment can go ahead at any time, because it depends on nothing.
+Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go ahead at any time, because it depends on nothing.
 
 ### S2-01 · ⚗️ `agy` quotas · [PC] · Done
 
@@ -167,8 +167,8 @@ Proposed order: clipping, campaigns, stories. The S2-11 experiment can go ahead 
 
 - **Depends on:** S2-05.
 - **Files:** `packages/contracts/src/manifest.ts` (edits of a `clip` scene), `packages/studio/src/clip/edits.ts`, `compositions/captions/`.
-- **Before:** removing a pause does not cut a word or desynchronize the captions; a zoom does not take the face out of the frame; more than 4 s without a visual change gives a warning; with `rights` other than `own`, a clip without added context is rejected.
-- **Done:** **[PC] [You]** the same section with and without editing, side by side, and you prefer the edited one. This is where the intensity is set.
+- **Before:** removing a pause does not cut a word or desynchronize the captions; a zoom does not take the face out of the frame; more than 4 s without a visual change gives a warning.
+- **Done:** **[PC] [You]** the same section with and without editing, side by side, and you prefer the edited one. Gameplay below the video is left for a later PR, if you ask for it.
 
 ### S2-10 · General advertising (Campaigns)
 
@@ -182,13 +182,13 @@ Proposed order: clipping, campaigns, stories. The S2-11 experiment can go ahead 
 
 - **Experiment:** one HyperFrames scene with Three.js, two animated characters, a set and one camera cut. Measure seconds of render per second of video and memory, with and without a GPU, and check that rendering twice gives the same frames.
 - **Material:** [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0, glTF, with animations), without adding it to Git.
-- **Done:** note with the measurement, a 10 s sample for Germán to judge the look, and a decision: ready-made CC0 characters or our own blocky ones built in code.
+- **Done:** note with the measurement, a 10 s sample for Germán to judge the look, and a decision: ready-made CC0 characters or our own built in code.
 
 ### S2-12 · Script, cast and voices (Stories)
 
 - **Depends on:** S2-11.
 - **Files:** `packages/contracts/src/{brief,manifest,common,story}.ts`, a migration for the stored plots, `packages/studio/src/audio/`.
-- **Before:** a line by a character outside the cast is rejected; two characters in one video use two voices; an unknown action is rejected; a story that repeats the premise and the ending of a published one is rejected.
+- **Before:** a line by a character outside the cast is rejected; two characters in one video use two voices; an unknown action is rejected; a story that repeats the premise and the ending of a published one is rejected; the same script compiles with two different styles.
 - **Change to the contract:** today a manifest has a single voice. It becomes one per speaker; the videos already made remain valid.
 - **Done:** a two-character script produces its audio with the right voice on each line.
 
@@ -333,7 +333,7 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 
 - [ ] Choose a video of your own for Mode A and an app with a demo section for Mode B.
 - [ ] One or two reference videos per flow, to get the style right.
-- [ ] A premise and the characters you want for the first story.
+- [ ] A premise for the first story.
 - [ ] Free Pexels and Pixabay keys, if stock video is used.
 
 ### Before sprint 4
@@ -349,23 +349,23 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 - [ ] New Google Cloud project, separate from the one you use for your channel. YouTube Data API v3 and YouTube Analytics API enabled.
 - [ ] External OAuth screen in **Production**. An unverified app warning will appear, which is normal for personal use.
 - [ ] Desktop-type OAuth client.
-- [ ] Spanish channel (yours, if you like) and English channel.
+- [ ] One channel per flow and language, starting with clipping in Spanish.
 
 **Instagram**
 
-- [ ] One account per language, converted to Creator or Business (free).
+- [ ] One account per flow and language, converted to Creator or Business (free).
 - [ ] App in Meta for Developers with "Instagram API with Instagram Login". Add your accounts with a role in the app.
 - [ ] Callback address `https://<worker>.workers.dev/oauth/instagram/callback`.
 
 **TikTok**
 
-- [ ] One account per language.
+- [ ] One account per flow and language.
 - [ ] App in TikTok for Developers with Login Kit and Content Posting API, in **Sandbox**, with your accounts as test users.
 - [ ] Verify the Worker's URL prefix.
 
 **X**
 
-- [ ] One account per language. No developer account is needed. They should be new accounts for this purpose: X may suspend them for automating its website.
+- [ ] One account per flow and language. No developer account is needed. They should be new accounts for this purpose: X may suspend them for automating its website.
 
 ---
 

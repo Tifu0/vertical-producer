@@ -76,13 +76,17 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 ## 3. Flows
 
-Germán uses the system for three flows. Everything after the manifest (render, QA, review, localization, publishing) is shared.
+Germán uses the system for three flows. Everything after the manifest (render, QA, review, localization, publishing) is shared, and a flow only adds what the others cannot give it.
 
-| Flow              | Starts from                           | Mode                     | Section |
-| ----------------- | ------------------------------------- | ------------------------ | ------- |
-| **1 · Campaigns** | An app, a website or a product        | B · `zero_source`        | 3.2     |
-| **2 · Clipping**  | A long video                          | A · `source_clip`        | 3.1     |
-| **3 · Stories**   | A script with a cast of 3D characters | C · `story` (from S2-12) | 3.6     |
+| Flow              | Starts from                           | Goal                | Mode                     | Section |
+| ----------------- | ------------------------------------- | ------------------- | ------------------------ | ------- |
+| **1 · Campaigns** | An app, a website or a product        | Users for his apps  | B · `zero_source`        | 3.2     |
+| **2 · Clipping**  | A long video of his                   | Monetizing accounts | A · `source_clip`        | 3.1     |
+| **3 · Stories**   | A script with a cast of 3D characters | Monetizing accounts | C · `story` (from S2-12) | 3.6     |
+
+**One profile per flow**, with its own accounts, voice and style: the audiences are different. The code is not split. Together with D10, that makes up to one account per flow, language and platform, so they are opened as each flow starts publishing, not all at once.
+
+**No flow fixes a topic.** Topic, tone, duration and audience arrive in each brief.
 
 ### 3.1 Clipping · Mode A · `source_clip`
 
@@ -94,9 +98,9 @@ Germán uses the system for three flows. Everything after the manifest (render, 
 
 Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_cam` (screen on top, camera below) and `blur_fit`. For dual 3840×1080 recordings the origin of each area is set with `crop`, without detection.
 
-**Retention editing (S2-09).** A clip that is only cut and captioned is not the goal: the edit must hold attention and add something. The agent proposes the edits from the transcript and `vs` applies them: long pauses removed, zooms on the key sentence, highlighted words, sound effects and a hook title. The pace is the one in §8.3. How intense it should be is Germán's taste, still to be confirmed.
+**Retention editing (S2-09).** A clip that is only cut and captioned is not the goal: the edit must hold attention and add something. The agent proposes the edits from the transcript and `vs` applies them: long pauses removed, zooms on the key sentence, highlighted words, sound effects and a hook title. The pace is the one in §8.3. The criterion is views, so until there are metrics (v2) the starting point is zooms, animated captions and sound effects. Gameplay below the video is an option of the brief, off by default.
 
-**Someone else's video needs more than effects.** Instagram [stops recommending accounts](https://creators.instagram.com/blog/rewarding-original-creators-on-instagram) that mostly repost, and says that borders, subtitles or a credit do not make a video original. YouTube applies its [reused content rule](https://support.google.com/youtube/answer/1311392?hl=en) even with the author's permission. So with `rights` other than `own`, the clip must also add context: a card or a voiceover with information that is not in the original.
+**Only Germán's own videos.** `--rights licensed` and `permission` still exist in the contract, but the flow is not designed for them: Instagram [stops recommending accounts](https://creators.instagram.com/blog/rewarding-original-creators-on-instagram) that mostly repost, and YouTube applies its [reused content rule](https://support.google.com/youtube/answer/1311392?hl=en) even with permission.
 
 ### 3.2 Campaigns · Mode B · `zero_source`
 
@@ -135,20 +139,22 @@ The derived version goes through the full QA and is queued without another appro
 
 Designed, not built (S2-11 to S2-14).
 
-1. The agent writes a script from a premise: a cast, a place and lines of dialogue or narration. Each line says who speaks, what they do and what the camera shows.
+1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line says who speaks, what they do and what the camera shows.
 2. Each character has a fixed voice, model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
 3. The scenes are drawn with [Three.js](https://github.com/mrdoob/three.js) (MIT) inside a HyperFrames template. HyperFrames [asks for each frame by its time](https://hyperframes.heygen.com/concepts/frame-adapters) through the `hf-seek` event, so the animation is calculated from the time and never from a clock.
 4. The rest is the common path: voice, captions, music, QA and review.
 
 **Why 3D in the browser and not generated video.** Video models do not fit in 4 GB of VRAM, paid ones are ruled out by D1 and a character changes from one shot to the next. With models the character is always the same, a line can be corrected without redoing the rest and it costs nothing. In exchange, only the actions in the animation library exist.
 
-**Characters are original, with a blocky look; they are not Roblox's.** Proposal pending Germán's confirmation. The [Roblox guidelines](https://en.help.roblox.com/hc/articles/115001708126) do not allow its name, logo or classic avatars (R6, R15 and derivatives) in commercial content without a license agreement, and we have not found a permission for monetized videos in its terms. Neither the videos nor their titles use the name, the logo or models exported from Roblox. This is not legal advice.
+**Characters are invented, and their look is interchangeable.** A **style** groups models, sets, palette and light. The script and the cast do not know which one is used, so the same story can be drawn in another style if Germán asks for it.
+
+**Imitating an existing style stops at the look.** A style may recall a known aesthetic, but it never uses that brand's name, logo, characters or exported models, neither in the video nor in its title. Example: the [Roblox guidelines](https://en.help.roblox.com/hc/articles/115001708126) do not allow its name, logo or classic avatars in commercial content without a license agreement. This is not legal advice.
 
 **Limits set by the platforms:**
 
 - **Repetition.** YouTube [does not monetize](https://support.google.com/youtube/answer/1311392?hl=en) templated storylines, nor characters "put in the same situation over and over again with the same outcome". The premise and the ending of each published story are stored, and a new one that repeats both is rejected. A series with a different plot in each video is allowed.
 - **Distress as bait.** Since July 2026 it [removes from its partner programme](https://techcrunch.com/2026/07/20/youtube-clarifies-policies-around-ai-slop-and-upsetting-videos/) channels dedicated to upsetting or manipulating the viewer, with or without AI. Drama is fine; animals or children suffering to win views are not.
-- **Children.** Cartoon characters and stories are among the [factors that make a video "made for kids"](https://support.google.com/youtube/answer/9528076?hl=en-GB), although none decides on its own. The contract sets `made_for_kids` to `false`, so stories are written for a general audience, aged 13 and over. A story really aimed at children cannot be published without changing that field first.
+- **Children.** Cartoon characters and stories are among the [factors that make a video "made for kids"](https://support.google.com/youtube/answer/9528076?hl=en-GB), although none decides on its own. The contract sets `made_for_kids` to `false`, so stories are written for a general audience. A story really aimed at children cannot be published without changing that field first.
 - **AI label.** The current table (§6) already covers it: unrealistic animation with a generic voice is labelled on Instagram and TikTok, not on YouTube.
 
 ## 4. Contracts
