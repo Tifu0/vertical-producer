@@ -172,7 +172,7 @@ export function compileCaptions(root: string, scene: ClipScene, words: Transcrip
   const chunks = chunkCaption(caption_text, duration, words);
   const titleEnd = TITLE_SEC * 1000;
   // When something starts to move. Between these moments the captions are a still picture.
-  const moments = [...chunks.map((c) => c.start), ...(title ? [titleEnd] : [])];
+  const moments = [...chunks.flatMap((c) => c.words.map((w) => w.start)), ...(title ? [titleEnd] : [])];
   const data = { duration, chunks, lift: captionLift(scene), title, titleEnd, moments };
   return project(root, "clip_captions", data, 0);
 }
