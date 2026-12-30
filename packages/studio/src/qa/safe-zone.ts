@@ -7,7 +7,7 @@ import { type Check, check } from "./check.js";
 
 const STEP_SEC = 0.25;
 const TOLERANCE_PX = 1;
-const ORIGIN = "http://escena.invalid";
+const ORIGIN = "http://scene.invalid";
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html",
   ".css": "text/css",
@@ -16,10 +16,10 @@ const CONTENT_TYPES: Record<string, string> = {
 
 type Limits = { left: number; top: number; right: number; bottom: number };
 
-/** Primer instante en que algo marcado con `data-safe` y visible se sale del área. */
+/** First moment when something visible and marked with `data-safe` leaves the area. */
 async function firstOverflow(page: Page, root: string, scene: HyperframesScene, fps: number, limits: Limits) {
   const files = new Map(compileScene(root, scene, fps).map((f) => [`/${f.name}`, f.data]));
-  // Todo se sirve desde memoria: lo que no sea del proyecto se corta.
+  // Everything is served from memory: whatever is not part of the project is blocked.
   await page.route("**/*", (route) => {
     const { origin, pathname } = new URL(route.request().url());
     const body = origin === ORIGIN ? files.get(pathname) : undefined;
@@ -36,7 +36,7 @@ async function firstOverflow(page: Page, root: string, scene: HyperframesScene, 
         for (const element of document.querySelectorAll<HTMLElement>("[data-safe]")) {
           if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
           const box = element.getBoundingClientRect();
-          // El texto puede desbordar su caja por los lados sin que la caja crezca.
+          // Text can overflow its box sideways without the box growing.
           const range = document.createRange();
           range.selectNodeContents(element);
           const text = range.getBoundingClientRect();
@@ -64,7 +64,7 @@ export async function safeZoneCheck(root: string, manifest: VariantManifest): Pr
     right: width - margin.right_px + TOLERANCE_PX,
     bottom: height - margin.bottom_px + TOLERANCE_PX,
   };
-  const expected = "todo elemento data-safe dentro del área segura";
+  const expected = "every data-safe element inside the safe area";
   const browser = await chromium.launch({ executablePath: await chromePath() });
   try {
     const page = await browser.newPage({ viewport: { width, height } });
@@ -74,7 +74,7 @@ export async function safeZoneCheck(root: string, manifest: VariantManifest): Pr
         const found = await firstOverflow(page, root, scene, fps, limits);
         if (found)
           return check("safe_zone", false, {
-            measured: `${scene.id}: «${found.text}»`,
+            measured: `${scene.id}: "${found.text}"`,
             expected,
             at: start + found.at,
           });

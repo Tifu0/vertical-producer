@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>Gancho</title>
+    <title>Hook</title>
     <link rel="stylesheet" href="base.css" />
     <style>
       .line {
@@ -34,7 +34,7 @@
     <script src="scene.js"></script>
     <script>
       buildScene(() => {
-      // El primer grupo ya está entero en el fotograma 0: es la miniatura y el gancho.
+      // The first group is already complete at frame 0: it is the thumbnail and the hook.
       if (scene.chunks[0]) scene.chunks[0].start = -180;
       showChunks(document.querySelector("#hook"), {
         maxPx: 236,

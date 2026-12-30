@@ -5,26 +5,26 @@ import { workspaceDir } from "../../paths.js";
 import { normalize } from "../normalize/index.js";
 import type { Transcript } from "../transcribe.js";
 
-/** `text` ya va normalizado: sin cifras ni símbolos. */
+/** `text` is already normalized: no digits or symbols. */
 export type Line = { text: string; voiceId: string; locale: "es" | "en" };
 export type TtsEngine = {
-  /** Motor y versión de los pesos: si cambian, la caché deja de valer. */
+  /** Engine and version of the weights: if they change, the cache is no longer valid. */
   id: string;
   synthesize: (line: Line & { seed: number }) => Promise<Buffer>;
 };
-/** `words` es lo que se oye, tal como lo escribe Whisper («49», «GPT»): sirve para sincronizar, no como guion. */
+/** `words` is what is heard, as Whisper writes it ("49", "GPT"): useful for syncing, not as a script. */
 export type Take = { wav: string; words: Transcript["words"] };
 
 const MAX_TAKES = 3;
 const MAX_WORD_ERROR = 0.1;
 
-/** Whisper escribe «49 €» o «GPT» aunque oiga palabras, así que se normaliza antes de comparar. */
+/** Whisper writes "49 €" or "GPT" even when it hears words, so it is normalized before comparing. */
 function toWords(text: string, locale: Line["locale"]): string[] {
   let spoken = "";
   try {
     spoken = normalize(text, locale);
   } catch {
-    // Silencio: no hay nada que normalizar.
+    // Silence: there is nothing to normalize.
   }
   return (
     spoken
@@ -35,7 +35,7 @@ function toWords(text: string, locale: Line["locale"]): string[] {
   );
 }
 
-/** Palabras cambiadas, perdidas o añadidas, entre las que había que decir. */
+/** Words changed, lost or added, over the words that had to be said. */
 function wordError(expected: readonly string[], heard: readonly string[]): number {
   let row = [0, ...heard.map((_, i) => i + 1)];
   expected.forEach((word, i) => {
@@ -49,7 +49,7 @@ function wordError(expected: readonly string[], heard: readonly string[]): numbe
   return (row.at(-1) ?? 0) / expected.length;
 }
 
-/** Locuta un texto y comprueba que se entiende. Repite la toma si no; a la tercera, falla. */
+/** Voices a text and checks that it is intelligible. Repeats the take if not; fails on the third. */
 export async function speak(
   root: string,
   line: Line,
@@ -74,7 +74,7 @@ export async function speak(
       const transcript = await transcribe(partial, line.locale);
       if (wordError(expected, toWords(transcript.text, line.locale)) <= MAX_WORD_ERROR) {
         renameSync(partial, wav);
-        // Los tiempos se escriben al final: su presencia indica que la toma está completa.
+        // The timings are written last: their presence shows that the take is complete.
         writeFileSync(timings, JSON.stringify(transcript.words));
         return { wav, words: transcript.words };
       }
@@ -83,5 +83,7 @@ export async function speak(
   } finally {
     rmSync(partial, { force: true });
   }
-  throw new Error(`tras ${MAX_TAKES} tomas la voz no dice «${line.text}»; en la última se oye «${heard}»`);
+  throw new Error(
+    `after ${MAX_TAKES} takes the voice does not say "${line.text}"; the last one sounds like "${heard}"`,
+  );
 }

@@ -4,10 +4,10 @@ import { normalize } from "../audio/normalize/index.js";
 import { narrate } from "../audio/tts/narrate.js";
 import { withHeavyLock } from "../lock.js";
 
-/** Rodrigo y Wyatt. Provisionales: a Germán le suenan robóticas. */
+/** Rodrigo and Wyatt. Provisional: they sound robotic to Germán. */
 const VOICES = { es: "default_87250baa043e5bba", en: "default_34370fd91e3484ef" } as const;
 
-/** `null` si los argumentos no son válidos. */
+/** `null` if the arguments are not valid. */
 export function parseSay(args: readonly string[]) {
   try {
     const { values, positionals } = parseArgs({
@@ -35,7 +35,7 @@ export async function say(
   }
   const lines = [{ text: spoken, voiceId: VOICES[locale], locale }];
   const [take] = await withHeavyLock(root, () => narrate(root, "zonos3_mini", lines));
-  if (!take) throw new Error("no se ha generado la locución");
+  if (!take) throw new Error("the voiceover was not generated");
   const wav = relative(root, take.wav).replaceAll("\\", "/");
   print(JSON.stringify({ text: spoken, wav, words: take.words }, null, 2));
   return 0;

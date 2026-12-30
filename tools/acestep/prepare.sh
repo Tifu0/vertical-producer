@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Descarga el código y las piezas de Vulkan en versiones fijas. Se ejecuta en Git Bash, en la carpeta de compilación.
+# Downloads the code and the Vulkan pieces at pinned versions. Run it in Git Bash, in the build folder.
 set -euo pipefail
 mkdir -p vk/dl vk/tools vk/sdk/Lib
 cat > vk/SHA256SUMS <<'SUMS'
@@ -13,7 +13,7 @@ for f in shaderc-2026.5-hbf7fae3_0 glslang-16.7.0-h5b93b02_1 spirv-tools-2026.5-
 done
 sha256sum -c ../SHA256SUMS
 for f in *.conda; do unzip -qo "$f" 'pkg-*'; done
-# El tar de Git Bash no abre .zst; el de Windows sí.
+# Git Bash's tar cannot open .zst; the Windows one can.
 for f in pkg-*.tar.zst; do /c/Windows/System32/tar.exe -xf "$f" -C ../tools; done
 cd ../..
 pin() {
@@ -25,4 +25,4 @@ pin KhronosGroup/Vulkan-Headers b32b336a4e540ca06c830c48deee337b6f5bca20 vk/head
 pin KhronosGroup/SPIRV-Headers ce4f29cd5a7b810166292fcf2bb0f7fb9918c60e vk/spirv
 pin ServeurpersoCom/acestep.cpp dea01b490beb0a58dfd6d4b8d37bfb8392236176 src/ace
 git -C src/ace submodule update --init --depth 1
-git -C src/ace apply --ignore-whitespace "$PWD/sin-minimp3.patch"
+git -C src/ace apply --ignore-whitespace "$PWD/no-minimp3.patch"

@@ -22,7 +22,7 @@ import { inspectVideo } from "../src/qa/index.js";
 import { safeZoneCheck } from "../src/qa/safe-zone.js";
 
 const REPO = join(import.meta.dirname, "../../..");
-// Ganancia fija y no loudnorm: su ajuste dinámico cambia de una versión de FFmpeg a otra.
+// Fixed gain rather than loudnorm: its dynamic adjustment changes between FFmpeg versions.
 const NOISE = "anoisesrc=c=pink:r=48000:seed=7";
 let gain: number;
 let root: string;
@@ -30,16 +30,16 @@ const at = (...parts: string[]) => join(root, "workspace", ...parts);
 
 const manifest = (): any => {
   const m = baseManifest();
-  Object.assign(m.scenes[0], { template_vars: {}, claim_ids: ["claim_uno"] });
+  Object.assign(m.scenes[0], { template_vars: {}, claim_ids: ["claim_one"] });
   return m;
 };
 const brief = (): any => ({
   schema_version: "1.0",
   campaign_id: "camp_demo",
   profile_id: "prof_demo",
-  title: "Prueba",
+  title: "Test",
   objective: "app_promo",
-  audience: "gente",
+  audience: "people",
   cta: null,
   target_platforms: ["youtube"],
   allowed_archetypes: ["broll_kinetic"],
@@ -47,12 +47,12 @@ const brief = (): any => ({
   mode: "zero_source",
   product: { kind: "topic", ref: "notas" },
   banned_words: ["milagro"],
-  allowed_claims: [{ id: "claim_uno", text: "Busca notas", evidence: "README" }],
+  allowed_claims: [{ id: "claim_one", text: "Busca notas", evidence: "README" }],
 });
 
 type Options = { seconds?: number; vf?: string; af?: string; rate?: number; output?: string[] };
 
-/** Vídeo que cumple todo el formato salvo lo que cambien las opciones. */
+/** Video that meets the whole format except for what the options change. */
 function video(name: string, options: Options = {}): string {
   const { seconds = 4, vf = "null", af = "anull", rate = 30, output = [] } = options;
   ffmpeg([
@@ -80,13 +80,13 @@ beforeAll(() => {
   ] as const) {
     writeFileSync(join(root, "assets", "music", name), name);
     const sha256 = createHash("sha256").update(name).digest("hex");
-    licenses[`music/${name}`] = { license, source: "prueba", sha256, added: "2026-12-30" };
+    licenses[`music/${name}`] = { license, source: "test", sha256, added: "2026-12-30" };
   }
   writeFileSync(join(root, "assets", "licenses.json"), JSON.stringify(licenses));
   writeFileSync(at("brief.json"), JSON.stringify(brief()));
-  ffmpeg(["-f", "lavfi", "-i", NOISE, "-t", "4", "-ac", "2", "-c:a", "aac", at("ruido.m4a")]);
-  gain = -16 - measureLoudness(at("ruido.m4a")).lufs;
-  video("bueno.mp4");
+  ffmpeg(["-f", "lavfi", "-i", NOISE, "-t", "4", "-ac", "2", "-c:a", "aac", at("noise.m4a")]);
+  gain = -16 - measureLoudness(at("noise.m4a")).lufs;
+  video("good.mp4");
 }, 60_000);
 afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
 
@@ -105,8 +105,8 @@ const failed = (out: string) =>
     .checks.filter((c) => c.status !== "pass")
     .map((c) => c.id);
 
-test("un vídeo correcto supera los 21 controles y deja su hoja de contacto", async () => {
-  const { code, out } = await qa("bueno.mp4");
+test("a correct video passes the 21 checks and leaves its contact sheet", async () => {
+  const { code, out } = await qa("good.mp4");
   const report = QAReport.parse(JSON.parse(out));
   expect(failed(out)).toEqual([]);
   expect(report.checks.map((c) => c.id)).toEqual([...QA_CHECKS]);
@@ -114,7 +114,7 @@ test("un vídeo correcto supera los 21 controles y deja su hoja de contacto", as
   expect(statSync(join(root, report.contact_sheet)).size).toBeGreaterThan(1000);
 }, 60_000);
 
-describe("cada defecto del vídeo falla solo en su control", () => {
+describe("each video defect fails only its own check", () => {
   test.each<[string, Options]>([
     ["resolution", { vf: "scale=720:1280" }],
     ["fps", { rate: 15 }],
@@ -139,33 +139,33 @@ describe("cada defecto del vídeo falla solo en su control", () => {
   );
 
   test("file_size", () => {
-    cpSync(at("bueno.mp4"), at("grande.mp4"));
-    // Caja «free» casi vacía: pesa 300 MB sin ocuparlos en disco.
+    cpSync(at("good.mp4"), at("large.mp4"));
+    // Almost empty "free" box: 300 MB in size without taking them up on disk.
     const header = Buffer.alloc(8);
     header.writeUInt32BE(300 * 1024 ** 2);
     header.write("free", 4);
-    const before = statSync(at("grande.mp4")).size;
-    appendFileSync(at("grande.mp4"), header);
-    truncateSync(at("grande.mp4"), before + 300 * 1024 ** 2);
-    const report = inspectVideo(root, "workspace/grande.mp4", manifest());
+    const before = statSync(at("large.mp4")).size;
+    appendFileSync(at("large.mp4"), header);
+    truncateSync(at("large.mp4"), before + 300 * 1024 ** 2);
+    const report = inspectVideo(root, "workspace/large.mp4", manifest());
     expect(report.filter((c) => c.status !== "pass").map((c) => c.id)).toEqual(["file_size"]);
   }, 60_000);
 
-  test("un silencio corto solo avisa, y una escena estática permitida no cuenta como congelada", () => {
-    video("corto.mp4", { af: "volume=0:enable='between(t,1,1.9)',volume=0.6dB" });
-    const short = inspectVideo(root, "workspace/corto.mp4", manifest());
+  test("a short silence only warns, and an allowed static scene does not count as frozen", () => {
+    video("short.mp4", { af: "volume=0:enable='between(t,1,1.9)',volume=0.6dB" });
+    const short = inspectVideo(root, "workspace/short.mp4", manifest());
     expect(short.filter((c) => c.status !== "pass")).toMatchObject([{ id: "silence", status: "warn" }]);
 
     const m = manifest();
     m.scenes[0].duration_sec = 5;
     m.scenes[0].template_vars = { allow_static: true };
-    video("quieto.mp4", { seconds: 5, vf: "loop=loop=90:size=1:start=30" });
-    const still = inspectVideo(root, "workspace/quieto.mp4", m);
+    video("still.mp4", { seconds: 5, vf: "loop=loop=90:size=1:start=30" });
+    const still = inspectVideo(root, "workspace/still.mp4", m);
     expect(still.filter((c) => c.status !== "pass")).toEqual([]);
   }, 60_000);
 });
 
-describe("cada defecto del contenido falla solo en su control", () => {
+describe("each content defect fails only its own check", () => {
   test.each<[string, (m: any) => void]>([
     ["manifest_valid", (m) => m.scenes.push({ ...m.scenes[0] })],
     [
@@ -201,26 +201,26 @@ describe("cada defecto del contenido falla solo en su control", () => {
   ])(
     "%s",
     async (check, change) => {
-      const { code, out } = await qa("bueno.mp4", change);
+      const { code, out } = await qa("good.mp4", change);
       expect(failed(out)).toEqual([check]);
       expect(code).toBe(1);
     },
     60_000,
   );
 
-  test("la música del banco vale si coincide con su ficha", async () => {
+  test("music from the bank is valid if it matches its registry entry", async () => {
     mkdirSync(at("music"), { recursive: true });
-    writeFileSync(at("music/mia.m4a"), "mia");
+    writeFileSync(at("music/mine.m4a"), "mia");
     const sha256 = createHash("sha256").update("mia").digest("hex");
     const use = (m: any) => {
-      m.audio.music_track = "workspace/music/mia.m4a";
+      m.audio.music_track = "workspace/music/mine.m4a";
     };
-    expect(failed((await qa("bueno.mp4", use)).out)).toEqual(["asset_licenses"]);
-    const entry = { license: "MIT", source: "prueba", sha256, added: "2026-12-30" };
-    writeFileSync(at("music/licenses.json"), JSON.stringify({ "music/mia.m4a": entry }));
-    expect(failed((await qa("bueno.mp4", use)).out)).toEqual([]);
-    writeFileSync(at("music/mia.m4a"), "otra");
-    expect(failed((await qa("bueno.mp4", use)).out)).toEqual(["asset_licenses"]);
+    expect(failed((await qa("good.mp4", use)).out)).toEqual(["asset_licenses"]);
+    const entry = { license: "MIT", source: "test", sha256, added: "2026-12-30" };
+    writeFileSync(at("music/licenses.json"), JSON.stringify({ "music/mine.m4a": entry }));
+    expect(failed((await qa("good.mp4", use)).out)).toEqual([]);
+    writeFileSync(at("music/mine.m4a"), "other");
+    expect(failed((await qa("good.mp4", use)).out)).toEqual(["asset_licenses"]);
   }, 60_000);
 
   test("safe_zone", async () => {
@@ -228,7 +228,7 @@ describe("cada defecto del contenido falla solo en su control", () => {
     const original = readFileSync(css, "utf8");
     writeFileSync(css, original.replace("left: 65px", "left: 20px"));
     try {
-      const { out } = await qa("bueno.mp4");
+      const { out } = await qa("good.mp4");
       expect(failed(out)).toEqual(["safe_zone"]);
       expect(out).toContain("sc_hook");
     } finally {
@@ -237,7 +237,7 @@ describe("cada defecto del contenido falla solo en su control", () => {
   }, 60_000);
 });
 
-test("las tres plantillas respetan el área segura con textos largos", async () => {
+test("the three templates respect the safe area with long texts", async () => {
   ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=600x1300", "-frames:v", "1", at("app.png")]);
   const m = manifest();
   const caption_text =
@@ -255,9 +255,9 @@ test("las tres plantillas respetan el área segura con textos largos", async () 
   expect(await safeZoneCheck(root, m)).toMatchObject({ measured: true, status: "pass" });
 }, 60_000);
 
-test("un manifiesto ilegible o un uso incorrecto no producen informe", async () => {
-  const broken = await qa("bueno.mp4", (m) => delete m.scenes);
+test("an unreadable manifest or incorrect usage produces no report", async () => {
+  const broken = await qa("good.mp4", (m) => delete m.scenes);
   expect(broken.code).toBe(1);
   expect(broken.out).toContain("scenes");
-  expect(await run(["qa", "workspace/bueno.mp4"], root, () => {})).toBe(2);
+  expect(await run(["qa", "workspace/good.mp4"], root, () => {})).toBe(2);
 });

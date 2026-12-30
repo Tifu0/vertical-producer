@@ -1,5 +1,5 @@
 @echo off
-rem Se ejecuta desde la carpeta de compilacion, que contiene src\ y una copia de tools\zonos3.
+rem Run it from the build folder, which contains src\ and a copy of tools\zonos3.
 call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
 cd /d "%~dp0"
 cl /nologo /O2 /MD /c /Isrc\third_party\zyphra-textnorm\include tn.c /Fotn.obj || exit /b 1

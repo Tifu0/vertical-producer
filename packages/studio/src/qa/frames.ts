@@ -12,11 +12,11 @@ function ranges(log: string, name: "black" | "freeze" | "silence", duration: num
   const values = (edge: string) =>
     [...log.matchAll(new RegExp(`${name}_${edge}: ?(-?[\\d.]+)`, "g"))].map((m) => Number(m[1]));
   const ends = values("end");
-  // Si dura hasta el último fotograma, FFmpeg no escribe el final.
+  // If it lasts until the final frame, FFmpeg does not write the end.
   return values("start").map((start, i) => ({ start: Math.max(0, start), end: ends[i] ?? duration }));
 }
 
-/** Quita de cada tramo la parte que cae en escenas donde la imagen puede estar quieta. */
+/** Removes from each range the part that falls in scenes where the picture may stay still. */
 const outside = (found: Range[], allowed: readonly Range[]) =>
   allowed.reduce<Range[]>(
     (rest, a) =>

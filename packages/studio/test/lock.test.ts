@@ -12,26 +12,26 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
 
-test("dos procesos no lo obtienen a la vez, y matar al primero lo libera", async () => {
+test("two processes cannot hold it at once, and killing the first releases it", async () => {
   const child = spawn(process.execPath, ["--import", "tsx", join(import.meta.dirname, "hold-lock.ts"), dir], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   const exited = once(child, "exit");
   try {
     await once(child.stdout, "data");
-    await expect(withHeavyLock(dir, () => "no")).rejects.toThrow("otro trabajo pesado");
+    await expect(withHeavyLock(dir, () => "no")).rejects.toThrow("another heavy job");
   } finally {
     child.kill("SIGKILL");
     await exited;
   }
-  expect(await withHeavyLock(dir, () => "sí")).toBe("sí");
+  expect(await withHeavyLock(dir, () => "yes")).toBe("yes");
 }, 30_000);
 
-test("un trabajo que falla libera el bloqueo", async () => {
+test("a failing job releases the lock", async () => {
   await expect(
     withHeavyLock(dir, () => {
-      throw new Error("roto");
+      throw new Error("broken");
     }),
-  ).rejects.toThrow("roto");
+  ).rejects.toThrow("broken");
   expect(await withHeavyLock(dir, () => 1)).toBe(1);
 });

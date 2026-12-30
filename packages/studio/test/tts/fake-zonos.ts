@@ -1,14 +1,14 @@
-/** Imita el servidor de ZONOS3-Mini. El primer argumento dice cómo se porta; el resto son los reales. */
+/** Imitates the ZONOS3-Mini server. The first argument says how it behaves; the rest are the real ones. */
 import { createServer } from "node:http";
 
 const [mode, ...args] = process.argv.slice(2);
 const option = (name: string) => args[args.indexOf(name) + 1];
 
-if (mode === "no-arranca") {
-  console.error("falta backbone.gguf");
+if (mode === "no-start") {
+  console.error("missing backbone.gguf");
   process.exit(3);
 }
-if (option("--host") !== "127.0.0.1") throw new Error("solo puede escuchar en 127.0.0.1");
+if (option("--host") !== "127.0.0.1") throw new Error("may only listen on 127.0.0.1");
 
 createServer((request, response) => {
   if (request.url === "/v2/speakers") return response.end("[]");

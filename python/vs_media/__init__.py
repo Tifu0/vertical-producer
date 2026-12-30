@@ -1,1 +1,1 @@
-"""Reconocimiento de voz de Vertical Studio."""
+"""Speech recognition for Vertical Studio."""

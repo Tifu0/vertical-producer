@@ -10,7 +10,7 @@ import type { Transcript } from "./transcribe.js";
 
 export const MOODS = ["upbeat", "tech", "chill", "epic", "funny", "suspense"] as const;
 const MIN_SECONDS = 20;
-// Los generadores a veces terminan antes y rellenan con silencio.
+// Generators sometimes finish early and pad with silence.
 const TRIM_END = "areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse";
 
 const Track = z.object({
@@ -25,14 +25,14 @@ const Track = z.object({
 type Track = z.infer<typeof Track>;
 type Info = Pick<Track, "mood" | "bpm" | "source">;
 
-/** Cada usuario tiene su propio banco, fuera de Git, con el mismo registro que assets/. */
+/** Each user has their own bank, outside Git, with the same registry as assets/. */
 export const BANK = "workspace/music/";
 const registryPath = (root: string) => join(workspaceDir(root), "music", "licenses.json");
 export const readBank = (root: string): Record<string, unknown> =>
   existsSync(registryPath(root)) ? JSON.parse(readFileSync(registryPath(root), "utf8")) : {};
 const sha256 = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 
-/** Prepara una pista generada y la registra. El usuario ya la ha escuchado: aquí solo se comprueba lo medible. */
+/** Prepares a generated track and registers it. The user has already listened to it: only what can be measured is checked here. */
 export async function addTrack(
   root: string,
   input: string,
@@ -46,13 +46,15 @@ export async function addTrack(
     ffmpeg(["-y", "-i", original, "-map", "0:a:0", "-af", TRIM_END, trimmed]);
     const seconds = Number(JSON.parse(ffprobe(trimmed)).format.duration);
     if (!(seconds >= MIN_SECONDS))
-      throw new Error(`${input} dura ${seconds.toFixed(1)} s sin el silencio; el mínimo es ${MIN_SECONDS}`);
+      throw new Error(
+        `${input} lasts ${seconds.toFixed(1)} s without the silence; the minimum is ${MIN_SECONDS}`,
+      );
     for (const locale of ["es", "en"] as const) {
       const heard = await transcribe(trimmed, locale);
-      if (heard.speech) throw new Error(`${input} parece tener voz: «${heard.text}»`);
+      if (heard.speech) throw new Error(`${input} seems to contain a voice: "${heard.text}"`);
     }
     const audio = ["-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"];
-    // Sin fecha ni versión del codificador, el mismo audio da el mismo archivo y el mismo nombre.
+    // Without a date or encoder version, the same audio gives the same file and the same name.
     const stable = ["-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact"];
     ffmpeg(["-y", "-i", trimmed, "-af", loudnormFilter(trimmed), ...audio, ...stable, encoded]);
 
@@ -78,7 +80,7 @@ export async function addTrack(
   }
 }
 
-/** Solo devuelve pistas con licencia admitida y cuyo archivo es el que se registró. */
+/** Only returns tracks with an allowed license whose file is the one that was registered. */
 export function listTracks(
   root: string,
   filter: { mood?: Track["mood"]; bpm?: readonly [min: number, max: number] },

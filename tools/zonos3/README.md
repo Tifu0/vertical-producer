@@ -1,10 +1,10 @@
-# Instalar ZONOS3-Mini en Windows
+# Installing ZONOS3-Mini on Windows
 
-Servidor de voz local, solo con procesador. Código [MIT](https://github.com/Zyphra/ZONOS3-Mini), pesos [Apache-2.0](https://huggingface.co/Zyphra/ZONOS3-Mini). Ocupa 1,1 GB. Necesita Visual Studio 2022 con C++, CMake y Ninja; no necesita Rust ni CUDA.
+Local voice server, CPU only. Code [MIT](https://github.com/Zyphra/ZONOS3-Mini), weights [Apache-2.0](https://huggingface.co/Zyphra/ZONOS3-Mini). It takes 1.1 GB. It needs Visual Studio 2022 with C++, CMake and Ninja; it needs neither Rust nor CUDA.
 
-`tn.c` ocupa el lugar del normalizador original. Por eso el texto debe llegar ya en palabras, que es lo que hace `vs say`.
+`tn.c` takes the place of the original normalizer. The text must therefore arrive already as words, which is what `vs say` does.
 
-Desde la raíz del repositorio, en Git Bash:
+From the root of the repository, in Git Bash:
 
 ```bash
 mkdir -p workspace/build/zonos3 && cp tools/zonos3/* workspace/build/zonos3/ && cd workspace/build/zonos3
@@ -17,7 +17,7 @@ cd .. && MSYS_NO_PATHCONV=1 cmd.exe /c '.\build.cmd'
 HOME_ZONOS=../../models/zonos3
 mkdir -p $HOME_ZONOS/bin $HOME_ZONOS/voices
 cp build/zonos3-server.exe build/bin/*.dll $HOME_ZONOS/bin/
-cp -r src/assets/default_voices/* $HOME_ZONOS/voices/   # el contenido: el id de cada voz sale de su ruta
+cp -r src/assets/default_voices/* $HOME_ZONOS/voices/   # the contents: the id of each voice comes from its path
 uvx --from huggingface_hub hf download Zyphra/ZONOS3-Mini gguf/backbone-ptq.gguf gguf/zac-keep2.gguf gguf/spk-encoder.gguf \
   --revision 8843977b1f3340c2bd8d7082692809ad5189e33c --local-dir $HOME_ZONOS
 cd $HOME_ZONOS && sha256sum -c - <<'SUMS'
@@ -27,6 +27,6 @@ cd $HOME_ZONOS && sha256sum -c - <<'SUMS'
 SUMS
 ```
 
-Después, `workspace/build/zonos3` se puede borrar. Compruébalo con `pnpm vs say "Hola"`.
+Afterwards, `workspace/build/zonos3` can be deleted. Check it with `pnpm vs say "Hola"`.
 
-Al cambiar de versión, actualiza también `ID` en `packages/studio/src/audio/tts/zonos3.ts`: de él depende la caché.
+When changing version, also update `ID` in `packages/studio/src/audio/tts/zonos3.ts`: the cache depends on it.

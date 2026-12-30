@@ -44,7 +44,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
 test("the demo manifest produces a master that passes QA", async () => {
   const { mp4, report } = await renderVariant(root, demo(), null, fakeVoice(0.05));
   expect(report.checks.filter((c) => c.status !== "pass")).toMatchObject([
-    { id: "banned_words", status: "warn", measured: "sin brief" },
+    { id: "banned_words", status: "warn", measured: "no brief" },
   ]);
   const total = demo().scenes.reduce((sum: number, s: { duration_sec: number }) => sum + s.duration_sec, 0);
   expect(mediaDuration(join(root, mp4))).toBeCloseTo(total, 1);

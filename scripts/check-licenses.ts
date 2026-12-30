@@ -8,7 +8,7 @@ type PnpmLicenses = Record<string, { name: string; versions: string[] }[]>;
 const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
 
 function installed(scope: "--prod" | "--dev"): Input["packages"] {
-  // execSync: en Windows pnpm es un .cmd y necesita intérprete. La orden es constante.
+  // execSync: on Windows pnpm is a .cmd and needs a shell. The command is constant.
   const output = execSync(`pnpm -r licenses list --json ${scope}`, { encoding: "utf8", maxBuffer: 2 ** 26 });
   if (!output.trim().startsWith("{")) return [];
   return Object.entries(JSON.parse(output) as PnpmLicenses).flatMap(([license, list]) =>
@@ -57,7 +57,7 @@ const assetFiles = Object.fromEntries(
     ]),
 );
 
-if (lockedNames.length === 0) throw new Error("no se ha podido leer pnpm-lock.yaml");
+if (lockedNames.length === 0) throw new Error("could not read pnpm-lock.yaml");
 
 const packages = [...installed("--prod"), ...installed("--dev"), ...installedPython()];
 const problems = checkLicenses(
@@ -75,6 +75,6 @@ const problems = checkLicenses(
 
 for (const problem of problems) console.error(problem);
 console.log(
-  `Licencias: ${packages.length} paquetes, ${lockedNames.length} nombres, ${problems.length} problemas`,
+  `Licenses: ${packages.length} packages, ${lockedNames.length} names, ${problems.length} problems`,
 );
 process.exitCode = problems.length ? 1 : 0;

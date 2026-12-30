@@ -60,7 +60,7 @@ function withDecimals(n: Parsed): string {
   return `${cardinal(Number(n.int))} ${n.point === "," ? "coma" : "punto"} ${frac}`;
 }
 
-/** «un millón de euros», pero «un millón doscientos mil euros». */
+/** «un millón de euros», but «un millón doscientos mil euros». */
 const link = (n: Parsed) => (!n.frac && Number(n.int) >= 1e6 && Number(n.int) % 1e6 === 0 ? " de" : "");
 
 const NOT_A_NOUN = new Set(
@@ -74,7 +74,7 @@ const FEMININE_ENDING = /(?:as?|[cgstx]i[oó]n(?:es)?|dad(?:es)?|tud(?:es)?)$/;
 const MASCULINE_IN_A =
   /^(?:días?|mapas?|planetas?|(?:.*(?:problema|programa|sistema|idioma|diagrama|esquema|síntoma|dilema|poema|clima|aroma|diploma)|tema|lema)s?)$/;
 
-/** Forma de «uno» que pide lo que sigue: «veintiuna fotos», «veintiún vídeos», «uno de cada diez». */
+/** Form of «uno» required by what follows: «veintiuna fotos», «veintiún vídeos», «uno de cada diez». */
 function formFor(rest: string): Form {
   const beyondRange = rest.replace(/^ (?:a|o|u|y) [\d.,]+(?= )/, "");
   const noun = /^ (?:mil )?(\p{L}+)/u.exec(beyondRange)?.[1]?.toLowerCase();
@@ -84,7 +84,7 @@ function formFor(rest: string): Form {
   return beyondRange === rest ? "un" : "uno";
 }
 
-/** Femeninas entre las unidades y monedas de este archivo. */
+/** The feminine ones among the units and currencies in this file. */
 const isFeminine = (noun: string) => /^(?:hora|libra|vez)$/.test(noun);
 
 function quantity(n: Parsed, singular: string, plural: string): string {

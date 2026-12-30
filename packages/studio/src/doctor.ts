@@ -21,7 +21,7 @@ export type Facts = {
 };
 type Check = { id: string; status: "ok" | "warn" | "fail"; detail: string };
 
-/** FFmpeg se usa siempre como programa externo; ver la política de licencias. */
+/** FFmpeg is always used as an external program; see the license policy. */
 function versionOf(tool: string): string | null {
   const result = spawnSync(tool, ["-version"], { encoding: "utf8", timeout: 10_000, windowsHide: true });
   return result.status === 0 ? result.stdout : null;
@@ -65,33 +65,33 @@ export function diagnose(facts: Facts): { ok: boolean; checks: Check[] } {
   const x264 = facts.ffmpeg?.includes("--enable-libx264") ?? false;
 
   const checks: Check[] = [
-    { id: "node", status: nodeOk ? "ok" : "fail", detail: `${facts.node} (mínimo ${MIN_NODE.join(".")})` },
+    { id: "node", status: nodeOk ? "ok" : "fail", detail: `${facts.node} (minimum ${MIN_NODE.join(".")})` },
     {
       id: "ffmpeg",
       status: x264 ? "ok" : "fail",
       detail: facts.ffmpeg
-        ? `${facts.ffmpeg.split("\n")[0]}${x264 ? "" : ", sin libx264"}`
-        : "no está en el PATH",
+        ? `${facts.ffmpeg.split("\n")[0]}${x264 ? "" : ", without libx264"}`
+        : "not in PATH",
     },
     {
       id: "ffprobe",
       status: facts.ffprobe ? "ok" : "fail",
-      detail: facts.ffprobe?.split("\n")[0] ?? "no está en el PATH",
+      detail: facts.ffprobe?.split("\n")[0] ?? "not in PATH",
     },
     {
       id: "disk",
       status: free >= MIN_FREE_GB ? "ok" : "fail",
-      detail: `${free.toFixed(1)} GB libres (mínimo ${MIN_FREE_GB})`,
+      detail: `${free.toFixed(1)} GB free (minimum ${MIN_FREE_GB})`,
     },
     {
       id: "workspace",
       status: used >= WORKSPACE_MAX_GB ? "fail" : used >= WORKSPACE_WARN_GB ? "warn" : "ok",
-      detail: `${used.toFixed(1)} de ${WORKSPACE_MAX_GB} GB`,
+      detail: `${used.toFixed(1)} of ${WORKSPACE_MAX_GB} GB`,
     },
     {
       id: "database",
       status: facts.pendingMigrations === 0 ? "ok" : "fail",
-      detail: facts.pendingMigrations === 0 ? "al día" : "ejecuta «vs db migrate»",
+      detail: facts.pendingMigrations === 0 ? "up to date" : "run `vs db migrate`",
     },
   ];
   return { ok: checks.every((c) => c.status !== "fail"), checks };

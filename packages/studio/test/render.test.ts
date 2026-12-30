@@ -46,14 +46,14 @@ const frames = (file: string) => {
   return readFileSync(list, "utf8");
 };
 
-test("el texto externo viaja escapado y nunca como HTML", () => {
+test("external text travels escaped and never as HTML", () => {
   const files = compileScene(root, scene("captions", { caption_text: HOSTILE }), 30);
   const all = files.map((f) => f.data.toString("latin1")).join("\n");
   expect(all).not.toContain("<img");
   expect(all).not.toMatch(/https?:\/\//);
 });
 
-test("los subtítulos se cortan por frases, en grupos cortos y sin huecos", () => {
+test("captions are split by sentence, in short groups and without gaps", () => {
   const caption_text = "¿Tu lista te miente cada mañana? Así se arregla";
   const files = compileScene(root, scene("captions", { caption_text }), 30);
   const data = files.find((f) => f.name === "data.js")?.data.toString() ?? "";
@@ -89,22 +89,22 @@ test("with a voice, each group appears when it is heard, even if the transcript 
   expect(last.end).toBe(4000);
 });
 
-test("rechaza plantillas y variables desconocidas", () => {
-  expect(() => compileScene(root, scene("inventada"), 30)).toThrow("plantilla desconocida");
+test("rejects unknown templates and variables", () => {
+  expect(() => compileScene(root, scene("made_up"), 30)).toThrow("unknown template");
   expect(() => compileScene(root, scene("captions", { template_vars: { titel: "x" } }), 30)).toThrow("titel");
   expect(() => compileScene(root, scene("app_mockup", { template_vars: { title: "x" } }), 30)).toThrow(
-    "imagen",
+    "image",
   );
 });
 
-test("solo cambia la clave de la escena que cambia, y solo si afecta a la imagen", () => {
+test("only the key of the changed scene changes, and only if it affects the picture", () => {
   const key = (s: HyperframesScene) => sceneKey(compileScene(root, s, 30));
   const base = scene("captions");
-  expect(key({ ...base, id: "sc_otra", tts_spoken_text: "otra toma" })).toBe(key(base));
+  expect(key({ ...base, id: "sc_other", tts_spoken_text: "otra toma" })).toBe(key(base));
   expect(key({ ...base, caption_text: "Otro texto" })).not.toBe(key(base));
   expect(key({ ...base, duration_sec: 2 })).not.toBe(key(base));
   const before = key(mockup);
-  writeFileSync(join(root, "workspace", "app2.png"), "otra imagen");
+  writeFileSync(join(root, "workspace", "app2.png"), "another image");
   expect(key({ ...mockup, media_assets: ["workspace/app2.png"] })).not.toBe(before);
 });
 
@@ -113,7 +113,7 @@ test.each([
   ["kinetic_hook", scene("kinetic_hook")],
   ["app_mockup", mockup],
 ])(
-  "%s pasa el lint y se renderiza",
+  "%s passes the lint and renders",
   async (_name, s) => {
     const file = await renderScene(root, s, 30);
     const log = ffmpeg(["-i", file, "-f", "null", "-"]);
@@ -126,7 +126,7 @@ test.each([
   120_000,
 );
 
-test("dos renders iguales producen los mismos fotogramas", async () => {
+test("two identical renders produce the same frames", async () => {
   const files = compileScene(root, scene("kinetic_hook"), 30);
   const outputs = ["a.mp4", "b.mp4"].map((name) => join(root, "workspace", name));
   for (const output of outputs) await renderProject(files, output);
@@ -134,7 +134,7 @@ test("dos renders iguales producen los mismos fotogramas", async () => {
   expect(a).toBe(b);
 }, 120_000);
 
-test("durante el render no sale ninguna petición ni existe GSAP", async () => {
+test("during the render no request goes out and GSAP does not exist", async () => {
   let hits = 0;
   const server = createServer((_req, res) => {
     hits += 1;

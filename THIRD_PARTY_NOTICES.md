@@ -1,4 +1,4 @@
-# Avisos de terceros
+# Third-party notices
 
 ## Archivo (`assets/fonts/archivo.woff2`)
 
@@ -98,7 +98,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-## acestep.cpp (`tools/acestep/sin-minimp3.patch` incluye líneas de su código)
+## acestep.cpp (`tools/acestep/no-minimp3.patch` includes lines of its code)
 
 ```text
 MIT License
