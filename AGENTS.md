@@ -18,6 +18,7 @@ Estado: contratos listos; el resto, en construcción. Los comandos de este archi
 - **Todo pasa por `vs`.** No llames directamente a FFmpeg, a la base de datos ni a las API sociales para producir o publicar.
 - **No inventes sobre un producto.** Solo las afirmaciones de `allowed_claims`.
 - **Etiqueta de IA:** registra los hechos en `ai_facts` y deja que el contrato decida. No la marques «por si acaso» ni la quites.
+- **Modelos intercambiables.** Germán puede cambiar de equipo o de modelos. Cada modelo local (voz, transcripción, música) queda detrás de una sola pieza, que es la única que conoce su nombre, versión, dispositivo y formato. El resto usa su resultado: WAV, texto con tiempos o pistas del banco. Cambiar de modelo no debe tocar nada más, salvo la lista de motores del contrato, y la caché distingue el modelo con el que se generó.
 - **Independencia:** no modifiques ni importes código del proyecto de YouTube de Germán. Sus vídeos se leen en solo lectura.
 
 ## Árbol del monorepo
@@ -128,7 +129,7 @@ La CI falla con: exportaciones, archivos o dependencias sin uso (`knip`), códig
 
 Además, en cada PR:
 
-- Nada de interfaces con una sola implementación, salvo los adaptadores de plataforma y de TTS.
+- Nada de interfaces con una sola implementación, salvo los adaptadores de plataforma y de modelos.
 - Nada de opciones «por si acaso». Si solo se usa un valor, es una constante.
 - Los comentarios explican por qué, no qué.
 - Elimina lo que sustituyes en la misma PR.
