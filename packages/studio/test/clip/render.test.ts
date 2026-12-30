@@ -68,7 +68,7 @@ test("a popup cannot share its place with the title", () => {
 test("an insert covers the picture only during its frames", async () => {
   const file = join(root, "white.mp4");
   const sound = ["-f", "lavfi", "-i", "anoisesrc=c=pink"];
-  const picture = ["-f", "lavfi", "-i", "color=white:s=320x568:r=30"];
+  const picture = ["-f", "lavfi", "-i", "color=0xff4040:s=320x568:r=30"];
   ffmpeg([...picture, ...sound, "-t", "4", "-pix_fmt", "yuv420p", file]);
   const scene = VariantManifest.shape.scenes.element.parse({
     ...{ id: "sc_test", renderer: "clip", caption_text: "a", tts_spoken_text: null, duration_sec: 3 },
@@ -79,16 +79,13 @@ test("an insert covers the picture only during its frames", async () => {
   const source = { sha256: scene.source_sha256, file, duration_sec: 4, width: 320, height: 568, shots: [] };
   const opened = { source: source as unknown as Source, words: [], voice: [], faces: [] };
   const { video } = await renderClip(root, scene, 30, opened);
-  // The bottom of the frame, where there is never any text: white is the video and blue, the insert.
-  const input = [
-    "-i",
-    video,
-    "-vf",
-    "crop=100:100:900:1800,scale=1:1,format=gray",
-    "-f",
-    "rawvideo",
-    "pipe:1",
-  ];
-  const covered = [...ffmpegBytes(input)].flatMap((light, frame) => (light < 128 ? [frame] : []));
+  // The bottom of the frame, where there is never any text.
+  const pixel = "crop=100:100:900:1800,scale=1:1,format=rgb24";
+  const bytes = [...ffmpegBytes(["-i", video, "-vf", pixel, "-f", "rawvideo", "pipe:1"])];
+  const red = bytes.filter((_, i) => i % 3 === 0);
+  const covered = red.flatMap((light, frame) => (light < 160 ? [frame] : []));
   expect([covered[0], covered.at(-1), covered.length]).toEqual([30, 59, 30]);
+  // Behind a figure the video goes on, blurred and darker.
+  const [r = 0, , b = 0] = bytes.slice(45 * 3);
+  expect(r).toBeGreaterThan(b * 2);
 }, 60_000);

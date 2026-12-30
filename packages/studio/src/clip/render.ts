@@ -6,7 +6,7 @@ import type { openSource } from "../ingest/index.js";
 import { workspaceDir } from "../paths.js";
 import { compileCaptions, compileInsert } from "../render/compile.js";
 import { sceneKey } from "../render/scene-cache.js";
-import { CAPTION_AREA, photograph } from "./captions.js";
+import { CAPTION_AREA, FRAME, photograph } from "./captions.js";
 import { cutProblems, wordsBetween } from "./cut.js";
 import { insertTimes, kept, keptSeconds, popupTimes, TITLE_SEC } from "./edits.js";
 import { type ClipScene, layoutFilter } from "./layout.js";
@@ -40,6 +40,9 @@ const JOIN_FADE_SEC = 0.01;
 /** An insert comes in from below in this many frames. */
 const SLIDE_FRAMES = 6;
 
+/** Behind a figure or some bars, the video goes on out of focus. An image brings its own background. */
+const BEHIND = "gblur=sigma=36,colorlevels=romax=0.42:gomax=0.42:bomax=0.42";
+
 /** The same stretches out of the picture and of the sound. */
 function removePauses(scene: ClipScene, fps: number): { picture: string; sound: string } {
   const stretches = kept(scene, fps);
@@ -72,13 +75,20 @@ export async function renderClip(
   const project = compileCaptions(root, scene, words, fps);
   const { x, y } = CAPTION_AREA;
   const inserts = insertTimes(scene, fps).map(({ insert, first, frames }) => ({
-    ...{ first, frames, project: compileInsert(root, insert, frames / fps) },
+    ...{ insert, first, frames, project: compileInsert(root, insert, frames / fps) },
   }));
   // Over the picture and under the captions.
-  const covers = inserts.map(
-    ({ first }, i) =>
-      `[${i + 2}:v]fps=${fps},setpts=PTS+${first}/${fps}/TB[i${i}];[c${i}][i${i}]overlay=y='H*pow(max(0,1-(n-${first}+1)/${SLIDE_FRAMES}),3)':eof_action=pass[c${i + 1}]`,
-  );
+  const covers = inserts.map(({ insert, first, frames }, i) => {
+    const slide = `y='H*pow(max(0,1-(n-${first}+1)/${SLIDE_FRAMES}),3)':eof_action=pass`;
+    const shown = `trim=start_frame=${first}:end_frame=${first + frames}`;
+    const back = `[c${i}]split[k${i}][l${i}];[l${i}]${shown},${BEHIND}[m${i}];[k${i}][m${i}]overlay=${slide}[n${i}]`;
+    const [under, behind] = insert.kind === "image" ? [`c${i}`, []] : [`n${i}`, [back]];
+    return [
+      ...behind,
+      `[${i + 2}:v]fps=${fps},format=rgba,setpts=PTS+${first}/${fps}/TB[i${i}]`,
+      `[${under}][i${i}]overlay=${slide}[c${i + 1}]`,
+    ].join(";");
+  });
   const base = [`${layoutFilter(scene, pictureOf(opened), fps)};[v]${picture}[c0]`, ...covers].join(";");
   const graph = `${base};[1:v]fps=${fps},format=rgba[text];[c${inserts.length}][text]overlay=${x}:${y}:format=auto,format=yuv420p[out]`;
   const key = createHash("sha256")
@@ -102,8 +112,10 @@ export async function renderClip(
   try {
     mkdirSync(temporary, { recursive: true });
     const lists = [await photograph(project, fps, duration, temporary, CAPTION_AREA)];
-    for (const [i, insert] of inserts.entries())
-      lists.push(await photograph(insert.project, fps, insert.frames / fps, join(temporary, `insert-${i}`)));
+    for (const [i, { insert, frames, project }] of inserts.entries()) {
+      const area = insert.kind === "image" ? undefined : FRAME;
+      lists.push(await photograph(project, fps, frames / fps, join(temporary, `insert-${i}`), area));
+    }
     const section = ["-ss", String(scene.in_sec), "-t", String(scene.out_sec - scene.in_sec), "-i", file];
     const frames = String(Math.round(duration * fps));
     const partial = join(temporary, "out.mp4");

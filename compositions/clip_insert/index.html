@@ -5,6 +5,15 @@
     <title>Full screen for a moment</title>
     <link rel="stylesheet" href="base.css" />
     <style>
+      /* The video goes on behind, out of focus. An image covers it. */
+      #root {
+        background: none;
+      }
+
+      #root:has(img) {
+        background: var(--ink);
+      }
+
       /* The captions keep their place: the content stays above them. */
       .stage {
         position: absolute;
@@ -20,6 +29,8 @@
         line-height: 1.08;
         text-align: center;
         text-wrap: balance;
+        -webkit-text-stroke: 16px var(--ink);
+        paint-order: stroke fill;
       }
 
       .figure {
@@ -71,6 +82,8 @@
         margin: 12px 0;
         font-size: 44px;
         white-space: nowrap;
+        -webkit-text-stroke: 14px var(--ink);
+        paint-order: stroke fill;
       }
 
       .bar .value {
@@ -106,7 +119,6 @@
   </head>
   <body>
     <div id="root">
-      <div class="glow"></div>
       <div class="stage" id="stage"></div>
     </div>
     <script src="data.js"></script>
