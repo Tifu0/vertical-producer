@@ -27,8 +27,9 @@ PAD_MS = 50
 JOIN_SEC = 0.4
 JOIN_PAD_SEC = 0.1
 # Silero can hear 22 s of speech with half-second pauses as a single stretch. Inside it, sound this far below
-# the usual level of the voice is a pause. With music underneath the level never drops, so nothing is found.
-QUIET_DB = 25
+# the usual level of the voice is a pause. Measured in S2-09 on a real video: 20 finds every
+# pause of 0.4 s without splitting a word, and 25 misses one. With music underneath the level never drops: nothing is found.
+QUIET_DB = 20
 QUIET_SEC = 0.2
 FRAME_SEC = 0.01
 TOLERANCE_SEC = 0.1
@@ -72,7 +73,7 @@ def speech_spans(audio: np.ndarray) -> list[Span]:
 
 
 def without_quiet(audio: np.ndarray, spans: list[Span]) -> list[Span]:
-    """Split the stretches of voice at the pauses that only the level shows."""
+    """Take out of the stretches of voice the pauses that only the level shows."""
     size = int(SAMPLE_RATE * FRAME_SEC)
     pad, least = PAD_MS / 1000, round(QUIET_SEC / FRAME_SEC)
     pieces: list[Span] = []
@@ -85,11 +86,13 @@ def without_quiet(audio: np.ndarray, spans: list[Span]) -> list[Span]:
         edges = np.flatnonzero(np.diff(np.concatenate([[False], quiet, [False]]).astype(int)))
         reached = start
         for low, high in edges.reshape(-1, 2):
-            # At the ends of the stretch there is always some silence, which is not a pause.
-            if high - low >= least and low > 0 and high < count:
+            if high - low < least:
+                continue
+            if low > 0:
                 pieces.append((reached, start + low * FRAME_SEC + pad))
-                reached = start + high * FRAME_SEC - pad
-        pieces.append((reached, end))
+            reached = end if high == count else start + high * FRAME_SEC - pad
+        if reached < end:
+            pieces.append((reached, end))
     return pieces
 
 

@@ -129,10 +129,12 @@ def test_a_pause_that_only_the_level_shows_splits_the_voice():
     rate = transcribe.SAMPLE_RATE
     voice = np.sin(np.arange(4 * rate) / 5).astype(np.float32) * 0.3
     voice[2 * rate : int(2.5 * rate)] *= 0.01
+    # The detector ends the stretch late.
+    voice[int(3.7 * rate) :] *= 0.01
     # Shorter than a pause: the closure of a consonant.
     voice[3 * rate : int(3.1 * rate)] *= 0.01
     pieces = transcribe.without_quiet(voice, [(0.5, 4)])
-    assert pieces == [pytest.approx((0.5, 2.05)), pytest.approx((2.45, 4))]
+    assert pieces == [pytest.approx((0.5, 2.05)), pytest.approx((2.45, 3.75))]
 
 
 def test_the_voice_detector_finds_nothing_in_a_tone(tone):
