@@ -316,7 +316,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 ### S4-09 · End-to-end test · [PC] [You]
 
 - **Depends on:** everything above.
-- **Done:** one video of each mode goes all the way in both languages. Each job has its `remote_post_id`, spending is €0 and the four documents are corrected with what was learned.
+- **Done:** one clip in Spanish goes all the way on the four platforms. The other flows and English repeat this test when their accounts are opened. Each job has its `remote_post_id`, spending is €0 and the four documents are corrected with what was learned.
 
 ---
 
@@ -338,6 +338,8 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 
 ### Before sprint 4
 
+Only the accounts for clipping in Spanish. Those of the other flows and of English are created when that one works.
+
 **Cloudflare**
 
 - [ ] Free account and `workers.dev` subdomain. Choose a neutral name, because it will be public.
@@ -349,23 +351,23 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 - [ ] New Google Cloud project, separate from the one you use for your channel. YouTube Data API v3 and YouTube Analytics API enabled.
 - [ ] External OAuth screen in **Production**. An unverified app warning will appear, which is normal for personal use.
 - [ ] Desktop-type OAuth client.
-- [ ] One channel per flow and language, starting with clipping in Spanish.
+- [ ] A new channel for clipping in Spanish.
 
 **Instagram**
 
-- [ ] One account per flow and language, converted to Creator or Business (free).
+- [ ] An account for clipping in Spanish, converted to Creator or Business (free).
 - [ ] App in Meta for Developers with "Instagram API with Instagram Login". Add your accounts with a role in the app.
 - [ ] Callback address `https://<worker>.workers.dev/oauth/instagram/callback`.
 
 **TikTok**
 
-- [ ] One account per flow and language.
+- [ ] An account for clipping in Spanish.
 - [ ] App in TikTok for Developers with Login Kit and Content Posting API, in **Sandbox**, with your accounts as test users.
 - [ ] Verify the Worker's URL prefix.
 
 **X**
 
-- [ ] One account per flow and language. No developer account is needed. They should be new accounts for this purpose: X may suspend them for automating its website.
+- [ ] An account for clipping in Spanish. No developer account is needed. It should be a new account for this purpose: X may suspend it for automating its website.
 
 ---
 

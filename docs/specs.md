@@ -84,7 +84,7 @@ Germán uses the system for three flows. Everything after the manifest (render, 
 | **2 · Clipping**  | A long video of his                   | Monetizing accounts | A · `source_clip`        | 3.1     |
 | **3 · Stories**   | A script with a cast of 3D characters | Monetizing accounts | C · `story` (from S2-12) | 3.6     |
 
-**One profile per flow**, with its own accounts, voice and style: the audiences are different. The code is not split. Together with D10, that makes up to one account per flow, language and platform, so they are opened as each flow starts publishing, not all at once.
+**One profile per flow**, with its own accounts, voice and style: the audiences are different. The code is not split. It starts with **clipping in Spanish** on the four platforms, on a new channel. The other flows and English open their accounts once that works; until then §3.5 generates no English versions.
 
 **No flow fixes a topic.** Topic, tone, duration and audience arrive in each brief.
 
@@ -100,7 +100,7 @@ Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_ca
 
 **Retention editing (S2-09).** A clip that is only cut and captioned is not the goal: the edit must hold attention and add something. The agent proposes the edits from the transcript and `vs` applies them: long pauses removed, zooms on the key sentence, highlighted words, sound effects and a hook title. The pace is the one in §8.3. The criterion is views, so until there are metrics (v2) the starting point is zooms, animated captions and sound effects. Gameplay below the video is an option of the brief, off by default.
 
-**Only Germán's own videos.** `--rights licensed` and `permission` still exist in the contract, but the flow is not designed for them: Instagram [stops recommending accounts](https://creators.instagram.com/blog/rewarding-original-creators-on-instagram) that mostly repost, and YouTube applies its [reused content rule](https://support.google.com/youtube/answer/1311392?hl=en) even with permission.
+**Only Germán's own videos**, and not the clips of his current channel, which has its own workflow. `--rights licensed` and `permission` still exist in the contract, but the flow is not designed for them: Instagram [stops recommending accounts](https://creators.instagram.com/blog/rewarding-original-creators-on-instagram) that mostly repost, and YouTube applies its [reused content rule](https://support.google.com/youtube/answer/1311392?hl=en) even with permission.
 
 ### 3.2 Campaigns · Mode B · `zero_source`
 
@@ -148,7 +148,7 @@ Designed, not built (S2-11 to S2-14).
 
 **Characters are invented, and their look is interchangeable.** A **style** groups models, sets, palette and light. The script and the cast do not know which one is used, so the same story can be drawn in another style if Germán asks for it.
 
-**Imitating an existing style stops at the look.** A style may recall a known aesthetic, but it never uses that brand's name, logo, characters or exported models, neither in the video nor in its title. Example: the [Roblox guidelines](https://en.help.roblox.com/hc/articles/115001708126) do not allow its name, logo or classic avatars in commercial content without a license agreement. This is not legal advice.
+**Imitation and parody are allowed; copying the brand is not.** A style may recall a known aesthetic, and a story may parody a brand with an altered name. What it never uses is the real name, the logo, the original characters or models exported from another product. Example: the [Roblox guidelines](https://en.help.roblox.com/hc/articles/115001708126) do not allow its name, logo or classic avatars in commercial content without a license agreement. A parody can still receive a claim, so the agent points out the ones that resemble the original too closely and Germán decides. This is not legal advice.
 
 **Limits set by the platforms:**
 
