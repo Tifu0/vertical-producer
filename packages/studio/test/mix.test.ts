@@ -44,10 +44,13 @@ test("each sound lands in its place, and music covers the whole video and ducks 
   expect(level(output, 200, 5.6)).toBeGreaterThan(alone - 1);
 });
 
-test("without ducking the music stays level, and without music only the voice is left", () => {
+test("without ducking the music stays level", () => {
   const flat = at("flat.mkv");
   mixScenes({ ...base(), music: { file: at("music.wav"), ducking: false } }, flat);
   expect(Math.abs(level(flat, 200, 4) - level(flat, 200, 2))).toBeLessThan(1);
+});
+
+test("without music only the voice is left", () => {
   const bare = at("voice.mkv");
   mixScenes({ ...base(), music: null, sfx: [] }, bare);
   expect(level(bare, 200, 1)).toBeLessThan(-60);
