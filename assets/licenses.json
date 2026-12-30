@@ -1,1 +1,8 @@
-{}
+{
+  "fonts/archivo.woff2": {
+    "license": "OFL-1.1",
+    "source": "https://www.npmjs.com/package/@fontsource-variable/archivo/v/6.0.1",
+    "sha256": "39e5ac09cbca157a9ae3551dcb5423fdc78967238dd0caff002ea7a32f32ad82",
+    "added": "2026-12-30"
+  }
+}

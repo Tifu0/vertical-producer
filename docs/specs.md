@@ -253,7 +253,8 @@ Límites: una pieza cada vez, contigo delante y con tu confirmación antes de pu
 - Las composiciones llevan `data-no-timeline` en la raíz y animan con CSS, WAAPI o Anime.js. **Comprobado:** una composición así pasa `lint` sin avisos y renderiza sus 60 fotogramas en 1080×1920.
 - El paquete npm trae copias de GSAP en su carpeta `vendor`. Nosotros no las cargamos; un test bloquea cualquier petición o referencia a GSAP durante el render.
 - Se renderiza por escena, con caché por hash de escena + plantilla + recursos + versión de HyperFrames. Así un parche solo repite lo que cambia.
-- Fuentes locales con licencia OFL, autorizadas de forma expresa en la política de licencias. Sin peticiones de red durante el render.
+- Fuentes locales con licencia OFL, autorizadas de forma expresa en la política de licencias. Sin peticiones de red durante el render: HyperFrames descarga por su cuenta las URL que encuentra en el proyecto, así que los textos viajan escapados en `data.js` y la página lleva una CSP que solo admite su servidor local.
+- El tamaño del texto se ajusta después de cargar la fuente. `window.__hf.buildReady` retiene la captura hasta entonces.
 
 ### 8.2 Zona segura
 

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Subtítulos</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      #media {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      /* Oscurece la imagen para que el texto se lea sobre cualquier fondo. */
+      #shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(transparent 25%, rgb(22 32 92 / 80%) 50%, transparent 80%);
+      }
+
+      .line {
+        bottom: 0;
+        font-weight: 800;
+        line-height: 1.08;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="root"
+      data-width="1080"
+      data-height="1920"
+      data-start="0"
+      data-duration="{{duration}}"
+      data-fps="{{fps}}"
+      data-no-timeline
+    >
+      <div class="glow"></div>
+      <div class="safe" id="captions"></div>
+    </div>
+    <script src="data.js"></script>
+    <script src="scene.js"></script>
+    <script>
+      buildScene(() => {
+      if (scene.media[0]) {
+        const image = document.createElement("img");
+        const shade = document.createElement("div");
+        image.id = "media";
+        image.src = scene.media[0];
+        shade.id = "shade";
+        document.querySelector(".glow").after(image, shade);
+        image.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }], {
+          duration: totalMs,
+          fill: "both",
+        });
+      }
+      showChunks(document.querySelector("#captions"), {
+        maxPx: 92,
+        maxHeight: 210,
+        enter: [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }],
+      });
+      });
+    </script>
+  </body>
+</html>

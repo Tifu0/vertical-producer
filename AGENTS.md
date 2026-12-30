@@ -93,7 +93,7 @@ La CI aplica `config/license-policy.json` a npm, PyPI, modelos, fuentes, música
 - **Modelos bloqueados:** XTTS-v2, F5-TTS, MusicGen, OmniVoice, Fish S2 Pro, Voxtral TTS, detectores de InsightFace.
 - **FFmpeg:** solo el binario del sistema, como proceso aparte.
 
-**Excepciones.** Una entrada en `license-policy.json` con paquete, versión, licencia, uso, motivo y fecha, aprobada por Germán en la PR. Hoy no hay ninguna. GSAP puede pedirla si aparece algo demasiado útil para perderlo.
+**Excepciones.** Una entrada en `license-policy.json` con paquete, versión, licencia, uso, motivo y fecha, aprobada por Germán en la PR. Hoy hay una: `mdn-data` (CC0), que llega con HyperFrames. GSAP puede pedirla si aparece algo demasiado útil para perderlo.
 
 Copiar código de un repositorio de referencia exige su aviso de copyright en `THIRD_PARTY_NOTICES.md`.
 

@@ -12,7 +12,11 @@
     "Python-2.0"
   ],
   "allowedForDevTools": ["MPL-2.0"],
-  "allowedForAssets": { "sfx": ["CC0-1.0"], "music": ["MIT", "CC0-1.0"], "fonts": ["OFL-1.1", "Apache-2.0"] },
+  "allowedForAssets": {
+    "sfx": ["CC0-1.0"],
+    "music": ["MIT", "CC0-1.0"],
+    "fonts": ["OFL-1.1", "Apache-2.0"]
+  },
   "bannedPackages": [
     "gsap",
     "gsap-trial",
@@ -36,5 +40,14 @@
     "insightface",
     "pycaps"
   ],
-  "exceptions": []
+  "exceptions": [
+    {
+      "package": "mdn-data",
+      "version": "2.27.1",
+      "license": "CC0-1.0",
+      "use": "Tablas de CSS que usa css-tree, dependencia de HyperFrames",
+      "reason": "CC0 equivale a dominio público y no impone obligaciones; HyperFrames no se instala sin ella",
+      "approved": "Germán, 2026-12-30"
+    }
+  ]
 }

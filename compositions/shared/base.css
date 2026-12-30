@@ -1,0 +1,51 @@
+@font-face {
+  font-family: "Archivo";
+  src: url("archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+
+:root {
+  --ink: #16205c;
+  --deep: #2b3aa8;
+  --paper: #fff8e7;
+  --signal: #ffd23f;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: "Archivo", sans-serif;
+}
+
+/* El fondo nunca se detiene: una escena quieta más de 2,5 s no pasa el QA. */
+.glow {
+  position: absolute;
+  inset: -400px;
+  background: radial-gradient(circle at 35% 40%, var(--deep), transparent 55%);
+}
+
+/* Área segura de specs.md §8.2. */
+.safe {
+  position: absolute;
+  left: 65px;
+  top: 269px;
+  width: 895px;
+  height: 979px;
+}
+
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-wrap: balance;
+}
