@@ -1,3 +1,6 @@
 packages:
   - packages/*
   - workers/*
+# Trae libvips, que es LGPL. HyperFrames solo la usa si está.
+ignoredOptionalDependencies:
+  - sharp

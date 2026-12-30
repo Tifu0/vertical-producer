@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gancho</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      .line {
+        top: 0;
+        color: var(--signal);
+        font-weight: 900;
+        font-stretch: 88%;
+        line-height: 0.94;
+        letter-spacing: -0.02em;
+        transform-origin: left center;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="root"
+      data-width="1080"
+      data-height="1920"
+      data-start="0"
+      data-duration="{{duration}}"
+      data-fps="{{fps}}"
+      data-no-timeline
+    >
+      <div class="glow"></div>
+      <div class="safe" id="hook"></div>
+    </div>
+    <script src="data.js"></script>
+    <script src="scene.js"></script>
+    <script>
+      buildScene(() => {
+      // El primer grupo ya está entero en el fotograma 0: es la miniatura y el gancho.
+      if (scene.chunks[0]) scene.chunks[0].start = -180;
+      showChunks(document.querySelector("#hook"), {
+        maxPx: 236,
+        maxHeight: 979,
+        enter: [{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }],
+      });
+      });
+    </script>
+  </body>
+</html>

@@ -52,13 +52,14 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Antes:** dos procesos no obtienen el bloqueo a la vez; una ruta con `..` o un enlace simbólico se rechaza; clips creados con `lavfi`: audio muy bajo, muy alto, mono y a 44,1 kHz; vídeo 16:9 y 4:3; analizador de cajas MP4 con `moov` al final y con `elst`.
 - **Hecho:** todos salen a -16 ± 1 LUFS, 1080×1920, `moov` primero y sin _edit lists_. **[PC]** repetido con FFmpeg 9.1.
 
-### S1-06 · Render con HyperFrames sin GSAP
+### S1-06 · Render con HyperFrames sin GSAP · Hecho
 
 - **Depende de:** S1-02, S1-04.
-- **Archivos:** `packages/studio/src/render/{compile,scene-cache,hyperframes}.ts`, `compositions/{captions,kinetic_hook,app_mockup}/index.html`, `compositions/fonts/`.
+- **Archivos:** `packages/studio/src/render/{compile,scene-cache,hyperframes}.ts`, `compositions/{captions,kinetic_hook,app_mockup}/index.html`, `compositions/shared/`, `assets/fonts/`.
+- **Cambio:** las fuentes van en `assets/` para que la CI compruebe su licencia y su hash.
 - **Referencia:** [hyperframes](https://github.com/heygen-com/hyperframes) 0.10.82 (Apache-2.0): `lint` y `render`, raíz con `data-no-timeline`. Anime.js y lottie-web (MIT) solo si una plantilla los necesita.
 - **Antes:** el texto `<img onerror=…>` aparece como texto; ninguna petición de red ni a GSAP; cambiar una escena solo invalida esa escena; dos renders iguales producen los mismos fotogramas.
-- **Hecho:** `hyperframes lint` sin avisos y tres plantillas renderizadas. **[PC]** medir segundos de render por segundo de vídeo y anotarlo.
+- **Hecho:** `hyperframes lint` sin avisos y tres plantillas renderizadas. **[PC]** medir segundos de render por segundo de vídeo y anotarlo. En la nube: 2,1–2,5 s.
 
 ### S1-07 · Normalizador de texto hablado · Hecho
 
