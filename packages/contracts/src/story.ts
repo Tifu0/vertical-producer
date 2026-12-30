@@ -8,11 +8,28 @@ const CharacterId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/);
 const Action = z.enum(["idle", "point", "shrug", "wave", "think", "cheer", "jump", "walk_in", "walk_out"]);
 const Mood = z.enum(["neutral", "happy", "angry", "sad", "scared", "surprised", "smug"]);
 
+const Color = z.string().regex(/^#[0-9a-f]{6}$/);
+/** What a character looks like, in terms that any style can draw. */
+const Look = z.strictObject({
+  height: z.enum(["child", "adult", "tall"]),
+  skin: Color,
+  eyes: Color,
+  hair: Color,
+  hair_style: z.enum(["short", "long", "buns", "cap", "bald"]),
+  outfit: z.enum(["hoodie", "dungarees", "shirt"]),
+  top: Color,
+  bottom: Color,
+  /** Shoes, buttons and hair ties. */
+  accent: Color,
+});
+
 const Character = z.strictObject({
   id: CharacterId,
   name: z.string().min(1).max(40),
   personality: z.string().min(3).max(300),
   voice_id: z.string().min(1),
+  /** `null` for a narrator, who is only heard. */
+  look: Look.nullable(),
 });
 
 export const StoryIdea = z.strictObject({
@@ -43,6 +60,14 @@ export const Shot = z.strictObject({
     .array(z.strictObject({ id: CharacterId, action: Action, mood: Mood }))
     .min(1)
     .max(4),
+  /** `rests` leaves it in front of everyone; `held` and `falls` start from the character in `by`. */
+  prop: z
+    .strictObject({
+      name: z.enum(["pizza", "phone", "gift"]),
+      motion: z.enum(["rests", "held", "falls"]),
+      by: CharacterId,
+    })
+    .optional(),
 });
 type Shot = z.infer<typeof Shot>;
 type Problem = { path: (string | number)[]; message: string };
@@ -67,6 +92,9 @@ export function storyProblems(story: z.infer<typeof Story>, shots: readonly (Sho
     if (!cast.includes(shot.speaker)) fail("speaker", `${shot.speaker} is not in the cast`);
     const strangers = actors.filter((id) => !cast.includes(id));
     if (strangers.length > 0) fail("actors", `not in the cast: ${strangers.join(", ")}`);
+    const unseen = story.cast.filter(({ id, look }) => look === null && actors.includes(id));
+    if (unseen.length > 0) fail("actors", `without a look: ${unseen.map(({ id }) => id).join(", ")}`);
+    if (shot.prop && !actors.includes(shot.prop.by)) fail("prop", `${shot.prop.by} is not in the shot`);
     if (repeats(actors)) fail("actors", "the same character twice");
     if (shot.camera.on !== null && !actors.includes(shot.camera.on))
       fail("camera", `${shot.camera.on} is not in the shot`);

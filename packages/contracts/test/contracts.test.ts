@@ -148,7 +148,13 @@ describe("stories", () => {
 
   test("a narrator speaks without being in the shot", () => {
     const m = changed(storyManifest, (m) => {
-      m.story.cast.push({ id: "narrator", name: "Narrador", personality: "Neutro", voice_id: "voice_n" });
+      m.story.cast.push({
+        id: "narrator",
+        name: "Narrador",
+        personality: "Neutro",
+        voice_id: "voice_n",
+        look: null,
+      });
       m.scenes[0].shot.speaker = "narrator";
     });
     expect(VariantManifest.safeParse(m).error).toBeUndefined();
@@ -177,6 +183,18 @@ describe("stories", () => {
       "a camera on someone who is not in the shot",
       (m) => {
         m.scenes[0].shot.actors.pop();
+      },
+    ],
+    [
+      "an actor without a look",
+      (m) => {
+        m.story.cast[0].look = null;
+      },
+    ],
+    [
+      "a prop of someone who is not in the shot",
+      (m) => {
+        m.scenes[0].shot.prop = { name: "pizza", motion: "falls", by: "pepe" };
       },
     ],
     [

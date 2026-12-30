@@ -11,21 +11,43 @@
   "visual_archetype": "story_3d",
   "hook_strategy": "question",
   "story": {
-    "premise": "Bruno descubre que alguien se ha comido su pizza y Luna culpa a un gato que no existe.",
-    "ending": "La última porción cae del pelo de Luna y la delata.",
+    "premise": "Bruno descubre que alguien se ha comido su pizza y Luna culpa a un gato que no tienen.",
+    "ending": "Salen a buscar al gato, la última porción cae del pelo de Luna y Bruno acaba compartiéndola con ella.",
     "style": "soft_blocks",
     "cast": [
       {
         "id": "bruno",
         "name": "Bruno",
         "personality": "Gruñón y dramático con la comida",
-        "voice_id": "default_87250baa043e5bba"
+        "voice_id": "default_87250baa043e5bba",
+        "look": {
+          "height": "adult",
+          "skin": "#e9a77c",
+          "eyes": "#3a2418",
+          "hair": "#3b2430",
+          "hair_style": "short",
+          "outfit": "hoodie",
+          "top": "#ff7a3d",
+          "bottom": "#38426e",
+          "accent": "#f5efe3"
+        }
       },
       {
         "id": "luna",
         "name": "Luna",
         "personality": "Simpática y pésima mentirosa",
-        "voice_id": "default_43e790fc116fd62a"
+        "voice_id": "default_43e790fc116fd62a",
+        "look": {
+          "height": "adult",
+          "skin": "#ffd0ad",
+          "eyes": "#1f5d50",
+          "hair": "#d8437f",
+          "hair_style": "buns",
+          "outfit": "dungarees",
+          "top": "#fff3dc",
+          "bottom": "#2fa58d",
+          "accent": "#f6c445"
+        }
       }
     ]
   },
@@ -76,19 +98,19 @@
   },
   "scenes": [
     {
-      "id": "sc_acusa",
+      "id": "sc_grito",
       "renderer": "hyperframes",
-      "template": "captions",
+      "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.3,
+      "duration_sec": 2.6,
       "caption_text": "¿Quién se ha comido mi pizza?",
       "tts_spoken_text": "¿Quién se ha comido mi pizza?",
       "shot": {
         "speaker": "bruno",
         "set": "kitchen",
         "camera": {
-          "framing": "wide",
+          "framing": "medium",
           "on": null
         },
         "actors": [
@@ -106,12 +128,12 @@
       }
     },
     {
-      "id": "sc_mentira",
+      "id": "sc_idea",
       "renderer": "hyperframes",
-      "template": "captions",
+      "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.2,
+      "duration_sec": 3.0,
       "caption_text": "Ni idea. Habrá sido el gato.",
       "tts_spoken_text": "Ni idea. Habrá sido el gato.",
       "shot": {
@@ -136,14 +158,134 @@
       }
     },
     {
-      "id": "sc_remate",
+      "id": "sc_nogato",
       "renderer": "hyperframes",
-      "template": "captions",
+      "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.4,
-      "caption_text": "Luna, no tenemos gato.",
-      "tts_spoken_text": "Luna, no tenemos gato.",
+      "duration_sec": 2.8,
+      "caption_text": "Luna, nosotros no tenemos gato.",
+      "tts_spoken_text": "Luna, nosotros no tenemos gato.",
+      "shot": {
+        "speaker": "bruno",
+        "set": "kitchen",
+        "camera": {
+          "framing": "close_up",
+          "on": "bruno"
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "think",
+            "mood": "surprised"
+          },
+          {
+            "id": "luna",
+            "action": "idle",
+            "mood": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_poreso",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 4.8,
+      "caption_text": "¡Claro! Por eso nadie lo ha visto. Es listísimo.",
+      "tts_spoken_text": "¡Claro! Por eso nadie lo ha visto. Es listísimo.",
+      "shot": {
+        "speaker": "luna",
+        "set": "kitchen",
+        "camera": {
+          "framing": "medium",
+          "on": "luna"
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "idle",
+            "mood": "angry"
+          },
+          {
+            "id": "luna",
+            "action": "cheer",
+            "mood": "happy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_tomate",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 3.2,
+      "caption_text": "¿Y por qué hueles a tomate y a queso?",
+      "tts_spoken_text": "¿Y por qué hueles a tomate y a queso?",
+      "shot": {
+        "speaker": "bruno",
+        "set": "kitchen",
+        "camera": {
+          "framing": "medium",
+          "on": null
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "point",
+            "mood": "angry"
+          },
+          {
+            "id": "luna",
+            "action": "idle",
+            "mood": "scared"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_perfume",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 4.3,
+      "caption_text": "Es mi perfume nuevo. Se llama noche en Nápoles.",
+      "tts_spoken_text": "Es mi perfume nuevo. Se llama noche en Nápoles.",
+      "shot": {
+        "speaker": "luna",
+        "set": "kitchen",
+        "camera": {
+          "framing": "close_up",
+          "on": "luna"
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "idle",
+            "mood": "angry"
+          },
+          {
+            "id": "luna",
+            "action": "wave",
+            "mood": "smug"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_vamos",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 4.6,
+      "caption_text": "Muy bien. Pues vamos a la calle a buscar a ese gato.",
+      "tts_spoken_text": "Muy bien. Pues vamos a la calle a buscar a ese gato.",
       "shot": {
         "speaker": "bruno",
         "set": "kitchen",
@@ -155,7 +297,7 @@
           {
             "id": "bruno",
             "action": "think",
-            "mood": "surprised"
+            "mood": "neutral"
           },
           {
             "id": "luna",
@@ -163,6 +305,196 @@
             "mood": "scared"
           }
         ]
+      }
+    },
+    {
+      "id": "sc_calle",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 5.5,
+      "caption_text": "Gatito, gatito… Vaya, no está. Qué pena. ¿Volvemos?",
+      "tts_spoken_text": "Gatito, gatito… Vaya, no está. Qué pena. ¿Volvemos?",
+      "shot": {
+        "speaker": "luna",
+        "set": "street",
+        "camera": {
+          "framing": "wide",
+          "on": null
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "walk_in",
+            "mood": "neutral"
+          },
+          {
+            "id": "luna",
+            "action": "walk_in",
+            "mood": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_quieta",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 4.6,
+      "caption_text": "Espera. No te muevas. Tienes algo en el pelo.",
+      "tts_spoken_text": "Espera. No te muevas. Tienes algo en el pelo.",
+      "shot": {
+        "speaker": "bruno",
+        "set": "street",
+        "camera": {
+          "framing": "medium",
+          "on": null
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "point",
+            "mood": "neutral"
+          },
+          {
+            "id": "luna",
+            "action": "idle",
+            "mood": "scared"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_cae",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 3.8,
+      "caption_text": "¡Uy! ¿Y esto cómo ha llegado hasta aquí?",
+      "tts_spoken_text": "¡Uy! ¿Y esto cómo ha llegado hasta aquí?",
+      "shot": {
+        "speaker": "luna",
+        "set": "street",
+        "camera": {
+          "framing": "medium",
+          "on": null
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "jump",
+            "mood": "surprised"
+          },
+          {
+            "id": "luna",
+            "action": "idle",
+            "mood": "surprised"
+          }
+        ],
+        "prop": {
+          "name": "pizza",
+          "motion": "falls",
+          "by": "luna"
+        }
+      }
+    },
+    {
+      "id": "sc_gato",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 2.9,
+      "caption_text": "No sé. Habrá sido el gato.",
+      "tts_spoken_text": "No sé. Habrá sido el gato.",
+      "shot": {
+        "speaker": "bruno",
+        "set": "street",
+        "camera": {
+          "framing": "close_up",
+          "on": "bruno"
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "idle",
+            "mood": "smug"
+          },
+          {
+            "id": "luna",
+            "action": "idle",
+            "mood": "sad"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_perdon",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 4.3,
+      "caption_text": "Vale, fui yo. Pero te guardé la última porción.",
+      "tts_spoken_text": "Vale, fui yo. Pero te guardé la última porción.",
+      "shot": {
+        "speaker": "luna",
+        "set": "street",
+        "camera": {
+          "framing": "close_up",
+          "on": "luna"
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "idle",
+            "mood": "neutral"
+          },
+          {
+            "id": "luna",
+            "action": "shrug",
+            "mood": "sad"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_final",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 3.8,
+      "caption_text": "Anda, trae. La próxima vez pedimos dos.",
+      "tts_spoken_text": "Anda, trae. La próxima vez pedimos dos.",
+      "shot": {
+        "speaker": "bruno",
+        "set": "street",
+        "camera": {
+          "framing": "medium",
+          "on": null
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "cheer",
+            "mood": "happy"
+          },
+          {
+            "id": "luna",
+            "action": "idle",
+            "mood": "happy"
+          }
+        ],
+        "prop": {
+          "name": "pizza",
+          "motion": "held",
+          "by": "luna"
+        }
       }
     }
   ]

@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
@@ -20,6 +21,7 @@ const Focus = z.string().regex(/^\d{1,3}(\.\d)? \d{1,3}(\.\d)?$/);
 const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
   captions: { vars: Common, needsImage: false },
   kinetic_hook: { vars: Common, needsImage: false },
+  story_3d: { vars: Common, needsImage: false },
   app_mockup: {
     vars: Common.extend({
       title: z.string().min(1).max(60),
@@ -131,12 +133,49 @@ function chunkCaption(text: string, durationSec: number, words: Transcript["word
 const toScript = (value: unknown) =>
   `window.SCENE = ${JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("/", "\\/")};\n`;
 
+/** What the page needs to know: no names, plot or voices. */
+function storyData(scene: HyperframesScene, story: VariantManifest["story"], words: Transcript["words"]) {
+  const seen = new Set(scene.shot?.actors.map((actor) => actor.id));
+  const cast = story?.cast.filter(({ id }) => seen.has(id)).map(({ id, look }) => [id, look]) ?? [];
+  return {
+    shot: scene.shot,
+    cast: Object.fromEntries(cast),
+    words: words.map(({ start, end }) => ({ start, end })),
+  };
+}
+
+/** Everything a story scene draws with. Only its set and its style travel, so the cache ignores changes in the rest. */
+function storyFiles(root: string, scene: HyperframesScene, story: VariantManifest["story"]): ProjectFile[] {
+  if (!scene.shot || !story) throw new Error(`${scene.id}: story_3d needs a shot and the cast of a story`);
+  const folder = join(root, "compositions", "story_3d");
+  const chosen = (kind: "sets" | "styles", name: string) => {
+    const file = join(folder, kind, `${name}.js`);
+    if (existsSync(file)) return readFileSync(file);
+    const known = readdirSync(join(folder, kind)).map((entry) => basename(entry, ".js"));
+    throw new Error(`${scene.id}: "${name}" is not in ${kind}: ${known.join(", ")}`);
+  };
+  const three = dirname(fileURLToPath(import.meta.resolve("three")));
+  return [
+    { name: "set.js", data: chosen("sets", scene.shot.set) },
+    { name: "style.js", data: chosen("styles", story.style) },
+    ...readdirSync(folder)
+      .filter((name) => name.endsWith(".js"))
+      .map((name) => ({ name, data: readFileSync(join(folder, name)) })),
+    ...["three.module.js", "three.core.js"].map((name) => ({ name, data: readFileSync(join(three, name)) })),
+    {
+      name: "RoundedBoxGeometry.js",
+      data: readFileSync(fileURLToPath(import.meta.resolve("three/addons/geometries/RoundedBoxGeometry.js"))),
+    },
+  ];
+}
+
 /** Turns a scene into a self-contained HyperFrames project. Does not write to disk. */
 export function compileScene(
   root: string,
   scene: HyperframesScene,
   fps: number,
   words: Transcript["words"] = [],
+  story?: VariantManifest["story"],
 ): ProjectFile[] {
   const template = Object.hasOwn(TEMPLATES, scene.template) ? TEMPLATES[scene.template] : undefined;
   if (!template) throw new Error(`unknown template: ${scene.template}`);
@@ -161,8 +200,10 @@ export function compileScene(
     chunks: chunkCaption(scene.caption_text, scene.duration_sec, words),
     media: media.map((file) => file.name),
     tapTimes: gestureTimes(scene, gestures, words),
+    ...(scene.template === "story_3d" && { story: storyData(scene, story, words) }),
   };
-  return [...project(root, scene.template, data, fps), ...media];
+  const engine = scene.template === "story_3d" ? storyFiles(root, scene, story) : [];
+  return [...project(root, scene.template, data, fps), ...engine, ...media];
 }
 
 /** The captions of a clip, without a background: they are captured separately and go over the video. */

@@ -85,7 +85,7 @@ export async function renderVariant(
       videos.push(video);
       voices.push({ file: audio, at, duration: scene.duration_sec });
     } else if (scene.renderer === "hyperframes" && take) {
-      videos.push(await renderScene(root, scene, fps, take.words));
+      videos.push(await renderScene(root, scene, fps, take.words, manifest.story));
       voices.push({ file: take.wav, at, duration: take.duration });
       for (const sound of gestureSounds(scene, take.words))
         sfx.push({ file: safePath(root, sound.asset), at: at + sound.at, gainDb: sound.gainDb });

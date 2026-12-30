@@ -145,18 +145,20 @@ The derived version goes through the full QA and is queued without another appro
 
 ### 3.6 Stories · Mode C · `story`
 
-Script, cast and voices are built (S2-12). The 3D scenes (S2-13) and the batches (S2-14) are not.
+Built except for the batches (S2-14). Sample: `vs render tests/fixtures/manifests/story-es.json`.
 
 1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line is one scene of the manifest, so it has one voice and one camera and can be corrected without touching the others. It says who speaks, what they do and what the camera shows. A speaker who is not in the shot is a narrator.
 2. Each character has its own voice, never shared with another in the same video, and a fixed model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
 3. The scenes are drawn with [Three.js](https://github.com/mrdoob/three.js) (MIT) inside a HyperFrames template. HyperFrames [asks for each frame by its time](https://hyperframes.heygen.com/concepts/frame-adapters) through the `hf-seek` event, so the animation is calculated from the time and never from a clock.
 4. The rest is the common path: voice, captions, music, QA and review.
 
-**3D scenes render with the GPU.** On the reference PC it takes about 3 s per second of video, against 23 without it ([S2-11](spikes/S2-11-3d-characters.md)). The frames repeat exactly on the same machine, but not between a machine with a GPU and one without.
+**3D scenes render with the GPU if there is one.** On the reference PC it takes about 3 s per second of video, against 23 without it ([S2-11](spikes/S2-11-3d-characters.md)). The frames repeat exactly on the same machine, but not between a machine with a GPU and one without.
 
 **Why 3D in the browser and not generated video.** Video models do not fit in 4 GB of VRAM, paid ones are ruled out by D1 and a character changes from one shot to the next. With models the character is always the same, a line can be corrected without redoing the rest and it costs nothing. In exchange, only the actions in the animation library exist.
 
-**Characters are invented, and their look is interchangeable.** A **style** groups models, sets, palette and light. The script and the cast do not know which one is used, so the same story can be drawn in another style if Germán asks for it.
+**Characters are invented, and their look is interchangeable.** A **style** groups models, sets, palette and light. The script and the cast do not know which one is used, so the same story can be drawn in another style if Germán asks for it. That is why the cast describes looks in neutral terms (height, hair, outfit, colours) and each style decides proportions, material, outline and light. A new style, set or prop is a new file or entry in `compositions/story_3d`, without touching the stories already written.
+
+**The camera is placed from the heads, not by hand.** The captions take a strip at the top of the safe area, and each framing leaves the faces between that strip and the app buttons, whatever the height or the hairstyle. In a close-up the captions may cover hair, never the face.
 
 **Imitation and parody are allowed; copying the brand is not.** A style may recall a known aesthetic, and a story may parody a brand with an altered name. What it never uses is the real name, the logo, the original characters or models exported from another product. Example: the [Roblox guidelines](https://en.help.roblox.com/hc/articles/115001708126) do not allow its name, logo or classic avatars in commercial content without a license agreement. A parody can still receive a claim, so the agent points out the ones that resemble the original too closely and Germán decides. This is not legal advice.
 

@@ -95,9 +95,69 @@
               "voice_id": {
                 "type": "string",
                 "minLength": 1
+              },
+              "look": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "height": {
+                        "type": "string",
+                        "enum": ["child", "adult", "tall"]
+                      },
+                      "skin": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "eyes": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "hair": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "hair_style": {
+                        "type": "string",
+                        "enum": ["short", "long", "buns", "cap", "bald"]
+                      },
+                      "outfit": {
+                        "type": "string",
+                        "enum": ["hoodie", "dungarees", "shirt"]
+                      },
+                      "top": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "bottom": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "accent": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      }
+                    },
+                    "required": [
+                      "height",
+                      "skin",
+                      "eyes",
+                      "hair",
+                      "hair_style",
+                      "outfit",
+                      "top",
+                      "bottom",
+                      "accent"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
-            "required": ["id", "name", "personality", "voice_id"],
+            "required": ["id", "name", "personality", "voice_id", "look"],
             "additionalProperties": false
           }
         }
@@ -533,6 +593,25 @@
                       "required": ["id", "action", "mood"],
                       "additionalProperties": false
                     }
+                  },
+                  "prop": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "enum": ["pizza", "phone", "gift"]
+                      },
+                      "motion": {
+                        "type": "string",
+                        "enum": ["rests", "held", "falls"]
+                      },
+                      "by": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{1,30}$"
+                      }
+                    },
+                    "required": ["name", "motion", "by"],
+                    "additionalProperties": false
                   }
                 },
                 "required": ["speaker", "set", "camera", "actors"],
