@@ -173,12 +173,16 @@ test("each word has the moment when it is spoken, inside its group", () => {
   ]);
 });
 
-test("each gesture sounds when it is seen, and only a tap clicks", () => {
+test("each gesture and the zoom to the focus sound when they are seen, and only a tap clicks", () => {
   expect(gestureSounds(journey, [])).toEqual([
     { asset: "assets/sfx/tap.wav", at: 1, gainDb: -6 },
     { asset: "assets/sfx/whoosh.wav", at: 1, gainDb: -12 },
     { asset: "assets/sfx/whoosh.wav", at: 2, gainDb: -12 },
+    // The zoom to the focus.
+    { asset: "assets/sfx/whoosh.wav", at: 2.6, gainDb: -12 },
   ]);
+  const opening = { ...mockup, template_vars: { title: "x", focus: "50.0 40.0" }, duration_sec: 3 };
+  expect(gestureSounds(opening, [])).toEqual([{ asset: "assets/sfx/whoosh.wav", at: 1.1, gainDb: -12 }]);
   expect(gestureSounds(mockup, [])).toEqual([]);
 });
 

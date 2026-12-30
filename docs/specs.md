@@ -337,7 +337,7 @@ They come from what was learned on your channel and can be adjusted per profile:
 - _Ducking_ with `sidechaincompress`, 30 ms micro-fades at each cut. Before mixing, the voice is brought to -16 LUFS and the music to -24, and the voice takes about another 10 dB off it. That way the balance does not depend on how each file arrives.
 - The manifest sets the duration of each scene. If the voiceover does not fit, `vs render` fails before rendering and says what `duration_sec` each scene needs.
 - The captions come from `caption_text` and the transcription only provides the timings. In `captions` and `app_mockup` each word also stands out when it is spoken.
-- `vs render` adds the sound of each gesture of `app_mockup` by itself. They are not in the manifest, because their moment depends on the voice. They come from `assets/sfx`, whose licenses CI checks.
+- `vs render` adds the sound of each gesture of `app_mockup`, and of the zoom to `focus`, by itself. They are not in the manifest, because their moment depends on the voice. They come from `assets/sfx`, whose licenses CI checks.
 
 ### 8.6 Master
 
