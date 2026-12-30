@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -68,4 +68,15 @@ test("the same text, voice and engine come from the cache; if anything changes, 
   await speak(dir, line, { ...s.engine, id: "fake-2" }, s.transcribe);
   expect(s.seeds).toHaveLength(4);
   expect(existsSync(first.wav)).toBe(true);
+});
+
+test("a cache file that a crash left full of zeros is not used: the line is voiced again", async () => {
+  const text = "Pagas cuarenta y nueve euros";
+  const s = studio(text, text);
+  const { wav, words } = await speak(dir, line, s.engine, s.transcribe);
+  const timings = wav.replace(/wav$/, "json");
+  writeFileSync(timings, Buffer.alloc(40));
+  expect((await speak(dir, line, s.engine, s.transcribe)).words).toEqual(words);
+  expect(s.seeds).toHaveLength(2);
+  expect(JSON.parse(readFileSync(timings, "utf8"))).toEqual(words);
 });
