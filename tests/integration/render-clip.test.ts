@@ -50,7 +50,12 @@ beforeAll(async () => {
     root,
     { ref: video, rights: "own", rightsNote: null, locale: "es" },
     {
-      transcribe: async () => ({ text: "", words: [{ word: "prueba", start: 1, end: 2 }], speech: true }),
+      transcribe: async () => ({
+        text: "",
+        words: [{ word: "prueba", start: 1, end: 2 }],
+        voice: [],
+        speech: true,
+      }),
       detectFaces: async () => [{ at: 1, faces: [{ x: 3400, y: 300, w: 200, h: 200, score: 0.9 }] }],
       download: () => Promise.reject(new Error("no network")),
     },
@@ -62,6 +67,25 @@ test("two sections of a dual recording give a master that passes QA", async () =
   const { mp4, report } = await renderVariant(root, manifest(0.5, 3.5), null, noVoice);
   expect(report.checks.filter((c) => c.status !== "pass")).toMatchObject([{ id: "banned_words" }]);
   expect(mediaDuration(join(root, mp4))).toBeCloseTo(5, 1);
+}, 120_000);
+
+test("an edited section is shorter and a section without changes gives a warning", async () => {
+  const edited = manifest(0.5, 7);
+  const [first] = edited.scenes;
+  const cuts = [{ from_sec: 2.5, to_sec: 3.5 }];
+  const zooms = [{ from_sec: 5, to_sec: 6, style: "hit" }];
+  const popups = [{ at_sec: 6.2, text: "-50 %", emoji: "📉" }];
+  Object.assign(first, { cuts, zooms, popups, duration_sec: 5.5, hook_title: "Un título" });
+  edited.scenes = [first];
+  const { mp4, report } = await renderVariant(root, edited, null, noVoice);
+  expect(report.checks.filter((c) => c.status !== "pass")).toMatchObject([{ id: "banned_words" }]);
+  expect(mediaDuration(join(root, mp4))).toBeCloseTo(5.5, 1);
+
+  const plain = manifest(0.5, 7);
+  plain.scenes = plain.scenes.slice(0, 1);
+  const { report: still } = await renderVariant(root, plain, null, noVoice);
+  expect(still.checks.find((c) => c.id === "visual_pace")).toMatchObject({ status: "warn", measured: 6.5 });
+  expect(still.verdict).toBe("pass");
 }, 120_000);
 
 test("a contact sheet near the end still has its 12 frames", async () => {

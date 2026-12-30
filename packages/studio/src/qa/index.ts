@@ -9,6 +9,7 @@ import { containerChecks } from "./container.js";
 import { contentChecks } from "./content.js";
 import { frameChecks, type Range } from "./frames.js";
 import { loudnessChecks } from "./loudness.js";
+import { paceCheck } from "./pace.js";
 import { safeZoneCheck } from "./safe-zone.js";
 import { contactSheet } from "./sheet.js";
 
@@ -39,6 +40,7 @@ export async function qualityReport(
   const found = [
     ...inspectVideo(root, mp4, manifest),
     ...contentChecks(root, manifest, brief),
+    paceCheck(root, manifest),
     await safeZoneCheck(root, manifest),
   ];
   const sheet = `${mp4}.sheet.jpg`;

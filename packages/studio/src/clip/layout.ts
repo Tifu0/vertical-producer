@@ -1,13 +1,14 @@
 import type { VariantManifest } from "@vs/contracts";
 import type { FaceSamples } from "../ingest/faces.js";
 import { cameraPath, followFace, largestWindow, type Rect, type View } from "./smooth.js";
+import { zoomIn } from "./zoom.js";
 
 export type ClipScene = Extract<VariantManifest["scenes"][number], { renderer: "clip" }>;
-type Section = Pick<ClipScene, "in_sec" | "out_sec" | "layout" | "crops">;
+type Section = Pick<ClipScene, "in_sec" | "out_sec" | "layout" | "crops" | "zooms">;
 export type Picture = { width: number; height: number; shots: readonly number[]; faces: FaceSamples };
 
-const WIDTH = 1080;
-const HEIGHT = 1920;
+export const WIDTH = 1080;
+export const HEIGHT = 1920;
 /** With a taller screen the camera would be left without room. */
 const MAX_SCREEN_HEIGHT = 960;
 
@@ -73,8 +74,9 @@ export function layoutFilter(scene: Section, source: Picture, fps: number): stri
   const whole = { x: 0, y: 0, w: source.width, h: source.height };
   const [first = whole, second = whole] = crops;
   const faces = source.faces.filter((s) => s.at >= start && s.at < end);
+  // Every frame has to be at its second even if the section starts between two frames: zooms and cuts count frames.
   // Without 4:2:0 the crop can move one pixel at a time instead of two, so slow pans do not shake.
-  const head = `[0:v:0]fps=${fps},format=yuv444p`;
+  const head = `[0:v:0]fps=${fps}:start_time=0,format=yuv444p`;
   const tail = "setsar=1,format=yuv420p[v]";
   const stack = (top: string, bottom: string) =>
     `${head},split[a][b];[a]${top}[top];[b]${bottom}[bottom];[top][bottom]vstack,${tail}`;
@@ -87,7 +89,8 @@ export function layoutFilter(scene: Section, source: Picture, fps: number): stri
       const local = view.path.map((k) => ({ ...k, x: k.x - first.x, y: k.y - first.y }));
       const size = `${Math.max(WIDTH, Math.ceil(first.w * scale))}:${Math.max(HEIGHT, Math.ceil(first.h * scale))}`;
       const [x, y] = (["x", "y"] as const).map((axis) => overTime(local, axis, start, scale));
-      return `${head},${crop(first)},scale=${size},crop=${WIDTH}:${HEIGHT}:x='${x}':y='${y}',${tail}`;
+      const zoom = zoomIn(scene, view, source.shots, scale, fps);
+      return `${head},${crop(first)},scale=${size},crop=${WIDTH}:${HEIGHT}:x='${x}':y='${y}',${zoom}${tail}`;
     }
     case "split_v":
       return stack(fill(first, WIDTH, HEIGHT / 2, faces), fill(second, WIDTH, HEIGHT / 2, faces));

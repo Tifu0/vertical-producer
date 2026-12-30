@@ -51,7 +51,7 @@ export async function safeZoneCheck(root: string, manifest: VariantManifest): Pr
     for (const scene of manifest.scenes) {
       const project =
         scene.renderer === "clip"
-          ? compileCaptions(root, scene, [])
+          ? compileCaptions(root, scene, [], fps)
           : compileScene(root, scene, fps, [], manifest.story);
       await openProject(page, project);
       const found = await firstOverflow(page, scene.duration_sec, limits);

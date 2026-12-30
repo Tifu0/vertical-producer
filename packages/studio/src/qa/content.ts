@@ -44,7 +44,9 @@ function bannedWords(manifest: VariantManifest, banned: readonly string[]): stri
     ...manifest.scenes.flatMap((s) => [
       s.caption_text,
       s.tts_spoken_text ?? "",
-      ...(s.renderer === "hyperframes" ? Object.values(s.template_vars).map(String) : []),
+      ...(s.renderer === "hyperframes"
+        ? Object.values(s.template_vars).map(String)
+        : [s.hook_title ?? "", ...s.popups.map((p) => p.text ?? "")]),
     ]),
     ...[
       copy.youtube.title,

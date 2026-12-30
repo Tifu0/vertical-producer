@@ -1,0 +1,66 @@
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { VariantManifest } from "@vs/contracts";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import type { ClipScene } from "../../src/clip/layout.js";
+import { clipProblems, renderClip } from "../../src/clip/render.js";
+import { ffmpeg, mediaDuration } from "../../src/ffmpeg.js";
+import type { Source } from "../../src/ingest/index.js";
+
+const REPO = join(import.meta.dirname, "../../../..");
+let root: string;
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), "vs-render-"));
+  for (const dir of ["compositions", "assets"]) cpSync(join(REPO, dir), join(root, dir), { recursive: true });
+});
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+
+test("after two removed pauses the picture and the sound are still together", async () => {
+  const file = join(root, "flash.mp4");
+  // A white flash and a beep at the same time, at second 5.
+  const picture = "color=black:s=320x568:r=25:d=7,drawbox=c=white:t=fill:enable='between(t,5,5.48)'";
+  const sound = "aevalsrc='if(between(t,5,5.5),0.5*sin(2000*t),0)':s=44100:d=7";
+  ffmpeg(["-f", "lavfi", "-i", picture, "-f", "lavfi", "-i", sound, "-pix_fmt", "yuv420p", file]);
+  const scene: ClipScene = {
+    ...{ id: "sc_test", renderer: "clip", caption_text: "a", claim_ids: [], sfx: [], tts_spoken_text: null },
+    ...{ source_sha256: "0".repeat(64), in_sec: 0.5, out_sec: 6.5, layout: "face_track", crops: [] },
+    ...{ zooms: [], popups: [], key_words: [], hook_title: null, duration_sec: 3.32 },
+    cuts: [
+      { from_sec: 1.01, to_sec: 2.03 },
+      { from_sec: 3, to_sec: 4.66 },
+    ],
+  };
+  const source: Source = {
+    ...{
+      trust: "untrusted" as const,
+      sha256: scene.source_sha256,
+      file,
+      bytes: 0,
+      modified_ms: 0,
+      url: null,
+    },
+    ...{ title: "", rights: "own" as const, rights_note: null, locale: "es" as const, shots: [] },
+    ...{ duration_sec: 7, width: 320, height: 568 },
+  };
+  const opened = { source, words: [], voice: [], faces: [] };
+  const { video, audio } = await renderClip(root, scene, 30, opened);
+
+  const log = (input: string, filter: string[]) => ffmpeg(["-i", input, ...filter, "-f", "null", "-"]);
+  const flash = /black_end:([\d.]+)/.exec(log(video, ["-vf", "crop=1080:400:0:0,blackdetect=d=0.2"]));
+  const beep = /silence_end: ([\d.]+)/.exec(log(audio, ["-af", "silencedetect=n=-40dB:d=0.2"]));
+  // 5 - 0.5 of the start - 31 and 50 frames of the pauses.
+  expect(Number(flash?.[1])).toBeCloseTo(1.8, 2);
+  expect(Math.abs(Number(flash?.[1]) - Number(beep?.[1]))).toBeLessThan(0.05);
+  expect(Math.abs(mediaDuration(video) - mediaDuration(audio))).toBeLessThan(0.02);
+}, 60_000);
+
+test("a popup cannot share its place with the title", () => {
+  const scene = VariantManifest.shape.scenes.element.parse({
+    ...{ id: "sc_test", renderer: "clip", caption_text: "a", tts_spoken_text: null, duration_sec: 6 },
+    ...{ source_sha256: "0".repeat(64), in_sec: 0, out_sec: 6, layout: "face_track" },
+    ...{ hook_title: "Un título", popups: [{ at_sec: 2, emoji: "🔥" }] },
+  }) as ClipScene;
+  const source = { ...{ duration_sec: 7, width: 320, height: 568, shots: [] } } as unknown as Source;
+  expect(clipProblems(scene, { source, words: [], voice: [], faces: [] }, 30)[0]).toContain("popups");
+});

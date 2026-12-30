@@ -31,6 +31,17 @@ function longestPause(words: Words, { start, end }: Span): number {
   return best.at;
 }
 
+/** The voice of all chunks. Both hear the overlap, so what they share is joined. */
+export function mergeVoice(chunks: readonly { voice: readonly Span[] }[]): Span[] {
+  const merged: Span[] = [];
+  for (const span of chunks.flatMap((c) => c.voice).sort((a, b) => a.start - b.start)) {
+    const last = merged.at(-1);
+    if (last && span.start <= last.end) last.end = Math.max(last.end, span.end);
+    else merged.push({ ...span });
+  }
+  return merged;
+}
+
 const plain = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Joins the words of all chunks, already in seconds of the whole video. */

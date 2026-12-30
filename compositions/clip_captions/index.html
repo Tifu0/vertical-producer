@@ -12,6 +12,11 @@
 
       .line {
         bottom: var(--lift);
+        /* Room for the first and last word to pop inside the safe area. */
+        box-sizing: border-box;
+        padding: 0 24px;
+        /* With the outline, a word that pops would touch the one beside it. */
+        word-spacing: 0.2em;
         font-weight: 800;
         line-height: 1.08;
         text-align: center;
@@ -19,22 +24,151 @@
         paint-order: stroke fill;
         filter: drop-shadow(0 6px 10px rgb(0 0 0 / 45%));
       }
+
+      .key {
+        color: var(--signal);
+        font-size: 1.15em;
+      }
+
+      @font-face {
+        font-family: "Noto Color Emoji";
+        src: url("noto-color-emoji.woff2") format("woff2");
+      }
+
+      .popup {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        margin: 0;
+        /* Room to jump inside the safe area. */
+        padding: 20px 40px 0;
+        color: var(--signal);
+        font-weight: 900;
+        line-height: 1.1;
+        text-align: center;
+        white-space: nowrap;
+        -webkit-text-stroke: 16px var(--ink);
+        paint-order: stroke fill;
+        filter: drop-shadow(0 8px 12px rgb(0 0 0 / 45%));
+      }
+
+      .popup span {
+        display: inline-block;
+        white-space: pre;
+      }
+
+      .popup .emoji {
+        font-family: "Noto Color Emoji", sans-serif;
+        font-weight: 400;
+        -webkit-text-stroke: 0;
+        margin-right: 0.15em;
+        /* A white edge, like a sticker: a dark emoji is lost over dark hair. */
+        filter: drop-shadow(4px 0 0 white) drop-shadow(-4px 0 0 white) drop-shadow(0 4px 0 white)
+          drop-shadow(0 -4px 0 white);
+      }
+
+      #title {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: 100%;
+        margin: 0;
+        padding: 14px 32px 18px;
+        border-radius: 24px;
+        background: var(--signal);
+        color: var(--ink);
+        font-weight: 900;
+        line-height: 1.05;
+        text-align: center;
+        text-wrap: balance;
+        translate: -50% 0;
+      }
     </style>
   </head>
   <body>
     <div id="root">
-      <div class="safe" id="captions"></div>
+      <div class="safe" id="captions"><p id="title" data-safe hidden></p></div>
     </div>
     <script src="data.js"></script>
     <script src="scene.js"></script>
     <script>
-      buildScene(() => {
+      /** The emoji swings while it is there; the figures fall in one after another. */
+      const showPopup = async ({ text, emoji, start, end }, i) => {
+        const popup = document.createElement("p");
+        popup.className = "popup";
+        popup.dataset.safe = "";
+        const add = (content, className, frames, options) => {
+          const span = document.createElement("span");
+          span.className = className;
+          span.textContent = content;
+          span.animate(frames, { fill: "both", ...options });
+          popup.append(span);
+        };
+        if (emoji) {
+          await document.fonts.load('100px "Noto Color Emoji"', emoji);
+          const swing = ["rotate(-25deg) scale(.3)", "rotate(10deg) scale(1.12)", "rotate(-8deg)", "rotate(8deg)"];
+          const frames = [...swing, "rotate(-6deg)", "rotate(0)"].map((transform) => ({ transform }));
+          add(emoji, "emoji", frames, { delay: start, duration: end - start });
+        }
+        for (const [i, letter] of [...(text ?? "")].entries())
+          add(
+            letter,
+            "",
+            [
+              { opacity: 0, transform: "translateY(-16px) scale(1.5)" },
+              { opacity: 1, transform: "scale(.92)", offset: 0.7 },
+              { opacity: 1, transform: "none" },
+            ],
+            { delay: start + 60 + i * 35, duration: 180 },
+          );
+        document.querySelector("#captions").append(popup);
+        if (text) shrinkToFit(popup, 140, 175);
+        else {
+          // Alone it can be big, because it goes beside the head: on one side and then on the other.
+          // Bigger or lower, it covers the eyes when the face fills the frame.
+          popup.style.fontSize = "190px";
+          popup.style.paddingTop = "6px";
+          popup.style.lineHeight = "1";
+          popup.style.textAlign = i % 2 === 0 ? "left" : "right";
+        }
+        const hidden = { visibility: "hidden" };
+        const shown = { visibility: "visible" };
+        popup.animate([hidden, shown], { delay: Math.max(0, start - 1), duration: 1, fill: "both" });
+        popup.animate([shown, hidden], { delay: end - 1, duration: 1, fill: "forwards" });
+      };
+
+      buildScene(async () => {
         // In the stacked layouts the captions go up to the seam, so as not to cover the face.
         document.querySelector("#root").style.setProperty("--lift", `${scene.lift}px`);
+        if (scene.title) {
+          const title = document.querySelector("#title");
+          // "17.400 €" stays on one line.
+          title.textContent = scene.title.replace(/ (?=[€$%])/g, "\u00a0");
+          title.hidden = false;
+          // Low enough to stay on the forehead when the face fills the frame.
+          shrinkToFit(title, 64, 150);
+          title.animate([{ transform: "scale(.7)" }, { transform: "scale(1.05)" }, { transform: "none" }], {
+            duration: 180,
+            fill: "both",
+          });
+          title.animate([{ visibility: "visible" }, { visibility: "hidden" }], {
+            delay: scene.titleEnd - 1,
+            duration: 1,
+            fill: "forwards",
+          });
+        }
+        for (const [i, popup] of scene.popups.entries()) await showPopup(popup, i);
         showChunks(document.querySelector("#captions"), {
           maxPx: 92,
           maxHeight: 210,
-          enter: [{ opacity: 0, transform: "scale(.86)" }, { opacity: 1, transform: "none" }],
+          // Without a fade: between one group and the next it looked like a flicker.
+          enter: [{ transform: "scale(.86)" }, { transform: "none" }],
+          pop: true,
+          // Over a video, fainter words cannot be read.
+          waiting: 0.6,
         });
       });
     </script>

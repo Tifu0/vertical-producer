@@ -105,7 +105,7 @@ const failed = (out: string) =>
     .checks.filter((c) => c.status !== "pass")
     .map((c) => c.id);
 
-test("a correct video passes the 21 checks and leaves its contact sheet", async () => {
+test("a correct video passes the 22 checks and leaves its contact sheet", async () => {
   const { code, out } = await qa("good.mp4");
   const report = QAReport.parse(JSON.parse(out));
   expect(failed(out)).toEqual([]);

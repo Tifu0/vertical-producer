@@ -8,6 +8,7 @@ import { compileCaptions } from "../render/compile.js";
 import { sceneKey } from "../render/scene-cache.js";
 import { CAPTION_AREA, captureCaptions } from "./captions.js";
 import { cutProblems, wordsBetween } from "./cut.js";
+import { kept, keptSeconds, popupTimes, TITLE_SEC } from "./edits.js";
 import { type ClipScene, layoutFilter } from "./layout.js";
 
 type Opened = ReturnType<typeof openSource>;
@@ -23,7 +24,35 @@ export function clipProblems(scene: ClipScene, opened: Opened, fps: number): str
   } catch (error) {
     return [(error as Error).message];
   }
-  return cutProblems(opened.words, scene.in_sec, scene.out_sec);
+  const early = scene.hook_title && popupTimes(scene, fps).find((p) => p.start < TITLE_SEC);
+  if (early) return [`popups: the title is in their place until second ${TITLE_SEC}`];
+  const inner = scene.cuts.flatMap((c, i) => [
+    [`cuts.${i}.from_sec`, c.from_sec] as const,
+    [`cuts.${i}.to_sec`, c.to_sec] as const,
+  ]);
+  const edges = { in_sec: scene.in_sec, out_sec: scene.out_sec, ...Object.fromEntries(inner) };
+  return cutProblems(opened.words, edges);
+}
+
+/** So short that it is not heard: it only avoids a click at each join. */
+const JOIN_FADE_SEC = 0.01;
+
+/** The same stretches out of the picture and of the sound. */
+function removePauses(scene: ClipScene, fps: number): { picture: string; sound: string } {
+  const stretches = kept(scene, fps);
+  const frames = stretches.map(
+    ({ start, end }) => `between(n,${Math.round(start * fps)},${Math.round(end * fps) - 1})`,
+  );
+  const inputs = stretches.map((_, i) => `[a${i}]`).join("");
+  const pieces = stretches.map(({ start, end }, i) => {
+    const fades = `afade=t=in:d=${JOIN_FADE_SEC},afade=t=out:st=${end - start - JOIN_FADE_SEC}:d=${JOIN_FADE_SEC}`;
+    return `[a${i}]atrim=${start}:${end},asetpts=PTS-STARTPTS,${fades}[b${i}]`;
+  });
+  const outputs = stretches.map((_, i) => `[b${i}]`).join("");
+  return {
+    picture: `select='${frames.join("+")}',setpts=N/(${fps}*TB)`,
+    sound: `[0:a:0]aresample=48000:async=1:first_pts=0,asplit=${stretches.length}${inputs};${pieces.join(";")};${outputs}concat=n=${stretches.length}:v=0:a=1[sound]`,
+  };
 }
 
 /** Cuts, reframes and captions a section. Returns the silent picture and its original sound. */
@@ -34,12 +63,14 @@ export async function renderClip(
   opened: Opened,
 ): Promise<{ video: string; audio: string }> {
   const { file, sha256 } = opened.source;
-  const words = wordsBetween(opened.words, scene.in_sec, scene.out_sec);
-  const project = compileCaptions(root, scene, words);
+  const words = wordsBetween(opened.words, scene, fps);
+  const duration = keptSeconds(scene, fps);
+  const { picture, sound } = removePauses(scene, fps);
+  const project = compileCaptions(root, scene, words, fps);
   const { x, y } = CAPTION_AREA;
-  const graph = `${layoutFilter(scene, pictureOf(opened), fps)};[1:v]fps=${fps},format=rgba[text];[v][text]overlay=${x}:${y}:format=auto,format=yuv420p[out]`;
+  const graph = `${layoutFilter(scene, pictureOf(opened), fps)};[v]${picture}[cut];[1:v]fps=${fps},format=rgba[text];[cut][text]overlay=${x}:${y}:format=auto,format=yuv420p[out]`;
   const key = createHash("sha256")
-    .update(JSON.stringify([sha256, scene.in_sec, scene.out_sec, graph, sceneKey(project)]))
+    .update(JSON.stringify([sha256, scene.in_sec, scene.out_sec, graph, sound, sceneKey(project)]))
     .digest("hex");
   const cache = join(workspaceDir(root), "cache", "clips");
   const [video, audio] = [join(cache, `${key}.mp4`), join(cache, `${key}.wav`)];
@@ -48,9 +79,9 @@ export async function renderClip(
   const temporary = join(cache, randomUUID());
   try {
     mkdirSync(temporary, { recursive: true });
-    const list = await captureCaptions(project, fps, scene.duration_sec, temporary);
-    const section = ["-ss", String(scene.in_sec), "-t", String(scene.duration_sec), "-i", file];
-    const frames = String(Math.round(scene.duration_sec * fps));
+    const list = await captureCaptions(project, fps, duration, temporary);
+    const section = ["-ss", String(scene.in_sec), "-t", String(scene.out_sec - scene.in_sec), "-i", file];
+    const frames = String(Math.round(duration * fps));
     const partial = join(temporary, "out.mp4");
     ffmpeg([
       ...["-y", ...section, "-f", "concat", "-safe", "0", "-i", list],
@@ -58,7 +89,7 @@ export async function renderClip(
       // Nearly lossless and quick: the master compresses it again.
       ...["-c:v", "libx264", "-preset", "veryfast", "-crf", "12", partial],
     ]);
-    ffmpeg(["-y", ...section, "-map", "0:a:0", "-af", "aresample=48000:async=1:first_pts=0", audio]);
+    ffmpeg(["-y", ...section, "-filter_complex", sound, "-map", "[sound]", audio]);
     renameSync(partial, video);
   } finally {
     rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });

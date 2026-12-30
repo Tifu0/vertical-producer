@@ -4,7 +4,7 @@ import type { FaceSamples } from "../ingest/faces.js";
 export type Rect = { x: number; y: number; w: number; h: number };
 type Key = { at: number; x: number; y: number };
 /** Window of fixed size and its position over time, in seconds of the source. */
-export type View = { w: number; h: number; path: Key[] };
+export type View = { w: number; h: number; path: Key[]; faces: (Rect & { at: number })[] };
 
 /** Share of the window the face may move through without the camera following it. */
 const STILL = 0.25;
@@ -69,12 +69,14 @@ export function cameraPath(
   const from = Math.max(start - SAMPLE_SEC, ...shots.filter((s) => s <= start));
   const to = Math.min(end + SAMPLE_SEC, ...shots.filter((s) => s >= end));
   const cuts = [from, ...shots.filter((s) => s > start && s < end), to];
+  const followed: View["faces"] = [];
   const path = cuts.slice(0, -1).flatMap((from, i): Key[] => {
     const to = cuts[i + 1] ?? end;
     const faces = followFace(
       samples.filter((s) => s.at >= from && s.at < to),
       area,
     );
+    followed.push(...faces);
     const [first] = faces;
     if (!first) {
       const [x, y] = center(area);
@@ -98,7 +100,12 @@ export function cameraPath(
     // Two keys at the same instant: the window jumps with the cut instead of sliding.
     return [...(head ? [{ ...head, at: from }] : []), ...keys, ...(tail ? [{ ...tail, at: to }] : [])];
   });
-  return { w, h, path: path.filter((k, i) => !same(path[i - 1], k) || !same(k, path[i + 1])) };
+  return {
+    w,
+    h,
+    path: path.filter((k, i) => !same(path[i - 1], k) || !same(k, path[i + 1])),
+    faces: followed,
+  };
 }
 
 const same = (a: Key | undefined, b: Key | undefined) => a?.x === b?.x && a?.y === b?.y;

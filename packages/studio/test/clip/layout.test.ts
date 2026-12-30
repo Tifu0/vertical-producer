@@ -42,7 +42,7 @@ const near = (color: number[], expected: number[]) =>
   color.forEach((c, i) => {
     expect(Math.abs(c - (expected[i] ?? 0))).toBeLessThan(40);
   });
-const clip = { in_sec: 0.5, out_sec: 3.5 };
+const clip = { in_sec: 0.5, out_sec: 3.5, zooms: [] };
 
 test("face_track follows the face inside the chosen area", () => {
   for (const at of [0, 1.25, 2.9]) {
@@ -81,3 +81,56 @@ test("an area outside the video is rejected", () => {
   const crops = [{ ...CAMERA, x: 2000 }];
   expect(() => layoutFilter({ ...clip, layout: "face_track", crops }, source, 30)).toThrow("3840×1080");
 });
+
+test("a zoom enlarges the face without taking it out of the frame, and only while it lasts", () => {
+  const zoomed = {
+    ...clip,
+    layout: "face_track" as const,
+    crops: [CAMERA],
+    zooms: [{ from_sec: 1.5, to_sec: 2.5, style: "punch" as const }],
+  };
+  const lime = (at: number) => {
+    const pixel = pixels(zoomed, at);
+    const row = Array.from({ length: W / 20 }, (_, i) => pixel(i * 20, 890));
+    const found = row.flatMap(([r = 0, g = 0], i) => (g > 200 && r < 60 ? [i * 20] : []));
+    return { width: found.length * 20, from: found[0] ?? 0, to: found.at(-1) ?? 0 };
+  };
+  expect(lime(0.5).width).toBeLessThan(380);
+  expect(lime(2.5).width).toBeLessThan(380);
+  for (const at of [1.2, 1.9]) {
+    const face = lime(at);
+    // 355 px of face become 427.
+    expect(face.width).toBeGreaterThanOrEqual(400);
+    expect(face.from).toBeGreaterThan(0);
+    expect(face.to).toBeLessThan(W - 20);
+  }
+}, 30_000);
+
+test("a zoom in which the face does not fit is rejected", () => {
+  const big = source.faces.map(({ at }) => ({
+    at,
+    faces: [{ x: 2500, y: 200, w: 560, h: 560, score: 0.9 }],
+  }));
+  const zooms = [{ from_sec: 1, to_sec: 2, style: "punch" as const }];
+  const scene = { ...clip, layout: "face_track" as const, crops: [CAMERA], zooms };
+  expect(() => layoutFilter(scene, { ...source, faces: big }, 30)).toThrow("zoom at 1");
+});
+
+test("a slow zoom gets closer little by little and a hit starts with a flash", () => {
+  const styled = (style: "push" | "hit") => ({
+    ...{ ...clip, layout: "face_track" as const, crops: [CAMERA] },
+    zooms: [{ from_sec: 1.5, to_sec: 2.5, style }],
+  });
+  const lime = (at: number) => {
+    const pixel = pixels(styled("push"), at);
+    return Array.from({ length: W / 10 }, (_, i) => pixel(i * 10, 890)).filter(
+      ([r = 0, g = 0]) => g > 200 && r < 60,
+    ).length;
+  };
+  const [early, late] = [lime(1.2), lime(1.9)];
+  expect(early).toBeGreaterThan(35);
+  expect(late).toBeGreaterThan(early + 3);
+  const [, green = 0] = pixels(styled("hit"), 1)(540, 100);
+  expect(green).toBeGreaterThan(90);
+  near(pixels(styled("hit"), 1.5)(540, 100), RED);
+}, 30_000);

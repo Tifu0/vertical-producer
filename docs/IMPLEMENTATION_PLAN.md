@@ -21,7 +21,7 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 
 ## Sprint 1 · Contracts and local factory
 
-**Goal:** `vs render tests/fixtures/manifests/demo-es.json` generates an MP4 that passes the 21 checks.
+**Goal:** `vs render tests/fixtures/manifests/demo-es.json` generates an MP4 that passes the 22 checks.
 
 ### S1-01 · Monorepo base · Done
 
@@ -85,7 +85,7 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 - **Depends on:** S1-05, S1-06.
 - **Files:** `packages/studio/src/qa/{index,check,container,loudness,frames,safe-zone,content,sheet}.ts`, `packages/studio/src/commands/qa.ts`.
 - **Reference:** checklist from [ai-clipper](https://github.com/Mocdew/ai-clipper) (MIT). FFmpeg filters `blackdetect`, `freezedetect`, `silencedetect` and `ebur128`.
-- **Before:** one defective video for each of the 21 checks, which must fail **only** on that one, and one correct video.
+- **Before:** one defective video for each of the 22 checks, which must fail **only** on that one, and one correct video.
 - **Done:** `vs qa <mp4> --manifest <json> [--brief <json>]` returns a valid `QAReport` and exit code 1 if it fails.
 
 ### S1-12 · Sprint close · Done
@@ -163,12 +163,12 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Reference:** [LR-ASD](https://github.com/Junhua-Liao/LR-ASD) (MIT). First, check the license of the weights and of its face detector.
 - **Done:** it drops below 5% on that video. If the condition is not met, it is closed without doing it.
 
-### S2-09 · Retention editing (Clipping)
+### S2-09 · Retention editing (Clipping) · Done
 
 - **Depends on:** S2-05.
-- **Files:** `packages/contracts/src/manifest.ts` (edits of a `clip` scene), `packages/studio/src/clip/edits.ts`, `compositions/captions/`.
+- **Files:** `packages/contracts/src/manifest.ts`, `packages/studio/src/clip/{edits,zoom,cut}.ts`, `packages/studio/src/commands/pauses.ts`, `packages/studio/src/qa/pace.ts`, `compositions/clip_captions/`.
 - **Before:** removing a pause does not cut a word or desynchronize the captions; a zoom does not take the face out of the frame; more than 4 s without a visual change gives a warning; with `rights` other than `own`, a clip without added context is rejected.
-- **Done:** **[PC] [You]** the same section with and without editing, side by side, and you prefer the edited one. Gameplay below the video is left for a later PR, if you ask for it.
+- **Done:** Germán preferred the edited clip and chose the level with more effects: in a 54 s clip, 14 zooms (3 hits) and 10 popups, 2.6 s at most without a change. Full-screen pictures come in S2-15. Gameplay below the video is left for a later PR, if he asks for it.
 
 ### S2-10 · General advertising (Campaigns)
 

@@ -16,5 +16,23 @@
     "source": "tools/sfx/README.md",
     "sha256": "6b9d99e8c65002230c35e70097d1c8f27d7b561b87fb01a5883bef00cb85b5f4",
     "added": "2026-12-30"
+  },
+  "fonts/noto-color-emoji.woff2": {
+    "license": "OFL-1.1",
+    "source": "https://www.npmjs.com/package/@fontsource/noto-color-emoji/v/6.0.1",
+    "sha256": "138d4015116a588597948a5e78764c70c5505261b63623f5e90231652e53595b",
+    "added": "2026-12-30"
+  },
+  "sfx/pop.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "379b4a78351d91cb9204d129c7cd2e71f00577fd35c9376e22bbdeb5a3e5aa1f",
+    "added": "2026-12-30"
+  },
+  "sfx/hit.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "7e80d27bc0da0cc23873849c16a7c49d759907e7dfeaddbcae8779807299b7c6",
+    "added": "2026-12-30"
   }
 }

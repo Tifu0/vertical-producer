@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { capture, parseCapture } from "./commands/capture.js";
 import { ingest, parseIngest } from "./commands/ingest.js";
 import { inspect } from "./commands/inspect.js";
+import { listPauses, parsePauses } from "./commands/pauses.js";
 import { parseQa, qa } from "./commands/qa.js";
 import { quota } from "./commands/quota.js";
 import { parseRender, render } from "./commands/render.js";
@@ -28,6 +29,8 @@ const USAGE = `Usage: vs <command>
                    transcribe a long video and locate its shots and faces
   sheet <sha256> --at <second>
                    12 frames of an ingested video around that second
+  pauses <sha256> --in <second> --out <second>
+                   pauses that can be removed from a section, ready for its scene
   say [--dry-run] [--lang en] "<text>"
                    voice the text; with --dry-run only show what the voice will say
   vault list [--mood <mood>] [--bpm 110-125]
@@ -39,7 +42,7 @@ const USAGE = `Usage: vs <command>
   render <manifest> [--brief <json>]
                    voice, render, mix and run quality control
   qa <mp4> --manifest <json> [--brief <json>]
-                   run the 21 checks and leave a contact sheet`;
+                   run the 22 checks and leave a contact sheet`;
 
 type Print = (line: string) => void;
 
@@ -75,6 +78,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (ingestOptions) return orError(ingest(ingestOptions, root, print), print);
   const sheetOptions = command === "sheet" ? parseSheet(args.slice(1)) : null;
   if (sheetOptions) return orError(sheet(sheetOptions, root, print), print);
+  const pausesOptions = command === "pauses" ? parsePauses(args.slice(1)) : null;
+  if (pausesOptions) return orError(listPauses(pausesOptions, root, print), print);
   const vaultOptions = command === "vault" ? parseVault(args.slice(1)) : null;
   if (vaultOptions) return orError(vault(vaultOptions, root, print), print);
   const qaOptions = command === "qa" ? parseQa(args.slice(1)) : null;

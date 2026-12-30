@@ -4,6 +4,8 @@ import { modelsDir, runPython } from "../python.js";
 const Transcript = z.strictObject({
   text: z.string(),
   words: z.array(z.strictObject({ word: z.string(), start: z.number(), end: z.number() })),
+  /** Stretches with a voice, whatever Whisper made of them. */
+  voice: z.array(z.strictObject({ start: z.number(), end: z.number() })),
   /** Whether what was heard looks like real speech and not text invented over music or noise. */
   speech: z.boolean(),
 });
