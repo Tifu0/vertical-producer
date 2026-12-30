@@ -252,7 +252,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 ## Sprint 4 · Publishing
 
-**Goal:** one approval publishes on YouTube and Instagram, leaves the draft on TikTok and publishes on X from your browser, in Spanish and English.
+**Goal:** one approval publishes on YouTube and Instagram, leaves the draft on TikTok and publishes on X from your browser. The first real use is clipping in Spanish; English is added when its accounts exist.
 
 ### S4-01 · ⚗️ TikTok in Sandbox · [You]
 
