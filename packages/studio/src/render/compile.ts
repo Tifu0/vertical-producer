@@ -29,26 +29,32 @@ const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
 };
 const IMAGE = /^\.(png|jpe?g|webp)$/i;
 const MAX_WORDS = 5;
-/** A group starts with a word: this close to one, it waits for it instead of appearing in the pause before. */
+/** Captions start with a word and gestures end with one: this close to it, they wait for it instead of falling in a pause. */
 const SNAP_LETTERS = 4;
 
 /**
  * Second at which a fraction of the text has been spoken. It counts letters, not words, because the transcript
  * writes "49 €" where the caption or the script may say something else.
  */
-function timeAt(fraction: number, words: Transcript["words"], durationSec: number): number {
+function timeAt(
+  fraction: number,
+  words: Transcript["words"],
+  durationSec: number,
+  edge: "start" | "end",
+): number {
   const total = words.reduce((sum, w) => sum + w.word.trim().length, 0);
   if (total === 0) return fraction * durationSec;
   let left = fraction * total;
-  let nearest = { distance: SNAP_LETTERS, start: Number.NaN };
+  let nearest = { distance: SNAP_LETTERS, at: Number.NaN };
   let between = durationSec;
   for (const { word, start, end } of words) {
     const length = word.trim().length;
-    if (Math.abs(left) < nearest.distance) nearest = { distance: Math.abs(left), start };
+    const distance = Math.abs(edge === "start" ? left : left - length);
+    if (distance < nearest.distance) nearest = { distance, at: edge === "start" ? start : end };
     if (left >= 0 && left < length) between = start + (left / length) * (end - start);
     left -= length;
   }
-  return Number.isNaN(nearest.start) ? between : nearest.start;
+  return Number.isNaN(nearest.at) ? between : nearest.at;
 }
 
 /**
@@ -70,9 +76,8 @@ function gestureTimes(scene: HyperframesScene, count: number, words: Transcript[
     if (found < 0)
       throw new Error(`${scene.id}: the cue "${phrase}" is not in the caption, or not in this order`);
     from = found + phrase.length;
-    // Just before the end: the exact boundary already belongs to the next word, which may come after a pause.
-    const fraction = (letters(scene.caption_text.slice(0, from)) - 0.01) / letters(scene.caption_text);
-    return Math.round(timeAt(fraction, words, scene.duration_sec) * 1000);
+    const fraction = letters(scene.caption_text.slice(0, from)) / letters(scene.caption_text);
+    return Math.round(timeAt(fraction, words, scene.duration_sec, "end") * 1000);
   });
 }
 
@@ -87,7 +92,7 @@ function chunkCaption(text: string, durationSec: number, words: Transcript["word
   const letters = groups.reduce((sum, group) => sum + group.length, 0);
   let done = 0;
   const starts = groups.map((group) => {
-    const at = done === 0 ? 0 : timeAt(done / letters, words, durationSec);
+    const at = done === 0 ? 0 : timeAt(done / letters, words, durationSec, "start");
     done += group.length;
     return Math.round(at * 1000);
   });
