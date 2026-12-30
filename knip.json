@@ -3,7 +3,7 @@
   "ignoreBinaries": ["uv"],
   "workspaces": {
     "packages/studio": {
-      "entry": ["test/hold-lock.ts"]
+      "entry": ["test/hold-lock.ts", "test/tts/fake-zonos.ts"]
     }
   },
   "ignore": ["compositions/**"]

@@ -28,7 +28,8 @@ test.each([
   [["db"]],
   [["doctor", "--nope"]],
   [["master", "workspace/a.mp4"]],
-  [["say", "hola"]],
+  [["say", "hola", "sobra"]],
+  [["say", "--lang", "fr", "hola"]],
   [["say", "--dry-run"]],
   [[]],
 ])("uso incorrecto: %j", async (args) => {
@@ -50,4 +51,10 @@ test("say --dry-run enseña el texto normalizado", async () => {
     code: 1,
     out: "Error: No hay nada que decir en «🎉»",
   });
+});
+
+test("say avisa si el motor de voz no está instalado", async () => {
+  const { code, out } = await call("say", "hola");
+  expect(code).toBe(1);
+  expect(out).toContain("tools/zonos3/README.md");
 });

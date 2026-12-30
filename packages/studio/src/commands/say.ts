@@ -1,0 +1,50 @@
+import { relative } from "node:path";
+import { parseArgs } from "node:util";
+import { normalize } from "../audio/normalize/index.js";
+import { transcribe } from "../audio/transcribe.js";
+import { speak } from "../audio/tts/engine.js";
+import { startZonos, zonosCommand } from "../audio/tts/zonos3.js";
+import { withHeavyLock } from "../lock.js";
+
+/** Voces que eligió Germán en S1-08. */
+const VOICES = { es: "PENDIENTE", en: "PENDIENTE" } as const;
+
+/** `null` si los argumentos no son válidos. */
+export function parseSay(args: readonly string[]) {
+  try {
+    const { values, positionals } = parseArgs({
+      args: [...args],
+      allowPositionals: true,
+      options: { "dry-run": { type: "boolean", default: false }, lang: { type: "string", default: "es" } },
+    });
+    const [text] = positionals;
+    if (!text || positionals.length > 1 || (values.lang !== "es" && values.lang !== "en")) return null;
+    return { text, locale: values.lang as "es" | "en", dryRun: values["dry-run"] };
+  } catch {
+    return null;
+  }
+}
+
+export async function say(
+  { text, locale, dryRun }: NonNullable<ReturnType<typeof parseSay>>,
+  root: string,
+  print: (line: string) => void,
+): Promise<number> {
+  const spoken = normalize(text, locale);
+  if (dryRun) {
+    print(spoken);
+    return 0;
+  }
+  const take = await withHeavyLock(root, async () => {
+    const engine = await startZonos(zonosCommand(root));
+    try {
+      const line = { text: spoken, voiceId: VOICES[locale], locale };
+      return await speak(root, line, engine, (wav, lang) => transcribe(root, wav, lang));
+    } finally {
+      await engine.close();
+    }
+  });
+  const wav = relative(root, take.wav).replaceAll("\\", "/");
+  print(JSON.stringify({ text: spoken, wav, words: take.words }, null, 2));
+  return 0;
+}
