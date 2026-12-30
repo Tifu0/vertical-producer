@@ -1,6 +1,6 @@
 # Technical specification · Vertical Studio v1
 
-Status: proposal of 2026-12-30, pending your review. Starting research: [RESEARCH_REPORT.md](RESEARCH_REPORT.md) (in Spanish). When this document and the report contradict each other, this document wins.
+Starting research: [RESEARCH_REPORT.md](RESEARCH_REPORT.md) (in Spanish). When this document and the report contradict each other, this document wins.
 
 **What goes here:** only what cannot be understood by reading the code: decisions, reasons, platform rules and what happens when something fails. The fields, types, tables and transitions are in [`packages/contracts`](../packages/contracts) and are not repeated. If a section becomes evident in the code, it is deleted in the same PR.
 
@@ -15,7 +15,7 @@ Status: proposal of 2026-12-30, pending your review. Starting research: [RESEARC
 | D5  | **Instagram and TikTok go out from the cloud**: both download the video from a URL, without binary streaming in Workers.                                                       | [`PULL_FROM_URL` in Inbox](https://developers.tiktok.com/doc/content-posting-api-reference-upload-video) and `video_url` on Instagram.                                                                                                                                                                                                       |
 | D6  | **Free subdomain `*.workers.dev`.** The Worker serves the MP4s from R2.                                                                                                        | There is no own domain.                                                                                                                                                                                                                                                                                                                      |
 | D7  | **If the cloud fails, the PC publishes** with the same code and the same lease.                                                                                                | Germán's decision. See §7.4.                                                                                                                                                                                                                                                                                                                 |
-| D8  | **GSAP forbidden.** Animation with CSS, WAAPI, Anime.js (MIT) and lottie-web (MIT).                                                                                            | Its [license](https://gsap.com/community/standard-license/) is not MIT/Apache/BSD. Possible exception through the process in `AGENTS.md`.                                                                                                                                                                                                    |
+| D8  | **GSAP forbidden.** Animation with CSS, WAAPI, Anime.js (MIT) and lottie-web (MIT).                                                                                            | Its [license](https://gsap.com/community/standard-license/) is not MIT/Apache/BSD. Possible exception through the process in [SECURITY_AND_COMPLIANCE.md §3.7](SECURITY_AND_COMPLIANCE.md#37-software-and-model-licenses).                                                                                                                                                                                                    |
 | D9  | **The AI label is decided per platform and per criterion**, not by the fact of having used AI.                                                                                 | Germán's decision. See §6.                                                                                                                                                                                                                                                                                                                   |
 | D10 | **Batches in Spanish; the winner is localized into English** and published on the English account.                                                                             | Germán's decision: reuse each generation.                                                                                                                                                                                                                                                                                                    |
 | D11 | **Synthetic catalogue voice in v1.** Cloning Germán's voice is left for later.                                                                                                 | Germán's decision.                                                                                                                                                                                                                                                                                                                           |
@@ -76,17 +76,15 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 ## 3. Flows
 
-Germán uses the system for three flows. Everything after the manifest (render, QA, review, localization, publishing) is shared, and a flow only adds what the others cannot give it.
+What each flow is for and their order are in [PRODUCT.md](PRODUCT.md). Everything after the manifest (render, QA, review, localization, publishing) is shared, and a flow only adds what the others cannot give it.
 
-| Flow              | Starts from                           | Goal                | Mode                     | Section |
-| ----------------- | ------------------------------------- | ------------------- | ------------------------ | ------- |
-| **1 · Campaigns** | An app, a website or a product        | Users for his apps  | B · `zero_source`        | 3.2     |
-| **2 · Clipping**  | A long video, his or a creator's      | Monetizing accounts | A · `source_clip`        | 3.1     |
-| **3 · Stories**   | A script with a cast of 3D characters | Monetizing accounts | C · `story` (from S2-12) | 3.6     |
+| Flow              | Starts from                           | Mode                     | Section |
+| ----------------- | ------------------------------------- | ------------------------ | ------- |
+| **1 · Campaigns** | An app, a website or a product        | B · `zero_source`        | 3.2     |
+| **2 · Clipping**  | A long video, his or a creator's      | A · `source_clip`        | 3.1     |
+| **3 · Stories**   | A script with a cast of 3D characters | C · `story` (from S2-12) | 3.6     |
 
-**One profile per flow**, with its own accounts, voice and style: the audiences are different. The code is not split. It starts with **clipping in Spanish** on the four platforms, on a new channel. The other flows and English open their accounts once that works; until then §3.5 generates no English versions.
-
-**No flow fixes a topic.** Topic, tone, duration and audience arrive in each brief.
+Each flow has its own `profile`, with its accounts, voice and style. While English has no accounts, §3.5 generates no English versions.
 
 ### 3.1 Clipping · Mode A · `source_clip`
 
