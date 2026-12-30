@@ -13,6 +13,25 @@ const ENV = { HYPERFRAMES_NO_TELEMETRY: "1", HYPERFRAMES_NO_UPDATE_CHECK: "1", H
 const CSP =
   "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:\" />";
 
+async function hyperframes(args: readonly string[]): Promise<string> {
+  try {
+    const { stdout } = await promisify(execFile)(process.execPath, [CLI, ...args], {
+      env: { ...process.env, ...ENV },
+      maxBuffer: 64 * 1024 ** 2,
+      windowsHide: true,
+    });
+    return stdout;
+  } catch (error) {
+    const { stdout = "", stderr = "" } = error as { stdout?: string; stderr?: string };
+    throw new Error(
+      `HyperFrames ha fallado: ${`${stdout}\n${stderr}`.trim().split("\n").slice(-15).join("\n")}`,
+    );
+  }
+}
+
+/** El Chrome con el que renderiza HyperFrames, para medir con el mismo motor. */
+export const chromePath = async () => (await hyperframes(["browser", "path"])).trim();
+
 /** Renderiza un proyecto. La CSP impide que la página pida nada fuera del servidor local de HyperFrames. */
 export async function renderProject(files: readonly ProjectFile[], output: string): Promise<void> {
   mkdirSync(dirname(output), { recursive: true });
@@ -26,15 +45,8 @@ export async function renderProject(files: readonly ProjectFile[], output: strin
       );
     // Sin GPU, el mismo proyecto da los mismos fotogramas en cualquier máquina.
     const strict = ["--strict-all", "--no-best-effort", "--no-browser-gpu"];
-    const args = [CLI, "render", project, "-o", partial, "--quality", "high", ...strict, "--quiet"];
-    await promisify(execFile)(process.execPath, args, {
-      env: { ...process.env, ...ENV },
-      maxBuffer: 64 * 1024 ** 2,
-      windowsHide: true,
-    }).catch((error: { stdout?: string; stderr?: string }) => {
-      const log = `${error.stdout ?? ""}\n${error.stderr ?? ""}`.trim().split("\n").slice(-15).join("\n");
-      throw new Error(`HyperFrames ha fallado: ${log}`);
-    });
+    const args = ["render", project, "-o", partial, "--quality", "high", ...strict, "--quiet"];
+    await hyperframes(args);
     renameSync(partial, output);
   } finally {
     rmSync(project, { recursive: true, force: true, maxRetries: 5 });

@@ -59,7 +59,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Cambio:** las fuentes van en `assets/` para que la CI compruebe su licencia y su hash.
 - **Referencia:** [hyperframes](https://github.com/heygen-com/hyperframes) 0.10.82 (Apache-2.0): `lint` y `render`, raíz con `data-no-timeline`. Anime.js y lottie-web (MIT) solo si una plantilla los necesita.
 - **Antes:** el texto `<img onerror=…>` aparece como texto; ninguna petición de red ni a GSAP; cambiar una escena solo invalida esa escena; dos renders iguales producen los mismos fotogramas.
-- **Hecho:** `hyperframes lint` sin avisos y tres plantillas renderizadas. **[PC]** medir segundos de render por segundo de vídeo y anotarlo. En la nube: 2,1–2,5 s.
+- **Hecho:** `hyperframes lint` sin avisos y tres plantillas renderizadas. **[PC]** medir segundos de render por segundo de vídeo y anotarlo. En la nube, 2,1–2,5 s; en el PC, 6,4–7,3 s con Chrome abierto.
 
 ### S1-07 · Normalizador de texto hablado · Hecho
 
@@ -90,13 +90,13 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Antes:** una pista sin licencia, con otro hash o con voz detectada no entra.
 - **Hecho:** `vs vault list --mood upbeat --bpm 110-125` devuelve pistas válidas; escuchas y descartas las malas.
 
-### S1-11 · QA previo
+### S1-11 · QA previo · Hecho
 
 - **Depende de:** S1-05, S1-06.
-- **Archivos:** `packages/studio/src/qa/{index,container,loudness,frames,safe-zone,content,sheet}.ts`.
+- **Archivos:** `packages/studio/src/qa/{index,check,container,loudness,frames,safe-zone,content,sheet}.ts`, `packages/studio/src/commands/qa.ts`.
 - **Referencia:** lista de comprobaciones de [ai-clipper](https://github.com/Mocdew/ai-clipper) (MIT). Filtros `blackdetect`, `freezedetect`, `silencedetect` y `ebur128` de FFmpeg.
 - **Antes:** un vídeo defectuoso por cada uno de los 21 controles, que debe fallar **solo** por ese, y uno correcto.
-- **Hecho:** `vs qa <mp4> --manifest <json>` devuelve un `QAReport` válido y código de salida 1 si falla.
+- **Hecho:** `vs qa <mp4> --manifest <json> [--brief <json>]` devuelve un `QAReport` válido y código de salida 1 si falla.
 
 ### S1-12 · Cierre del sprint
 
