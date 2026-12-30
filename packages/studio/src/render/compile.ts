@@ -11,10 +11,16 @@ export type ProjectFile = { name: string; data: Buffer };
 // QA reads `allow_static` so as not to require motion; the templates ignore it.
 const Common = z.strictObject({ allow_static: z.boolean().optional() });
 
+/** One gesture per photo change, as `vs capture` writes them: "x y" as a percentage of the screen, or "-" for none. */
+const Taps = z.string().regex(/^(-|\d{1,3}(\.\d)? \d{1,3}(\.\d)?)(, (-|\d{1,3}(\.\d)? \d{1,3}(\.\d)?))*$/);
+
 const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
   captions: { vars: Common, needsImage: false },
   kinetic_hook: { vars: Common, needsImage: false },
-  app_mockup: { vars: Common.extend({ title: z.string().min(1).max(60) }), needsImage: true },
+  app_mockup: {
+    vars: Common.extend({ title: z.string().min(1).max(60), taps: Taps.optional() }),
+    needsImage: true,
+  },
 };
 const IMAGE = /^\.(png|jpe?g|webp)$/i;
 const MAX_WORDS = 5;
@@ -74,6 +80,12 @@ export function compileScene(
   if (!vars.success) throw new Error(`${scene.id}: ${z.prettifyError(vars.error)}`);
   if (template.needsImage && scene.media_assets.length === 0)
     throw new Error(`${scene.id}: ${scene.template} needs an image`);
+  const { taps } = scene.template_vars;
+  const gestures = typeof taps === "string" ? taps.split(",").length : 0;
+  if (template.needsImage && gestures !== scene.media_assets.length - 1)
+    throw new Error(
+      `${scene.id}: ${scene.media_assets.length} images need ${scene.media_assets.length - 1} taps`,
+    );
 
   const media = scene.media_assets.map((path, i) => {
     if (!IMAGE.test(extname(path))) throw new Error(`${scene.id}: ${path} is not a supported image`);
