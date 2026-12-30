@@ -1,5 +1,5 @@
 import { SpokenText } from "@vs/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { normalize } from "../../src/audio/normalize/index.js";
 import { EN } from "./cases.en.js";
