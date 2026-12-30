@@ -110,15 +110,21 @@ export function play(canvas, { duration, story }) {
     prop.rotation.set(1.2 * (1 - drift), 0.5, 2.6 * (1 - drift));
   };
 
-  const draw = (t) => {
+  const arrange = (t) => {
     for (const { model, data } of actors) pose(model, data, t);
     if (prop) carry(t);
     film(camera, target, zoom * (1 + 0.06 * ramp(t, 0, duration)), framing.line);
+    camera.updateMatrixWorld();
+    scene.updateMatrixWorld();
+  };
+  const draw = (t) => {
+    arrange(t);
     renderer.render(scene, camera);
   };
 
-  /** For the tests: where a face is on screen, from the eyebrows to the mouth, and how open it is. */
-  const measure = (id) => {
+  /** For the tests, without drawing: where a face is on screen, from the eyebrows to the mouth, and how open it is. */
+  const measure = (id, t) => {
+    arrange(t);
     const { model } = actors.find(({ data }) => data.id === id);
     const box = new THREE.Box3().setFromObject(model.face, true);
     const ys = [box.min, box.max].map(

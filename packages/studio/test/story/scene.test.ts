@@ -17,7 +17,7 @@ const WORDS = [
   { word: "pizza", start: 1.6, end: 2.1 },
 ];
 type Face = { top: number; bottom: number; mouth: number };
-type Story = { draw: (at: number) => void; measure: (id: string) => Face };
+type Story = { draw: (at: number) => void; measure: (id: string, at: number) => Face };
 
 const compile = (edit: (m: any) => void = () => {}, index = 0) => {
   const raw = storyManifest();
@@ -52,25 +52,26 @@ test("the scene passes the lint and renders", async () => {
     const { scenes, story } = VariantManifest.parse(storyManifest());
     const scene = { ...(scenes[0] as HyperframesScene), duration_sec: 0.5 };
     const file = await renderScene(root, scene, 24, WORDS, story);
-    expect(ffmpeg(["-i", file, "-f", "null", "-"])).toMatch(/frame=\s*12\b/);
+    const log = ffmpeg(["-i", file, "-vf", "signalstats,metadata=print", "-f", "null", "-"]);
+    const light = [...log.matchAll(/signalstats\.YAVG=([\d.]+)/g)].map((match) => Number(match[1]));
+    expect(light).toHaveLength(12);
+    // An empty first frame is just the background, much darker than the set.
+    expect(Math.max(...light) - Math.min(...light)).toBeLessThan(10);
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 5 });
   }
 }, 240_000);
 
-describe("drawn", () => {
-  /** Draws the scene at each second and returns what `read` measures. */
-  const at = <T>(page: Page, seconds: number[], id = "bruno") =>
+describe("staged", () => {
+  /** Where the face is at each second. Nothing is drawn: without a GPU each picture takes most of a second. */
+  const at = (page: Page, seconds: number[], id = "bruno") =>
     page.evaluate(
       ({ seconds, id }) => {
-        const { draw, measure } = (window as unknown as { __story: Story }).__story;
-        return seconds.map((second) => {
-          draw(second);
-          return measure(id);
-        });
+        const { measure } = (window as unknown as { __story: Story }).__story;
+        return seconds.map((second) => measure(id, second));
       },
       { seconds, id },
-    ) as Promise<T[]>;
+    );
   const picture = (page: Page, second: number) =>
     page.evaluate((second) => {
       (window as unknown as { __story: Story }).__story.draw(second);
@@ -93,12 +94,12 @@ describe("drawn", () => {
       await openProject(page, compile());
       const seconds = [0.2, 0.6, 0.7, 0.8, 1.3, 1.7, 1.8, 1.9, 2.4];
       const [before = 0, a = 0, b = 0, c = 0, pause = 0, d = 0, e = 0, f = 0, after = 0] = (
-        await at<Face>(page, seconds)
+        await at(page, seconds)
       ).map((face) => face.mouth);
       expect([before, pause, after]).toEqual([0.02, 0.02, 0.02]);
       expect(Math.max(a, b, c)).toBeGreaterThan(0.06);
       expect(Math.max(d, e, f)).toBeGreaterThan(0.06);
-      expect((await at<Face>(page, seconds, "luna")).every((face) => face.mouth === 0.02)).toBe(true);
+      expect((await at(page, seconds, "luna")).every((face) => face.mouth === 0.02)).toBe(true);
     });
   }, 120_000);
 
@@ -127,7 +128,7 @@ describe("drawn", () => {
               ),
             ),
           );
-          const faces = await at<Face>(page, [0, 0.2, 0.28, 0.4, 1, 2, 2.9]);
+          const faces = await at(page, [0, 0.2, 0.28, 0.4, 1, 2, 2.9]);
           expect(Math.min(...faces.map((face) => face.top))).toBeGreaterThan(captions);
           expect(Math.max(...faces.map((face) => face.bottom))).toBeLessThan(1248);
         }
