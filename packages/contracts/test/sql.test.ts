@@ -11,9 +11,11 @@ const open = (name: "local" | "cloud") => {
 
 describe("base local", () => {
   let db: DatabaseSync;
-  const addVariant = (id: string, slot: number, status: string, qa = "'{}'") => db.exec(
-    `INSERT INTO variants(id,batch_id,variant_slot,visual_archetype,hook_strategy,manifest_json,manifest_sha256,disclosure_json,status,mp4_sha256,qa_report_json)
-     VALUES('${id}','b',${slot},'a','h','{}','s','{}','${status}','x',${qa})`);
+  const addVariant = (id: string, slot: number, status: string, qa = "'{}'") =>
+    db.exec(
+      `INSERT INTO variants(id,batch_id,variant_slot,visual_archetype,hook_strategy,manifest_json,manifest_sha256,disclosure_json,status,mp4_sha256,qa_report_json)
+     VALUES('${id}','b',${slot},'a','h','{}','s','{}','${status}','x',${qa})`,
+    );
 
   beforeEach(() => {
     db = open("local");
@@ -42,7 +44,9 @@ describe("base local", () => {
 describe("cola en la nube", () => {
   let db: DatabaseSync;
   const claim = (owner: string, now: string) =>
-    db.prepare(CLAIM_JOB_SQL).all({ owner, now, lease_until: now.replace(":00Z", ":05Z"), executor: "cloud" });
+    db
+      .prepare(CLAIM_JOB_SQL)
+      .all({ owner, now, lease_until: now.replace(":00Z", ":05Z"), executor: "cloud" });
 
   beforeEach(() => {
     db = open("cloud");
@@ -64,7 +68,9 @@ describe("cola en la nube", () => {
   });
 
   test("la clave de idempotencia impide duplicados", () => {
-    expect(() => db.exec(`INSERT INTO publish_jobs(id,variant_id,social_account_id,idempotency_key,executor,scheduled_at,payload_json,creative_tags_json,next_attempt_at)
-      VALUES('k','v1','a','a:v1','cloud','2026','{}','{}','2026')`)).toThrow(/UNIQUE/);
+    expect(() =>
+      db.exec(`INSERT INTO publish_jobs(id,variant_id,social_account_id,idempotency_key,executor,scheduled_at,payload_json,creative_tags_json,next_attempt_at)
+      VALUES('k','v1','a','a:v1','cloud','2026','{}','{}','2026')`),
+    ).toThrow(/UNIQUE/);
   });
 });

@@ -15,13 +15,20 @@ export const ReviewPatch = z
     base_version: z.int().min(1),
     /** Bloqueo optimista: el parche se rechaza si el manifiesto ha cambiado. */
     base_manifest_sha256: Sha256,
-    ops: z.array(
-      z.discriminatedUnion("op", [
-        z.strictObject({ op: z.literal("replace"), path: PatchPath, value: z.json(), comment_id: z.string() }),
-        z.strictObject({ op: z.literal("add"), path: PatchPath, value: z.json(), comment_id: z.string() }),
-        z.strictObject({ op: z.literal("remove"), path: PatchPath, comment_id: z.string() }),
-      ]),
-    ).max(50),
+    ops: z
+      .array(
+        z.discriminatedUnion("op", [
+          z.strictObject({
+            op: z.literal("replace"),
+            path: PatchPath,
+            value: z.json(),
+            comment_id: z.string(),
+          }),
+          z.strictObject({ op: z.literal("add"), path: PatchPath, value: z.json(), comment_id: z.string() }),
+          z.strictObject({ op: z.literal("remove"), path: PatchPath, comment_id: z.string() }),
+        ]),
+      )
+      .max(50),
     unresolved: z.array(z.strictObject({ comment_id: z.string(), question: z.string().min(3) })).default([]),
   })
   .refine((p) => p.ops.length + p.unresolved.length > 0, "parche vacío");
