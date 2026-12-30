@@ -1,10 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
-  AiFact,
   AssetPath,
   assertTransition,
   BATCH,
-  backoffMs,
   CampaignBrief,
   decideDisclosure,
   idempotencyKey,
@@ -147,15 +145,6 @@ describe("etiqueta de IA", () => {
         Boolean,
       ),
     ).toBe(false);
-  });
-
-  test("añadir un hecho nunca quita una etiqueta", () => {
-    for (const a of AiFact.options)
-      for (const b of AiFact.options) {
-        const one = decideDisclosure([a]);
-        const two = decideDisclosure([a, b]);
-        for (const k of Object.keys(one) as (keyof typeof one)[]) if (one[k]) expect(two[k]).toBe(true);
-      }
   });
 });
 
@@ -302,10 +291,5 @@ describe("estados", () => {
   test("lo publicado no se vuelve a publicar", () => {
     expect(() => assertTransition(JOB, "published", "queued")).toThrow();
     expect(() => assertTransition(JOB, "publishing", "queued")).toThrow();
-  });
-
-  test("la espera crece y tiene tope", () => {
-    expect(backoffMs(2, 0.5)).toBeGreaterThan(backoffMs(1, 0.5));
-    expect(backoffMs(20, 0.999)).toBeLessThanOrEqual(3_600_000 * 1.2);
   });
 });

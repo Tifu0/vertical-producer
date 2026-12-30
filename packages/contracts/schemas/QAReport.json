@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "variant_id": {
+      "type": "string",
+      "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "mp4_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "ffmpeg_version": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "manifest_valid",
+              "resolution",
+              "fps",
+              "video_codec",
+              "pixel_format",
+              "audio_codec",
+              "duration",
+              "file_size",
+              "moov_first",
+              "no_edit_list",
+              "loudness",
+              "true_peak",
+              "black_frames",
+              "frozen_frames",
+              "silence",
+              "safe_zone",
+              "banned_words",
+              "no_url_in_x",
+              "claims_backed",
+              "asset_licenses",
+              "disclosure"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pass", "fail", "warn"]
+          },
+          "measured": {
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "expected": {
+            "type": "string"
+          },
+          "at_sec": {
+            "type": ["number", "null"]
+          }
+        },
+        "required": ["id", "status", "measured", "expected", "at_sec"],
+        "additionalProperties": false
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["pass", "fail"]
+    },
+    "contact_sheet": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "variant_id",
+    "version",
+    "mp4_sha256",
+    "ffmpeg_version",
+    "created_at",
+    "checks",
+    "verdict",
+    "contact_sheet"
+  ],
+  "additionalProperties": false
+}
