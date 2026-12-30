@@ -6,7 +6,7 @@ import { speak } from "../audio/tts/engine.js";
 import { zonosCommand, zonosEngine } from "../audio/tts/zonos3.js";
 import { withHeavyLock } from "../lock.js";
 
-/** Rodrigo y Wyatt, las que eligió Germán en S1-08. */
+/** Rodrigo y Wyatt. Provisionales: a Germán le suenan robóticas. */
 const VOICES = { es: "default_87250baa043e5bba", en: "default_34370fd91e3484ef" } as const;
 
 /** `null` si los argumentos no son válidos. */

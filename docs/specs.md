@@ -270,6 +270,7 @@ Vienen de lo aprendido en tu canal y son ajustables por perfil: gancho hablado y
 
 - Motor: ZONOS3-Mini con su servidor ggml en la CPU, solo en `127.0.0.1`. Medido en el PC de referencia: 0,53 s de cómputo por segundo de audio, 2 GB de RAM y 2,5 % de palabras erróneas en español (0,9 % en inglés). Con la gráfica gana poco y la ocupa. Instalación en [tools/zonos3](../tools/zonos3/README.md).
 - Qwen3-TTS 0.6B queda descartado: 3,57 s por segundo de audio con la gráfica, con frases por encima del límite de 4 s, y sus dependencias necesitarían excepciones de licencia.
+- Las voces son provisionales. Germán puede acabar grabando la suya o usando un clon propio. El motor se cambia con otro `TtsEngine`; una grabación entra como WAV y usa la misma transcripción para obtener los tiempos.
 - **Sin aclarar:** el catálogo de ZONOS3-Mini no dice quién grabó las voces ni con qué permiso.
 - El normalizador convierte fechas, importes, porcentajes, siglas y versiones a palabras en ambos idiomas. El contrato rechaza cualquier cifra en `tts_spoken_text`.
 - Cada toma se vuelve a transcribir y se compara con el texto. Más de un 10 % de palabras distintas: otra toma, con un máximo de tres. A la tercera, error: no se publica una locución que no dice el guion.
