@@ -208,6 +208,21 @@ describe("cada defecto del contenido falla solo en su control", () => {
     60_000,
   );
 
+  test("la música del banco vale si coincide con su ficha", async () => {
+    mkdirSync(at("music"), { recursive: true });
+    writeFileSync(at("music/mia.m4a"), "mia");
+    const sha256 = createHash("sha256").update("mia").digest("hex");
+    const use = (m: any) => {
+      m.audio.music_track = "workspace/music/mia.m4a";
+    };
+    expect(failed((await qa("bueno.mp4", use)).out)).toEqual(["asset_licenses"]);
+    const entry = { license: "MIT", source: "prueba", sha256, added: "2026-12-30" };
+    writeFileSync(at("music/licenses.json"), JSON.stringify({ "music/mia.m4a": entry }));
+    expect(failed((await qa("bueno.mp4", use)).out)).toEqual([]);
+    writeFileSync(at("music/mia.m4a"), "otra");
+    expect(failed((await qa("bueno.mp4", use)).out)).toEqual(["asset_licenses"]);
+  }, 60_000);
+
   test("safe_zone", async () => {
     const css = join(root, "compositions", "shared", "base.css");
     const original = readFileSync(css, "utf8");

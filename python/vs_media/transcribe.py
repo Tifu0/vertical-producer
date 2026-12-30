@@ -13,6 +13,11 @@ import numpy as np
 
 MODEL = "small"
 SAMPLE_RATE = 16_000
+# Whisper inventa texto sobre la música, pero con menos confianza que con una voz real. Medido en S1-10
+# con MODEL: la mejor pista sin voz da -0,70 y la peor mezcla con voz, -0,62.
+SPEECH_LOGPROB = -0.66
+# Subtitle credits Whisper learned from its training data and repeats over plain music, sometimes confidently.
+MADE_UP_CREDIT = "amara.org"
 
 
 def whisper_class() -> Any:
@@ -37,7 +42,7 @@ def decode(audio: Path) -> np.ndarray:
 
 
 def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
-    """Devuelve el texto y las palabras con su inicio y su fin en segundos."""
+    """Devuelve el texto, las palabras con su inicio y su fin en segundos, y si parece voz de verdad."""
     segments, _ = model.transcribe(
         decode(audio),
         language=language,
@@ -52,6 +57,7 @@ def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
             for s in found
             for w in s.words
         ],
+        "speech": any(s.avg_logprob > SPEECH_LOGPROB and MADE_UP_CREDIT not in s.text.lower() for s in found),
     }
 
 

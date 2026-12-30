@@ -1,7 +1,7 @@
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import { ffmpeg } from "../ffmpeg.js";
 
-export const LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11";
+const LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11";
 
 export type Loudness = { lufs: number; truePeak: number; range: number; threshold: number; offset: number };
 
@@ -25,6 +25,14 @@ export function measureLoudness(file: string): Loudness {
     threshold: Number(json.input_thresh),
     offset: Number(json.target_offset),
   };
+}
+
+/** Segunda pasada: normaliza con lo medido en la primera. */
+export function loudnormFilter(file: string): string {
+  const m = measureLoudness(file);
+  if (!Number.isFinite(m.lufs)) throw new Error("el audio está en silencio y no se puede normalizar");
+  const measured = `measured_I=${m.lufs}:measured_TP=${m.truePeak}:measured_LRA=${m.range}`;
+  return `${LOUDNORM}:${measured}:measured_thresh=${m.threshold}:offset=${m.offset}:linear=true`;
 }
 
 type Box = { type: string; start: number; end: number };

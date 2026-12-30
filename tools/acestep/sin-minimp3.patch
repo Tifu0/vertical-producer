@@ -1,0 +1,64 @@
+diff --git a/src/audio-io.h b/src/audio-io.h
+index 5f59b76..cd1f777 100644
+--- a/src/audio-io.h
++++ b/src/audio-io.h
+@@ -23,6 +23,8 @@
+ // audio-resample.h: sample rate conversion
+ #include "audio-resample.h"
+ 
++// ACE_MP3: decoder (minimp3) and encoder (tables extracted from minimp3) contain CC0 code. Off by default.
++#ifdef ACE_MP3
+ // minimp3 (CC0): MP3 decoder. Guard against double-implementation.
+ #ifndef AUDIO_IO_MP3DEC_IMPL
+ #    define AUDIO_IO_MP3DEC_IMPL
+@@ -45,6 +47,7 @@
+ 
+ // mp3enc: MP3 encoder
+ #include "mp3/mp3enc.h"
++#endif
+ 
+ // case-insensitive extension check
+ static bool audio_io_ends_with(const char * str, const char * suffix) {
+@@ -98,6 +101,7 @@ static uint8_t * audio_io_load_file(const char * path, size_t * size_out) {
+ }
+ 
+ // Decode MP3 from memory buffer. Returns planar stereo float [L:T][R:T].
++#ifdef ACE_MP3
+ static float * audio_io_read_mp3_buf(const uint8_t * data, size_t size, int * T_out, int * sr_out) {
+     *T_out  = 0;
+     *sr_out = 0;
+@@ -168,6 +172,13 @@ static float * audio_io_read_mp3_buf(const uint8_t * data, size_t size, int * T_
+     fprintf(stderr, "[MP3] Read buffer: %d samples, %d Hz, %d ch\n", T, out_sr, out_nch);
+     return planar;
+ }
++#else
++static float * audio_io_read_mp3_buf(const uint8_t *, size_t, int * T_out, int * sr_out) {
++    *T_out = *sr_out = 0;
++    fprintf(stderr, "[Audio] MP3 input is disabled in this build\n");
++    return NULL;
++}
++#endif
+ 
+ // Decode WAV from memory buffer. Returns planar stereo float [L:T][R:T].
+ static float * audio_io_read_wav_buf(const uint8_t * data, size_t size, int * T_out, int * sr_out) {
+@@ -580,6 +591,7 @@ static bool audio_write_wav(const char * path, const float * audio, int T_audio,
+ // audio_encode_mp3 is the core: encode planar stereo to MP3 in memory.
+ // Does NOT normalize - caller is responsible (audio_write does it).
+ // Returns empty string on failure.
++#ifdef ACE_MP3
+ static std::string audio_encode_mp3(const float * audio,
+                                     int           T_audio,
+                                     int           sr,
+@@ -775,6 +787,12 @@ static std::string audio_encode_mp3(const float * audio,
+             realtime, n_threads);
+     return out;
+ }
++#else
++static std::string audio_encode_mp3(const float *, int, int, int) {
++    fprintf(stderr, "[Audio] MP3 output is disabled in this build\n");
++    return {};
++}
++#endif
+ 
+ // Write planar stereo audio to MP3 file. Thin wrapper around audio_encode_mp3.
+ static bool audio_write_mp3(const char * path, const float * audio, int T_audio, int sr, int kbps) {

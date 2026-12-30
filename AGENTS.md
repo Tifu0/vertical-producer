@@ -37,13 +37,13 @@ vertical-producer/
 ├── workers/publisher/           wrangler.jsonc, rutas y cron. Sin lógica propia
 ├── python/vs_media/             transcripción, cortes de plano y cara (uv)
 ├── compositions/                plantillas HyperFrames y fuentes
-├── assets/                      sfx/, music/ y licenses.json
+├── assets/                      fonts/, sfx/ y licenses.json
 ├── config/license-policy.json   listas blanca y negra que aplica la CI
 ├── scripts/                     controles de CI
-├── tools/zonos3/                cómo instalar el motor de voz
+├── tools/                       cómo instalar los motores de voz (zonos3) y música (acestep)
 ├── tests/{unit,contract,integration,fixtures}/
 ├── docs/
-└── workspace/                   fuera de Git: studio.db, caché, renders, modelos
+└── workspace/                   fuera de Git: studio.db, caché, renders, modelos, música
 ```
 
 Python solo hace visión y reconocimiento de voz. FFmpeg, QA, TTS y publicación se controlan desde TypeScript, para no tener dos implementaciones.

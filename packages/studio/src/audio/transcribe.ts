@@ -7,6 +7,8 @@ import { workspaceDir } from "../paths.js";
 const Transcript = z.strictObject({
   text: z.string(),
   words: z.array(z.strictObject({ word: z.string(), start: z.number(), end: z.number() })),
+  /** Si lo oído parece voz de verdad y no texto inventado sobre música o ruido. */
+  speech: z.boolean(),
 });
 export type Transcript = z.infer<typeof Transcript>;
 
