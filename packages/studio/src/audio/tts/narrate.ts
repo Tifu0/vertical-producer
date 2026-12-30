@@ -5,9 +5,9 @@ import { zonosCommand, zonosEngine } from "./zonos3.js";
 
 type EngineName = NonNullable<VariantManifest["audio"]["tts"]>["engine"];
 
-/** Único sitio que relaciona el motor del manifiesto con su adaptador. El modelo se descarga de memoria al acabar. */
+/** The only place that maps the manifest's engine to its adapter. The model leaves memory when done. */
 export async function narrate(root: string, name: EngineName, lines: readonly Line[]): Promise<Take[]> {
-  if (name !== "zonos3_mini") throw new Error(`el motor de voz ${name} no está instalado`);
+  if (name !== "zonos3_mini") throw new Error(`voice engine ${name} is not installed`);
   const engine = zonosEngine(zonosCommand(root));
   try {
     const takes: Take[] = [];

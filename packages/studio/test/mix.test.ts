@@ -8,17 +8,17 @@ import { type Mix, mixScenes } from "../src/master/mix.js";
 let dir: string;
 const at = (name: string) => join(dir, name);
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "vs mezcla' "));
+  dir = mkdtempSync(join(tmpdir(), "vs mix' "));
   for (const name of ["a.mp4", "b.mp4"])
     ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=108x192:r=30", "-t", "3", "-c:v", "libx264", at(name)]);
-  // Tonos distintos: así se mide cada pista por separado dentro de la mezcla.
-  ffmpeg(["-f", "lavfi", "-i", "sine=f=2000:r=24000", "-t", "2", at("voz.wav")]);
-  ffmpeg(["-f", "lavfi", "-i", "sine=f=200,volume=-20dB", "-t", "1", at("musica.wav")]);
-  ffmpeg(["-f", "lavfi", "-i", "sine=f=8000", "-t", "0.2", at("golpe.wav")]);
+  // Different tones, so each track can be measured on its own inside the mix.
+  ffmpeg(["-f", "lavfi", "-i", "sine=f=2000:r=24000", "-t", "2", at("voice.wav")]);
+  ffmpeg(["-f", "lavfi", "-i", "sine=f=200,volume=-20dB", "-t", "1", at("music.wav")]);
+  ffmpeg(["-f", "lavfi", "-i", "sine=f=8000", "-t", "0.2", at("hit.wav")]);
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-/** Nivel de una frecuencia durante 0,3 s. Todas las ventanas miden lo mismo para poder compararlas. */
+/** Level of one frequency over 0.3 s. Every window has the same length so they can be compared. */
 function level(file: string, hz: number, start: number): number {
   const filter = `atrim=${start}:${start + 0.3},bandpass=f=${hz}:w=100,bandpass=f=${hz}:w=100,volumedetect`;
   return Number(/mean_volume: (-?[\d.]+)/.exec(ffmpeg(["-i", file, "-af", filter, "-f", "null", "-"]))?.[1]);
@@ -26,13 +26,13 @@ function level(file: string, hz: number, start: number): number {
 const base = (): Mix => ({
   videos: [at("a.mp4"), at("b.mp4")],
   duration: 6,
-  voices: [{ file: at("voz.wav"), at: 3, duration: 2 }],
-  music: { file: at("musica.wav"), ducking: true },
-  sfx: [{ file: at("golpe.wav"), at: 1, gainDb: -6 }],
+  voices: [{ file: at("voice.wav"), at: 3, duration: 2 }],
+  music: { file: at("music.wav"), ducking: true },
+  sfx: [{ file: at("hit.wav"), at: 1, gainDb: -6 }],
 });
 
-test("cada sonido cae en su sitio y la música cubre todo el vídeo y baja con la voz", () => {
-  const output = at("mezcla.mkv");
+test("each sound lands in its place, and music covers the whole video and ducks under the voice", () => {
+  const output = at("mix.mkv");
   mixScenes(base(), output);
   expect(mediaDuration(output)).toBeCloseTo(6, 1);
   expect(level(output, 2000, 4)).toBeGreaterThan(level(output, 2000, 2.6) + 30);
@@ -44,11 +44,11 @@ test("cada sonido cae en su sitio y la música cubre todo el vídeo y baja con l
   expect(level(output, 200, 5.6)).toBeGreaterThan(alone - 1);
 });
 
-test("sin ducking la música no baja, y sin música solo queda la voz", () => {
-  const flat = at("plana.mkv");
-  mixScenes({ ...base(), music: { file: at("musica.wav"), ducking: false } }, flat);
+test("without ducking the music stays level, and without music only the voice is left", () => {
+  const flat = at("flat.mkv");
+  mixScenes({ ...base(), music: { file: at("music.wav"), ducking: false } }, flat);
   expect(Math.abs(level(flat, 200, 4) - level(flat, 200, 2))).toBeLessThan(1);
-  const bare = at("voz.mkv");
+  const bare = at("voice.mkv");
   mixScenes({ ...base(), music: null, sfx: [] }, bare);
   expect(level(bare, 200, 1)).toBeLessThan(-60);
 });

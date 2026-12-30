@@ -13,15 +13,15 @@ export type Mix = {
 
 const FADE_SEC = 0.03;
 const VOICE_LUFS = -16;
-// Bajo la voz, el compresor le quita unos 8 dB más.
+// While the voice speaks, the compressor takes off about 10 dB more.
 const MUSIC_LUFS = -24;
 const DUCK = "sidechaincompress=threshold=0.03:ratio=6:attack=20:release=350";
 const STEREO = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo";
 
-/** Ganancia fija para que voz y música guarden siempre la misma distancia, vengan como vengan. */
+/** Fixed gain, so voice and music keep the same distance whatever level the files have. */
 function gainTo(target: number, file: string): string {
   const { lufs } = measureLoudness(file);
-  if (!Number.isFinite(lufs)) throw new Error(`${file} está en silencio`);
+  if (!Number.isFinite(lufs)) throw new Error(`${file} is silent`);
   return `volume=${(target - lufs).toFixed(2)}dB`;
 }
 
@@ -29,7 +29,7 @@ const fades = (duration: number) =>
   `afade=t=in:d=${FADE_SEC},afade=t=out:st=${Math.max(0, duration - FADE_SEC)}:d=${FADE_SEC}`;
 const delay = (at: number) => `adelay=${Math.round(at * 1000)}:all=1`;
 
-/** Une las escenas sin recodificar y mezcla el sonido. `output` es .mkv: admite H.264 con audio sin pérdida. */
+/** Joins the scenes without re-encoding and mixes the sound. `output` is .mkv: it takes H.264 with lossless audio. */
 export function mixScenes({ videos, duration, voices, music, sfx }: Mix, output: string): void {
   const list = `${output}.txt`;
   writeFileSync(
@@ -67,7 +67,7 @@ export function mixScenes({ videos, duration, voices, music, sfx }: Mix, output:
     add(cue.file, `volume=${cue.gainDb}dB,${delay(cue.at)}`, `s${i}`);
     tracks.push(`[s${i}]`);
   });
-  if (tracks.length === 0) throw new Error("el vídeo no tiene ningún sonido");
+  if (tracks.length === 0) throw new Error("the video has no sound at all");
   filters.push(`${tracks.join("")}amix=inputs=${tracks.length}:normalize=0,${whole}[out]`);
 
   const graph = ["-filter_complex", filters.join(";"), "-map", "0:v:0", "-map", "[out]"];

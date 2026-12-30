@@ -20,8 +20,8 @@ const IMAGE = /^\.(png|jpe?g|webp)$/i;
 const MAX_WORDS = 5;
 
 /**
- * Segundo en que se ha dicho una fracción del texto. Va por letras y no por palabras porque la transcripción
- * escribe «49 €» donde el subtítulo o el guion pueden decir otra cosa.
+ * Second at which a fraction of the text has been spoken. It counts letters, not words, because the transcript
+ * writes "49 €" where the caption or the script may say something else.
  */
 function timeAt(fraction: number, words: Transcript["words"], durationSec: number): number {
   const total = words.reduce((sum, w) => sum + w.word.trim().length, 0);

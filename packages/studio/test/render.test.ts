@@ -68,7 +68,7 @@ test("los subtítulos se cortan por frases, en grupos cortos y sin huecos", () =
   expect(chunks.at(-1).end).toBe(1000);
 });
 
-test("con voz, cada grupo aparece cuando se oye, aunque la transcripción use cifras", () => {
+test("with a voice, each group appears when it is heard, even if the transcript uses digits", () => {
   const caption_text = "Pierdes cuarenta y nueve minutos. Así se arregla";
   const words = [
     { word: "Pierdes", start: 0.1, end: 0.5 },
@@ -83,7 +83,7 @@ test("con voz, cada grupo aparece cuando se oye, aunque la transcripción use ci
   const { chunks } = JSON.parse(data.slice(data.indexOf("{"), data.lastIndexOf("}") + 1));
   const last = chunks.at(-1);
   expect(last.text).toBe("Así se arregla");
-  // Sin tiempos caería en 2,7 s; la voz lo dice a los 2,4.
+  // The voice says it at 2.4 s; the mapping by letters allows some drift.
   expect(last.start).toBeGreaterThan(1700);
   expect(last.start).toBeLessThan(2650);
   expect(last.end).toBe(4000);
