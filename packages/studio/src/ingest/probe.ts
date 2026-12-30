@@ -31,7 +31,8 @@ export function probe(file: string): { duration_sec: number; width: number; heig
 /** Seconds at which the shot changes. */
 export function findShots(file: string): number[] {
   const filter = `scale=320:-2,select='gt(scene,${SHOT_CHANGE})',showinfo`;
-  const log = ffmpeg(["-i", file, "-map", "0:v:0", "-vf", filter, "-f", "null", "-"]);
+  // If the size or colour of the picture changes, FFmpeg would restart the filter and lose the previous frame.
+  const log = ffmpeg(["-reinit_filter", "0", "-i", file, "-map", "0:v:0", "-vf", filter, "-f", "null", "-"]);
   return [...log.matchAll(/ pts_time:([\d.]+)/g)].map((m) => Number(m[1]));
 }
 

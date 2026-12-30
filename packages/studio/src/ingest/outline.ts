@@ -4,8 +4,8 @@ type Line = { start: number; end: number; text: string };
 
 const PAUSE_SEC = 0.8;
 const MAX_WORDS = 30;
-/** Limit of external text that an agent reads at once (SECURITY_AND_COMPLIANCE.md §3.1). */
-const PART_BYTES = 40_000;
+/** Limit of external text that an agent reads at once (SECURITY_AND_COMPLIANCE.md §3.1), minus the heading of the file. */
+const PART_BYTES = 39_900;
 
 function toLines(words: Transcript["words"]): Line[] {
   const lines: Line[] = [];

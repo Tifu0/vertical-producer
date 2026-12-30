@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { ffmpeg } from "../../src/ffmpeg.js";
 import { ingest, openSource, type Tools } from "../../src/ingest/index.js";
+import { findShots } from "../../src/ingest/probe.js";
 
 let dir: string;
 let root: string;
@@ -58,6 +59,18 @@ test("stores the facts of the video as untrusted data and leaves the original al
     lines: [{ start: 0.1, end: 0.6, text: "Hola." }],
   });
   expect(openSource(root, before)).toMatchObject({ words: [{ word: "Hola." }], faces: [{ at: 0 }] });
+});
+
+test("a shot change is found even if the picture format changes with it", () => {
+  const [small, large, joined] = ["small.ts", "large.ts", "joined.ts"].map((name) => join(dir, name));
+  const make = (color: string, size: string, file = "") =>
+    ffmpeg(["-f", "lavfi", "-t", "2", "-i", `color=${color}:s=${size}:r=30`, "-c:v", "libx264", file]);
+  make("red", "320x180", small);
+  make("blue", "640x360", large);
+  ffmpeg(["-i", `concat:${small}|${large}`, "-c", "copy", joined ?? ""]);
+  const [shot, ...rest] = findShots(joined ?? "");
+  expect(shot).toBeCloseTo(2, 0);
+  expect(rest).toEqual([]);
 });
 
 test("the second ingest uses the cache", async () => {
