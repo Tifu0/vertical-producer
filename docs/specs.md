@@ -148,6 +148,8 @@ Designed, not built (S2-11 to S2-14).
 3. The scenes are drawn with [Three.js](https://github.com/mrdoob/three.js) (MIT) inside a HyperFrames template. HyperFrames [asks for each frame by its time](https://hyperframes.heygen.com/concepts/frame-adapters) through the `hf-seek` event, so the animation is calculated from the time and never from a clock.
 4. The rest is the common path: voice, captions, music, QA and review.
 
+**3D scenes render with the GPU.** On the reference PC it takes about 3 s per second of video, against 23 without it ([S2-11](spikes/S2-11-3d-characters.md)). The frames repeat exactly on the same machine, but not between a machine with a GPU and one without.
+
 **Why 3D in the browser and not generated video.** Video models do not fit in 4 GB of VRAM, paid ones are ruled out by D1 and a character changes from one shot to the next. With models the character is always the same, a line can be corrected without redoing the rest and it costs nothing. In exchange, only the actions in the animation library exist.
 
 **Characters are invented, and their look is interchangeable.** A **style** groups models, sets, palette and light. The script and the cast do not know which one is used, so the same story can be drawn in another style if Germán asks for it.
@@ -397,4 +399,3 @@ Each point has a task that resolves it before building on top.
 | TikTok Sandbox + Inbox + `workers.dev` prefix             | S4-01 | `FILE_UPLOAD` from the PC; then, browser (§7.6) |
 | Instagram with standard access on own account             | S4-06 | Assisted                                        |
 | 10 ms of Worker CPU                                       | S4-02 | Move that step to the PC                        |
-| Rendering 3D characters without a GPU in reasonable time  | S2-11 | Use the GPU, or fewer lights and 24 fps         |
