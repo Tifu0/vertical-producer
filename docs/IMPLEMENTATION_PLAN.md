@@ -175,7 +175,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Depends on:** S2-09.
 - **Files:** `compositions/clip_insert/`, `packages/studio/src/clip/{edits,render}.ts`, `packages/contracts/src/manifest.ts`.
 - **Before:** a number that is not in the caption is rejected; an insert covers exactly its frames, also after a removed pause; an image without its license record fails QA.
-- **Done:** **[PC] [You]** the same clip with images and charts, and you prefer it.
+- **Done:** **[PC]** the same clip with three figures and a chart taken from the video, rendered in 222 s. The background is the blurred video, chosen by the agent: Germán has seen no version yet and can ask for the plain blue one.
 
 ### S2-10 · General advertising (Campaigns)
 
