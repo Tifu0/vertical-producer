@@ -7,7 +7,12 @@ import { workspaceDir } from "../../paths.js";
 import type { TtsEngine } from "./engine.js";
 
 /** Commits of the code and the weights measured in S1-08. */
-const ID = "zonos3_mini@9d9dfaa+8843977";
+const MODEL = "zonos3_mini@9d9dfaa+8843977";
+/** Chosen by German by ear, one per language: the defaults sounded flat. */
+const DELIVERY = {
+  es: { temperature: 1, top_p: 0.9, controls: { "expressive.expressive": 6 } },
+  en: { speaker_mode: "embedding", controls: { "pitch.pitch_range": 2 } },
+} as const;
 const START_TIMEOUT_MS = 60_000;
 const LINE_TIMEOUT_MS = 180_000;
 const LANGUAGE = { es: "es", en: "en_us" } as const;
@@ -40,7 +45,7 @@ type Server = Pick<TtsEngine, "synthesize"> & { close: () => Promise<void> };
 export function zonosEngine(command: readonly string[]): TtsEngine & Pick<Server, "close"> {
   let server: Promise<Server> | null = null;
   return {
-    id: ID,
+    id: `${MODEL}+${JSON.stringify(DELIVERY)}`,
     synthesize: async (line) => {
       server ??= startServer(command);
       return (await server).synthesize(line);
@@ -108,6 +113,7 @@ async function startServer(command: readonly string[]): Promise<Server> {
         stream: false,
         format: "wav",
         seed,
+        ...DELIVERY[locale],
       };
       let wav: Buffer;
       try {
