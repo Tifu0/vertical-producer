@@ -79,7 +79,7 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 ### 3.1 Mode A · `source_clip`
 
 1. `vs ingest <path|url> --rights own|licensed|permission`. Without `--rights` there is no ingest. A local path is read in read-only mode and is not copied, so moving or editing the original forces another ingest. A URL is downloaded once with `yt-dlp`. Everything is stored in `workspace/sources/<sha256>`.
-2. `faster-whisper` times every word. Videos over 30 min: 1200 s chunks with 60 s of overlap, joined at the longest pause of the overlap, where a small timing difference cannot repeat or lose a word.
+2. `faster-whisper` times every word. Videos over 30 min: 1200 s chunks with 60 s of overlap, joined at the longest pause of the overlap, where a small timing difference cannot repeat or lose a word. Whisper `small` skips whole sentences of long recordings (5 of 111 in the test) and stretches words back over pauses. Silero, which comes with faster-whisper, says where there is a voice: any stretch of more than 1.5 s without words is transcribed again, and no word starts before its voice. **Measured** on the PC with a clean synthetic voice; with noise or several people the threshold may need another value.
 3. FFmpeg marks the shot changes. YuNet (MIT) locates the faces at 2 fps, on `onnxruntime`.
 4. The agent reads **only the transcript**, in the `outline-N.json` files: one line per sentence with its time, up to 40 KB per file. It proposes three sections with different angles. If a cut is ambiguous, it requests `vs sheet --at 12.5`, which returns a PNG contact sheet.
 5. `vs render` cuts, reframes and adds captions.
