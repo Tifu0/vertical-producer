@@ -8,6 +8,8 @@ import { launchLimited, PHONE } from "./browser.js";
 const THEMES = ["light", "dark"] as const;
 const SETTLE_MS = 250;
 const SETTLE_TRIES = 20;
+/** A free server that was asleep takes about a minute to answer. */
+const WAIT_MS = 90_000;
 
 /** Photo of the screen once it stops changing. */
 export async function settledShot(page: Page): Promise<Buffer> {
@@ -46,6 +48,13 @@ async function follow(
   });
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
+  if (flow.theme_storage) {
+    const { key, light, dark } = flow.theme_storage;
+    await page.addInitScript(([name, value]) => localStorage.setItem(name, value), [
+      key,
+      theme === "dark" ? dark : light,
+    ] as const);
+  }
   let problem = "";
   const blocked = new Set<string>();
   context.on("page", (popup) => {
@@ -78,6 +87,10 @@ async function follow(
     let previous = "the first page";
     for (const [i, step] of flow.steps.entries()) {
       const target = page.locator(step.target);
+      if (step.action === "wait") {
+        await target.waitFor({ timeout: WAIT_MS });
+        continue;
+      }
       // The photo is taken with the element already visible, so that the finger falls on it.
       if (step.action !== "show") await target.scrollIntoViewIfNeeded();
       shots.push(await shot(previous));

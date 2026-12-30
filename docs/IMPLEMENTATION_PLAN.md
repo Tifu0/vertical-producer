@@ -147,7 +147,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 - **Includes:** `vs capture <flow> --brief <json>`, `vs inspect <url>` and the gestures of `app_mockup`. `tests/fixtures/app` has a demo app and its three-step flow, checked in light and dark at 1080×1920.
 - **Reference:** 390×844 format from [claude-remotion-editor](https://github.com/ytrofr/claude-remotion-editor) (MIT). The gestures are our own, because that project depends on Remotion.
-- **Known limit:** dark mode follows `prefers-color-scheme`; an app with its own switch needs a flow that taps it. Apps that need to sign in are not supported.
+- **Known limit:** dark mode follows `prefers-color-scheme` or, if the app has its own switch, the value it keeps in `localStorage` (`theme_storage`). Apps that need to sign in are not supported.
 
 ### S2-07 · Batches and skills
 

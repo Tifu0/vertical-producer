@@ -112,6 +112,11 @@ test("a large app stays under 40 KB and keeps its best screenshots", async () =>
   expect(existsSync(join(dir, facts.images[0]?.asset ?? ""))).toBe(true);
 }, 60_000);
 
+test("an app without a page or package at its root takes its name from the README", async () => {
+  writeFileSync(join(app, "README.md"), "# Planner Pro\n\nPlan your week.\n\n## Install\n");
+  expect((await inspect()).facts.name).toBe("Planner Pro");
+}, 60_000);
+
 test("explains that the folder does not exist", async () => {
   const lines: string[] = [];
   expect(await run(["inspect", join(dir, "nope")], dir, (line) => lines.push(line))).toBe(1);

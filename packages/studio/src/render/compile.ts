@@ -19,32 +19,66 @@ const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
   captions: { vars: Common, needsImage: false },
   kinetic_hook: { vars: Common, needsImage: false },
   app_mockup: {
-    vars: Common.extend({ title: z.string().min(1).max(60), taps: Taps.optional() }),
+    vars: Common.extend({
+      title: z.string().min(1).max(60),
+      taps: Taps.optional(),
+      cues: z.string().optional(),
+    }),
     needsImage: true,
   },
 };
 const IMAGE = /^\.(png|jpe?g|webp)$/i;
 const MAX_WORDS = 5;
-/** A group starts with a word: this close to one, it waits for it instead of appearing in the pause before. */
+/** Captions start with a word and gestures end with one: this close to it, they wait for it instead of falling in a pause. */
 const SNAP_LETTERS = 4;
 
 /**
  * Second at which a fraction of the text has been spoken. It counts letters, not words, because the transcript
  * writes "49 €" where the caption or the script may say something else.
  */
-function timeAt(fraction: number, words: Transcript["words"], durationSec: number): number {
+function timeAt(
+  fraction: number,
+  words: Transcript["words"],
+  durationSec: number,
+  edge: "start" | "end",
+): number {
   const total = words.reduce((sum, w) => sum + w.word.trim().length, 0);
   if (total === 0) return fraction * durationSec;
   let left = fraction * total;
-  let nearest = { distance: SNAP_LETTERS, start: Number.NaN };
+  let nearest = { distance: SNAP_LETTERS, at: Number.NaN };
   let between = durationSec;
   for (const { word, start, end } of words) {
     const length = word.trim().length;
-    if (Math.abs(left) < nearest.distance) nearest = { distance: Math.abs(left), start };
+    const distance = Math.abs(edge === "start" ? left : left - length);
+    if (distance < nearest.distance) nearest = { distance, at: edge === "start" ? start : end };
     if (left >= 0 && left < length) between = start + (left / length) * (end - start);
     left -= length;
   }
-  return Number.isNaN(nearest.start) ? between : nearest.start;
+  return Number.isNaN(nearest.at) ? between : nearest.at;
+}
+
+/**
+ * Millisecond of each gesture. `cues` are phrases of the caption separated by "|": the gesture happens when the
+ * voice finishes its phrase. Without them, gestures are spread evenly and may not match what is being said.
+ */
+function gestureTimes(scene: HyperframesScene, count: number, words: Transcript["words"]): number[] {
+  const { cues } = scene.template_vars;
+  if (typeof cues !== "string")
+    return Array.from({ length: count }, (_, i) =>
+      Math.round(((i + 1) * scene.duration_sec * 1000) / (count + 1)),
+    );
+  const phrases = cues.split("|").map((cue) => cue.trim());
+  if (phrases.length !== count) throw new Error(`${scene.id}: ${count} taps need ${count} cues`);
+  const letters = (text: string) => text.replace(/\s/g, "").length;
+  let from = 0;
+  return phrases.map((phrase) => {
+    const found = phrase ? scene.caption_text.indexOf(phrase, from) : -1;
+    if (found < 0)
+      throw new Error(`${scene.id}: the cue "${phrase}" is not in the caption, or not in this order`);
+    from = found + phrase.length;
+    const fraction = letters(scene.caption_text.slice(0, from)) / letters(scene.caption_text);
+    return Math.round(timeAt(fraction, words, scene.duration_sec, "end") * 1000);
+  });
 }
 
 /** Groups of up to 5 words that do not cross sentences and appear when they are heard. */
@@ -58,7 +92,7 @@ function chunkCaption(text: string, durationSec: number, words: Transcript["word
   const letters = groups.reduce((sum, group) => sum + group.length, 0);
   let done = 0;
   const starts = groups.map((group) => {
-    const at = done === 0 ? 0 : timeAt(done / letters, words, durationSec);
+    const at = done === 0 ? 0 : timeAt(done / letters, words, durationSec, "start");
     done += group.length;
     return Math.round(at * 1000);
   });
@@ -102,6 +136,7 @@ export function compileScene(
     vars: vars.data,
     chunks: chunkCaption(scene.caption_text, scene.duration_sec, words),
     media: media.map((file) => file.name),
+    tapTimes: gestureTimes(scene, gestures, words),
   };
   return [...project(root, scene.template, data, fps), ...media];
 }

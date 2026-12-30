@@ -32,7 +32,11 @@ beforeAll(async () => {
     socket.destroy();
   });
   otherUrl = `http://127.0.0.1:${await listen(other, "127.0.0.1")}`;
-  const traps: Record<string, string> = {
+  const pages: Record<string, string> = {
+    "/slow": `<body><p>Loading</p><script>
+      document.body.style.background = localStorage.theme === "night" ? "#000" : "#fff";
+      setTimeout(() => { document.querySelector("p").textContent = "Ready"; }, 1500);
+    </script>`,
     "/traps": `<a href="${otherUrl}/link">Out</a> <a href="/redirect">Redirect</a>
       <a href="/file" download>Download</a> <a href="/" target="_blank">Window</a>
       <img src="${otherUrl}/pixel.png">
@@ -43,7 +47,7 @@ beforeAll(async () => {
     if (path === "/redirect") return res.writeHead(302, { location: `${otherUrl}/redirected` }).end();
     if (path === "/file") return res.writeHead(200, { "content-type": "application/zip" }).end("zip");
     res.setHeader("content-type", "text/html; charset=utf-8");
-    return res.end(traps[path] ?? readFileSync(join(FIXTURE, "index.html")));
+    return res.end(pages[path] ?? readFileSync(join(FIXTURE, "index.html")));
   });
   // Only ::1 or 127.0.0.1, as development servers do.
   url = `http://localhost:${await listen(app, "127.0.0.1")}`;
@@ -95,6 +99,25 @@ test("a three-step journey leaves four sharp photos per theme and where to tap",
     expect(points[0]?.[0]).toBeGreaterThan(70);
     expect(points[0]?.[1]).toBeGreaterThan(88);
   }
+}, 60_000);
+
+test("waits for the data and uses the theme switch of the app", async () => {
+  const slow = CaptureFlow.parse({
+    schema_version: "1.0",
+    flow_id: "flow_slow",
+    url: `${url}/slow`,
+    theme_storage: { key: "theme", light: "day", dark: "night" },
+    steps: [
+      { action: "wait", target: "text=Ready" },
+      { action: "tap", target: "text=Ready" },
+    ],
+  });
+  const { themes, same_in_dark } = await captureFlow(dir, slow, brief([url]));
+  expect(same_in_dark).toBe(false);
+  expect(themes[0]?.media_assets).toHaveLength(2);
+  // Nothing changes after the tap, so both photos are equal only if the first one already waited.
+  const [first, second] = (themes[0]?.media_assets ?? []).map((asset) => readFileSync(join(dir, asset)));
+  expect(second?.equals(first ?? Buffer.alloc(0))).toBe(true);
 }, 60_000);
 
 test.each([
