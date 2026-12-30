@@ -4,16 +4,22 @@ import { parseArgs } from "node:util";
 import { normalize } from "./audio/normalize/index.js";
 import { localMigrations, migrate, openDatabase } from "./db.js";
 import { diagnose, readFacts } from "./doctor.js";
-import { databasePath } from "./paths.js";
+import { withHeavyLock } from "./lock.js";
+import { encodeMaster } from "./master/encode.js";
+import { databasePath, safePath } from "./paths.js";
 
 const USAGE = `Uso: vs <comando>
 
   db migrate       crea o actualiza la base de datos local
   doctor [--json]  comprueba herramientas, disco y base de datos
   say --dry-run [--lang en] "<texto>"
-                   enseña el texto tal como lo dirá la voz`;
+                   enseña el texto tal como lo dirá la voz
+  master <entrada> <salida>
+                   normaliza un vídeo al formato final`;
 
-function say(args: readonly string[], print: (line: string) => void): number {
+type Print = (line: string) => void;
+
+function say(args: readonly string[], print: Print): number {
   let parsed: ReturnType<typeof parseSay>;
   try {
     parsed = parseSay(args);
@@ -32,7 +38,7 @@ function say(args: readonly string[], print: (line: string) => void): number {
     print(normalize(text, values.lang as "es" | "en"));
     return 0;
   } catch (e) {
-    print((e as Error).message);
+    print(`Error: ${(e as Error).message}`);
     return 1;
   }
 }
@@ -44,9 +50,23 @@ const parseSay = (args: readonly string[]) =>
     options: { "dry-run": { type: "boolean" }, lang: { type: "string", default: "es" } },
   });
 
+async function master(input: string, output: string, root: string, print: Print): Promise<number> {
+  try {
+    const [from, to] = [safePath(root, input), safePath(root, output)];
+    await withHeavyLock(root, () => encodeMaster(from, to));
+    print(`Máster guardado en ${output}`);
+    return 0;
+  } catch (error) {
+    print(`Error: ${(error as Error).message}`);
+    return 1;
+  }
+}
+
 /** Devuelve el código de salida: 0 bien, 1 fallo, 2 uso incorrecto. */
-export function run(args: readonly string[], root: string, print: (line: string) => void): number {
-  if (args[0] === "say") return say(args.slice(1), print);
+export async function run(args: readonly string[], root: string, print: Print): Promise<number> {
+  const [command, input, output] = args;
+  if (command === "say") return say(args.slice(1), print);
+  if (command === "master" && input && output && args.length === 3) return master(input, output, root, print);
   switch (args.join(" ")) {
     case "db migrate": {
       const db = openDatabase(databasePath(root));
@@ -72,5 +92,5 @@ export function run(args: readonly string[], root: string, print: (line: string)
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = resolve(import.meta.dirname, "../../..");
-  process.exitCode = run(process.argv.slice(2), root, console.log);
+  process.exitCode = await run(process.argv.slice(2), root, console.log);
 }

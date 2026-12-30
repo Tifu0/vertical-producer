@@ -142,10 +142,11 @@ QA aprobado para **ese** hash de MP4, confirmación tuya, cuenta activa y del id
 
 ## 6. Riesgos que aceptamos en v1
 
-| Riesgo                                                                              | Por qué                                                                                                   |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| TikTok en Sandbox puede no servir o cambiar                                         | El plan B es subir desde tu navegador, contigo delante.                                                   |
-| Subir a TikTok con el navegador podría acarrear restricciones                       | Lo has pedido como alternativa. Volumen bajo, sin técnicas para ocultarlo y parando ante cualquier aviso. |
-| La versión inglesa se publica sin que la revises                                    | Lo has pedido así. Tiene QA completo, 10 minutos para cancelar y `--hold`.                                |
-| Quien consiga la URL del MP4 puede verlo antes de tiempo                            | Instagram y TikTok necesitan una URL pública. La ruta tiene 128 bits aleatorios y caduca.                 |
-| Otro programa que se ejecute con tu usuario de Windows podría leer las credenciales | Protegerse de eso exige otro equipo o usuario.                                                            |
+| Riesgo                                                                              | Por qué                                                                                                                            |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| TikTok en Sandbox puede no servir o cambiar                                         | El plan B es subir desde tu navegador, contigo delante.                                                                            |
+| Subir a TikTok con el navegador podría acarrear restricciones                       | Lo has pedido como alternativa. Volumen bajo, sin técnicas para ocultarlo y parando ante cualquier aviso.                          |
+| X puede suspender la cuenta de forma permanente por automatizar su web              | Lo has aceptado (30-12-2026). Una pieza cada vez, contigo delante y sin técnicas para ocultarlo; ante un aviso, se publica a mano. |
+| La versión inglesa se publica sin que la revises                                    | Lo has pedido así. Tiene QA completo, 10 minutos para cancelar y `--hold`.                                                         |
+| Quien consiga la URL del MP4 puede verlo antes de tiempo                            | Instagram y TikTok necesitan una URL pública. La ruta tiene 128 bits aleatorios y caduca.                                          |
+| Otro programa que se ejecute con tu usuario de Windows podría leer las credenciales | Protegerse de eso exige otro equipo o usuario.                                                                                     |
