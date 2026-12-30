@@ -178,7 +178,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Before:** a brief that sells something without `allowed_claims` is rejected, whatever its `objective`; stock without its license record fails QA; an image supplied by hand does not need a capture.
 - **Done:** three variants for a product that is not an app, with at least two different archetypes.
 
-### S2-11 · ⚗️ 3D characters · [PC]
+### S2-11 · ⚗️ 3D characters · [PC] · Done
 
 - **Experiment:** one HyperFrames scene with Three.js, two animated characters, a set and one camera cut. Measure seconds of render per second of video and memory, with and without a GPU, and check that rendering twice gives the same frames.
 - **Material:** [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0, glTF, with animations), without adding it to Git.
