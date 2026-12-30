@@ -88,11 +88,11 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Antes:** un vídeo defectuoso por cada uno de los 21 controles, que debe fallar **solo** por ese, y uno correcto.
 - **Hecho:** `vs qa <mp4> --manifest <json> [--brief <json>]` devuelve un `QAReport` válido y código de salida 1 si falla.
 
-### S1-12 · Cierre del sprint
+### S1-12 · Cierre del sprint · Hecho
 
-- **Depende de:** S1-09, S1-10, S1-11.
-- **Archivos:** `packages/studio/src/commands/render.ts`, `packages/studio/src/master/mix.ts` (con la referencia de mezcla de S1-05), `tests/integration/render-demo.test.ts`, `tests/fixtures/manifests/demo-es.json`.
-- **Hecho:** **[PC]** la meta del sprint, en un comando y sin tocar nada. Anotar tiempo total y disco usado.
+- **Includes:** `vs render <manifest> [--brief <json>]`, from the manifest to the master and its `qa.json` in `workspace/renders/<variant>/v<version>/`.
+- **Measured on the reference PC:** 107–111 s for an 18.5 s video with real voice and no cache; 13 s with voice and scenes cached. The cache of that video takes 7 MB and its master 5.8 MB.
+- **Known limit:** without a brief, the banned words check only warns. `demo-es.json` has no music, because each user's bank is outside Git.
 
 ---
 

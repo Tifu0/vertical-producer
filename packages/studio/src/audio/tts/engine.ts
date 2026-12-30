@@ -13,7 +13,7 @@ export type TtsEngine = {
   synthesize: (line: Line & { seed: number }) => Promise<Buffer>;
 };
 /** `words` es lo que se oye, tal como lo escribe Whisper («49», «GPT»): sirve para sincronizar, no como guion. */
-type Take = { wav: string; words: Transcript["words"] };
+export type Take = { wav: string; words: Transcript["words"] };
 
 const MAX_TAKES = 3;
 const MAX_WORD_ERROR = 0.1;

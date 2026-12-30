@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { Transcript } from "../audio/transcribe.js";
 import { workspaceDir } from "../paths.js";
 import { compileScene, type HyperframesScene, type ProjectFile } from "./compile.js";
 import { HYPERFRAMES_VERSION, renderProject } from "./hyperframes.js";
@@ -12,8 +13,13 @@ export function sceneKey(files: readonly ProjectFile[]): string {
   return hash.digest("hex");
 }
 
-export async function renderScene(root: string, scene: HyperframesScene, fps: number): Promise<string> {
-  const files = compileScene(root, scene, fps);
+export async function renderScene(
+  root: string,
+  scene: HyperframesScene,
+  fps: number,
+  words: Transcript["words"] = [],
+): Promise<string> {
+  const files = compileScene(root, scene, fps, words);
   const output = join(workspaceDir(root), "cache", "scenes", `${sceneKey(files)}.mp4`);
   if (!existsSync(output)) await renderProject(files, output);
   return output;

@@ -284,7 +284,9 @@ Vienen de lo aprendido en tu canal y son ajustables por perfil: gancho hablado y
 - **Detectar voz no es fiable del todo.** Whisper inventa texto sobre la música, así que solo cuenta el que oye con confianza. Se midió con voz hablada; los coros y tarareos dependen de la escucha.
 - Cada recurso de `assets/` tiene su entrada en `assets/licenses.json`: origen, licencia, hash y fecha. Sin entrada, el QA falla.
 - Que la música sea original reduce el riesgo de reclamaciones de Content ID, pero no lo elimina.
-- _Ducking_ con `sidechaincompress`, micro-fades de 30 ms en cada corte.
+- _Ducking_ con `sidechaincompress`, micro-fades de 30 ms en cada corte. Antes de mezclar, la voz se lleva a -16 LUFS y la música a -24, y la voz le quita unos 10 dB más. Así el equilibrio no depende de cómo venga cada archivo.
+- La duración de cada escena la fija el manifiesto. Si la locución no cabe, `vs render` falla antes de renderizar y dice qué `duration_sec` necesita cada escena.
+- Los subtítulos salen de `caption_text` y la transcripción solo aporta los tiempos.
 
 ### 8.6 Máster
 
@@ -304,6 +306,8 @@ ffmpeg -y -i mix.mp4 \
 **Comprobado** con FFmpeg 6.1 y una señal de prueba: -16,0 LUFS, `moov` antes de `mdat` y cero _edit lists_. Repetido en el PC con FFmpeg 9.1. NVENC se usa solo en borradores; el máster sale siempre de `libx264`.
 
 `-bf 0` es necesario: sin _edit lists_, los fotogramas B retrasan el vídeo 67 ms respecto al audio a 30 fps.
+
+The first frame lasts 21 ms longer, to match the AAC encoder delay that an edit list would hide. That is why a 30 fps master reads as 29.97 fps on short videos; sound and image stay in sync.
 
 ### 8.7 Umbrales del QA
 

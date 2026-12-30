@@ -118,6 +118,7 @@ pnpm test packages/contracts # un solo paquete
 pnpm format                  # formato y arreglos seguros
 pnpm contracts:build         # regenerar los JSON Schema
 pnpm python:check            # ruff y pytest
+pnpm vs render <manifiesto>  # del manifiesto al máster con su QA
 pnpm licenses:check          # licencias, nombres bloqueados y recursos
 ```
 

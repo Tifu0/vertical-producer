@@ -68,6 +68,27 @@ test("los subtítulos se cortan por frases, en grupos cortos y sin huecos", () =
   expect(chunks.at(-1).end).toBe(1000);
 });
 
+test("with a voice, each group appears when it is heard, even if the transcript uses digits", () => {
+  const caption_text = "Pierdes cuarenta y nueve minutos. Así se arregla";
+  const words = [
+    { word: "Pierdes", start: 0.1, end: 0.5 },
+    { word: "49", start: 0.5, end: 1.4 },
+    { word: "minutos.", start: 1.4, end: 1.8 },
+    { word: "Así", start: 2.4, end: 2.6 },
+    { word: "se", start: 2.6, end: 2.7 },
+    { word: "arregla", start: 2.7, end: 3.2 },
+  ];
+  const files = compileScene(root, scene("captions", { caption_text, duration_sec: 4 }), 30, words);
+  const data = files.find((f) => f.name === "data.js")?.data.toString() ?? "";
+  const { chunks } = JSON.parse(data.slice(data.indexOf("{"), data.lastIndexOf("}") + 1));
+  const last = chunks.at(-1);
+  expect(last.text).toBe("Así se arregla");
+  // The voice says it at 2.4 s; the mapping by letters allows some drift.
+  expect(last.start).toBeGreaterThan(1700);
+  expect(last.start).toBeLessThan(2650);
+  expect(last.end).toBe(4000);
+});
+
 test("rechaza plantillas y variables desconocidas", () => {
   expect(() => compileScene(root, scene("inventada"), 30)).toThrow("plantilla desconocida");
   expect(() => compileScene(root, scene("captions", { template_vars: { titel: "x" } }), 30)).toThrow("titel");
