@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "historyId": "3093524b-47b0-48ff-a639-448172131c48",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "archivo.woff2": {
+      "hash": "39e5ac09cbca157a9ae3551dcb5423fdc78967238dd0caff002ea7a32f32ad82",
+      "content": "/root/.cache/hyperframes/history/3093524b-47b0-48ff-a639-448172131c48/blobs/39/39e5ac09cbca157a9ae3551dcb5423fdc78967238dd0caff002ea7a32f32ad82"
+    },
+    "index.html": {
+      "hash": "fbe77c7f9e8603258c03104edd75d76d5d716307e144f1177e275976ce5cfdd6",
+      "content": "/root/.cache/hyperframes/history/3093524b-47b0-48ff-a639-448172131c48/blobs/fb/fbe77c7f9e8603258c03104edd75d76d5d716307e144f1177e275976ce5cfdd6"
+    },
+    "lib/three.js": {
+      "hash": "8d7cd4bd05a21abd76a7310616d728309c6c36d707d804d6b0a5e24a874d6fc7",
+      "content": "/root/.cache/hyperframes/history/3093524b-47b0-48ff-a639-448172131c48/blobs/8d/8d7cd4bd05a21abd76a7310616d728309c6c36d707d804d6b0a5e24a874d6fc7"
+    },
+    "story.js": {
+      "hash": "0d70d702c2567f64eab89d52e108cd9caf377de4c82e9e65fbb82eb229edc332",
+      "content": "/root/.cache/hyperframes/history/3093524b-47b0-48ff-a639-448172131c48/blobs/0d/0d70d702c2567f64eab89d52e108cd9caf377de4c82e9e65fbb82eb229edc332"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "5b46e172-81cf-44d5-8248-5caac61ab9cc",
+      "completedAt": 1798649331939,
+      "output": "/home/claude/s211/out/x.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
+}
