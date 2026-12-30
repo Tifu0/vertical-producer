@@ -1,9 +1,7 @@
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import { normalize } from "../audio/normalize/index.js";
-import { transcribe } from "../audio/transcribe.js";
-import { speak } from "../audio/tts/engine.js";
-import { zonosCommand, zonosEngine } from "../audio/tts/zonos3.js";
+import { narrate } from "../audio/tts/narrate.js";
 import { withHeavyLock } from "../lock.js";
 
 /** Rodrigo y Wyatt. Provisionales: a Germán le suenan robóticas. */
@@ -35,15 +33,9 @@ export async function say(
     print(spoken);
     return 0;
   }
-  const take = await withHeavyLock(root, async () => {
-    const engine = zonosEngine(zonosCommand(root));
-    try {
-      const line = { text: spoken, voiceId: VOICES[locale], locale };
-      return await speak(root, line, engine, (wav, lang) => transcribe(root, wav, lang));
-    } finally {
-      await engine.close();
-    }
-  });
+  const lines = [{ text: spoken, voiceId: VOICES[locale], locale }];
+  const [take] = await withHeavyLock(root, () => narrate(root, "zonos3_mini", lines));
+  if (!take) throw new Error("no se ha generado la locución");
   const wav = relative(root, take.wav).replaceAll("\\", "/");
   print(JSON.stringify({ text: spoken, wav, words: take.words }, null, 2));
   return 0;

@@ -281,7 +281,9 @@ Vienen de lo aprendido en tu canal y son ajustables por perfil: gancho hablado y
 - ACE-Step 1.5 (MIT) solo genera el **banco** (30–50 pistas), nunca dentro de un batch. Con ≤6 GB de VRAM su [guía](https://github.com/ace-step/ACE-Step-1.5#readme) recomienda el modelo 2B turbo con INT8 y descarga completa a CPU.
 - Cada recurso tiene su entrada en `assets/licenses.json`: origen, licencia, hash y fecha. Sin entrada, el QA falla.
 - Que la música sea original reduce el riesgo de reclamaciones de Content ID, pero no lo elimina.
-- _Ducking_ con `sidechaincompress`, micro-fades de 30 ms en cada corte.
+- _Ducking_ con `sidechaincompress`, micro-fades de 30 ms en cada corte. Antes de mezclar, la voz se lleva a -16 LUFS y la música a -24, y la voz le quita unos 10 dB más. Así el equilibrio no depende de cómo venga cada archivo.
+- La duración de cada escena la fija el manifiesto. Si la locución no cabe, `vs render` falla antes de renderizar y dice qué `duration_sec` necesita cada escena.
+- Los subtítulos salen de `caption_text` y la transcripción solo aporta los tiempos.
 
 ### 8.6 Máster
 

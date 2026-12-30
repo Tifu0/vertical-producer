@@ -15,5 +15,7 @@ export const ffmpeg = (args: readonly string[]): string =>
 export const ffprobe = (file: string): string =>
   runTool("ffprobe", ["-v", "error", "-show_streams", "-show_format", "-of", "json", file]).stdout;
 
+export const mediaDuration = (file: string): number => Number(JSON.parse(ffprobe(file)).format.duration);
+
 export const ffmpegVersion = (): string =>
   runTool("ffmpeg", ["-version"]).stdout.split("\n")[0]?.trim() ?? "";

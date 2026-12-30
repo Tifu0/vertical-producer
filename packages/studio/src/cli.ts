@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseQa, qa } from "./commands/qa.js";
+import { parseRender, render } from "./commands/render.js";
 import { parseSay, say } from "./commands/say.js";
 import { localMigrations, migrate, openDatabase } from "./db.js";
 import { diagnose, readFacts } from "./doctor.js";
@@ -16,6 +17,8 @@ const USAGE = `Uso: vs <comando>
                    locuta el texto; con --dry-run solo enseña lo que dirá la voz
   master <entrada> <salida>
                    normaliza un vídeo al formato final
+  render <manifiesto> [--brief <json>]
+                   locuta, renderiza, mezcla y pasa el control de calidad
   qa <mp4> --manifest <json> [--brief <json>]
                    pasa los 21 controles y deja una hoja de contacto`;
 
@@ -44,6 +47,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (sayOptions) return orError(say(sayOptions, root, print), print);
   if (command === "master" && input && output && args.length === 3)
     return orError(master(input, output, root, print), print);
+  const renderOptions = command === "render" ? parseRender(args.slice(1)) : null;
+  if (renderOptions) return orError(render(renderOptions, root, print), print);
   const qaOptions = command === "qa" ? parseQa(args.slice(1)) : null;
   if (qaOptions) return orError(qa(qaOptions, root, print), print);
   switch (args.join(" ")) {
