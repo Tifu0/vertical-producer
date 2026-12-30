@@ -53,7 +53,8 @@ def test_devuelve_texto_y_tiempos_por_palabra(tone):
         [
             SimpleNamespace(
                 avg_logprob=-0.3,
-                text=" Hola, Germán.", words=[word(" Hola,", 0.123456, 0.5), word(" Germán.", 0.5, 1)]
+                text=" Hola, Germán.",
+                words=[word(" Hola,", 0.123456, 0.5), word(" Germán.", 0.5, 1)],
             ),
             SimpleNamespace(avg_logprob=-0.9, text=" Adiós.", words=[word(" Adiós.", 1, 1.4)]),
         ],
