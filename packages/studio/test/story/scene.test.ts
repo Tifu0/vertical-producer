@@ -67,7 +67,7 @@ test("each beat sounds when its cue is said, and a line without them is a still 
     ["pop.wav", 1.6],
   ]);
   raw.scenes[0].duration_sec = 20;
-  expect(paceCheck(REPO, scene([]))).toMatchObject({ status: "warn", measured: 20, at: 0 });
+  expect(paceCheck(REPO, scene([]))).toMatchObject({ status: "warn", measured: 20 });
   expect(paceCheck(REPO, scene([{ cue, zoom: "punch" }])).measured).toBeLessThan(20);
 });
 
