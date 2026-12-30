@@ -10,6 +10,7 @@ import {
   truncateSync,
   writeFileSync,
 } from "node:fs";
+import { type AddressInfo, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -123,4 +124,25 @@ test("also works with tsx, which is how vs runs", () => {
   const code = `import(${JSON.stringify(cli)}).then((m) => m.run(${JSON.stringify(["inspect", app])}, ${JSON.stringify(dir)}, console.log))`;
   const out = execFileSync(process.execPath, ["--import", "tsx", "-e", code], { encoding: "utf8" });
   expect(out).toContain("1 texts");
+}, 60_000);
+
+test("opening its HTML does not connect to any site", async () => {
+  let connections = 0;
+  const server = createServer((socket) => {
+    connections++;
+    socket.destroy();
+  });
+  await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  writeFileSync(
+    join(app, "index.html"),
+    `<link rel="preconnect" href="${url}"><meta http-equiv="refresh" content="0; url=${url}/">
+     <img src="${url}/pixel.png"><p>Plan your week</p>`,
+  );
+  try {
+    expect((await inspect()).facts.texts).toHaveLength(1);
+  } finally {
+    server.close();
+  }
+  expect(connections).toBe(0);
 }, 60_000);

@@ -179,6 +179,8 @@ export async function inspectRepo(
   const draft = mkdtempSync(join(safePath(root, "workspace/products"), "draft-"));
   const browser = await chromium.launch({
     executablePath: await chromePath(),
+    // Intercepting requests is not enough: Chrome connects ahead to the sites that the HTML mentions.
+    args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND"],
     // Playwright turns it off by default, and this HTML is not ours. The Linux of CI does not allow it.
     chromiumSandbox: process.platform === "win32",
   });
