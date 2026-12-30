@@ -1,18 +1,10 @@
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { ProductFacts } from "@vs/contracts";
-import { type BrowserContext, chromium, type Page } from "playwright-core";
+import type { BrowserContext, Page } from "playwright-core";
 import { safePath } from "../paths.js";
-import { chromePath } from "../render/hyperframes.js";
+import { launchLimited, PHONE } from "./browser.js";
+import { settledShot } from "./capture.js";
 import { brandStyles, type FactCollector, factCollector, toJson } from "./facts.js";
 import { type RepoFiles, repoFiles } from "./files.js";
 import { visibleText } from "./visible-text.js";
@@ -21,6 +13,27 @@ const ORIGIN = "http://app.invalid";
 const IMAGE = /\.(png|jpe?g|webp)$/i;
 const SCREENSHOT = /screen|shot|captur|pantalla|demo|preview|hero/i;
 const TYPES: Record<string, string> = { ".css": "text/css", ".png": "image/png", ".webp": "image/webp" };
+
+type Picture = { data: Buffer; type: string; origin: string; width: number; height: number };
+type Found = { pictures: Picture[]; finish: (assets: string[]) => ProductFacts };
+
+const found = (
+  facts: FactCollector,
+  pictures: Picture[],
+  rest: Pick<ProductFacts, "name" | "description" | "colors" | "fonts">,
+): Found => ({
+  pictures,
+  finish: (assets) =>
+    facts.finish({
+      ...rest,
+      images: pictures.map(({ origin, width, height }, i) => ({
+        asset: assets[i] ?? "",
+        origin,
+        width,
+        height,
+      })),
+    }),
+});
 
 const urlPath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 
@@ -77,7 +90,7 @@ function readJson(files: RepoFiles, path: string | undefined): Record<string, un
 }
 
 /** Images large enough to appear in a video, with their real size. */
-async function images(page: Page, files: RepoFiles, label: FactCollector["label"]) {
+async function images(page: Page, files: RepoFiles, label: FactCollector["label"]): Promise<Picture[]> {
   const candidates = files.paths
     .filter((path) => IMAGE.test(path))
     .sort((a, b) => Number(SCREENSHOT.test(b)) - Number(SCREENSHOT.test(a)))
@@ -90,12 +103,14 @@ async function images(page: Page, files: RepoFiles, label: FactCollector["label"
   return candidates
     .flatMap((path, i) => {
       const size = sizes[i];
-      return size && Math.min(size.width, size.height) >= 300 ? [{ path, origin: label(path), ...size }] : [];
+      return size && Math.min(size.width, size.height) >= 300
+        ? [{ data: files.read(path), type: extname(path).toLowerCase(), origin: label(path), ...size }]
+        : [];
     })
     .slice(0, 8);
 }
 
-async function readRepo(context: BrowserContext, folder: string, ref: string) {
+async function readRepo(context: BrowserContext, folder: string, ref: string): Promise<Found> {
   const files = repoFiles(folder);
   const facts = factCollector({ kind: "repo", ref });
   const find = (pattern: RegExp) => files.paths.find((path) => pattern.test(path));
@@ -135,26 +150,47 @@ async function readRepo(context: BrowserContext, folder: string, ref: string) {
     for (const block of seen.blocks) facts.text(block, path);
     facts.hidden(path, seen.hidden);
   }
-  const found = await images(page, files, facts.label);
-  return {
-    images: found,
-    facts: (assets: string[]) =>
-      facts.finish({
-        name:
-          facts.clean(manifest.name, manifestPath, 80) ??
-          title ??
-          facts.clean(pack.name, packagePath, 80) ??
-          null,
-        description,
-        ...brandStyles(styles.join("\n")),
-        images: found.map(({ origin, width, height }, i) => ({
-          asset: assets[i] ?? "",
-          origin,
-          width,
-          height,
-        })),
-      }),
-  };
+  const pictures = await images(page, files, facts.label);
+  return found(facts, pictures, {
+    name: facts.clean(manifest.name, manifestPath, 80) ?? title ?? facts.clean(pack.name, packagePath, 80),
+    description,
+    ...brandStyles(styles.join("\n")),
+  });
+}
+
+/** What the running app shows when it opens. It may only talk to its own origin. */
+async function readUrl(url: URL, ref: string): Promise<Found> {
+  const browser = await launchLimited([url.origin]);
+  try {
+    const page = await (await browser.newContext(PHONE)).newPage();
+    const sheets: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "stylesheet") sheets.push(response.text().catch(() => ""));
+    });
+    await page.goto(url.href, { waitUntil: "load", timeout: 20_000 });
+    const data = await settledShot(page);
+    if (new URL(page.url()).origin !== url.origin)
+      throw new Error(`${url.origin} redirects to another origin`);
+    const seen = await visibleText(page);
+    const inline = await page.evaluate(() =>
+      [...document.styleSheets].flatMap((sheet) =>
+        sheet.ownerNode instanceof HTMLStyleElement ? [sheet.ownerNode.textContent ?? ""] : [],
+      ),
+    );
+    const facts = factCollector({ kind: "url", ref });
+    for (const block of seen.blocks) facts.text(block, url.origin);
+    facts.hidden(url.origin, seen.hidden);
+    const { width, height } = PHONE.viewport;
+    const scale = PHONE.deviceScaleFactor;
+    const picture = { data, type: ".png", origin: url.origin, width: width * scale, height: height * scale };
+    return found(facts, [picture], {
+      name: facts.clean(seen.title, url.origin, 80),
+      description: facts.clean(seen.description, url.origin, 400),
+      ...brandStyles([...(await Promise.all(sheets)), ...inline].join("\n")),
+    });
+  } finally {
+    await browser.close();
+  }
 }
 
 const slug = (text: string) =>
@@ -165,38 +201,45 @@ const slug = (text: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 40) || "app";
 
-/** Extracts the facts of an app by only reading files. Nothing of the app is installed or run. */
-export async function inspectRepo(
-  root: string,
-  target: string,
-): Promise<{ path: string; facts: ProductFacts }> {
+async function readFolder(target: string): Promise<{ ref: string; result: Found }> {
   if (!statSync(target, { throwIfNoEntry: false })?.isDirectory())
     throw new Error(`there is no folder at ${target}`);
   const folder = realpathSync(target);
   const ref = slug(basename(folder));
-  const output = `workspace/products/${ref}`;
-  mkdirSync(safePath(root, "workspace/products"), { recursive: true });
-  const draft = mkdtempSync(join(safePath(root, "workspace/products"), "draft-"));
-  const browser = await chromium.launch({
-    executablePath: await chromePath(),
-    // Intercepting requests is not enough: Chrome connects ahead to the sites that the HTML mentions.
-    args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND"],
-    // Playwright turns it off by default, and this HTML is not ours. The Linux of CI does not allow it.
-    chromiumSandbox: process.platform === "win32",
-  });
+  const browser = await launchLimited([]);
   try {
     const context = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: "block" });
-    const repo = await readRepo(context, folder, ref);
-    const names = repo.images.map(({ path }, i) => `image-${i + 1}${extname(path).toLowerCase()}`);
-    const facts = ProductFacts.parse(repo.facts(names.map((name) => `${output}/${name}`)));
-    for (const [i, { path }] of repo.images.entries())
-      copyFileSync(join(folder, path), join(draft, names[i] ?? ""));
+    return { ref, result: await readRepo(context, folder, ref) };
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * Extracts the facts of an app from its folder, only reading files, or from its URL, opening it in an empty browser.
+ * In neither case is anything of the app installed or run on this PC.
+ */
+export async function inspectApp(
+  root: string,
+  target: string,
+): Promise<{ path: string; facts: ProductFacts }> {
+  const url = /^https?:\/\//i.test(target) ? new URL(target) : null;
+  const { ref, result } = url
+    ? { ref: slug(url.host), result: await readUrl(url, slug(url.host)) }
+    : await readFolder(target);
+  const output = `workspace/products/${ref}`;
+  const names = result.pictures.map(({ type }, i) => `image-${i + 1}${type}`);
+  const facts = ProductFacts.parse(result.finish(names.map((name) => `${output}/${name}`)));
+
+  mkdirSync(safePath(root, "workspace/products"), { recursive: true });
+  const draft = mkdtempSync(join(safePath(root, "workspace/products"), "draft-"));
+  try {
+    for (const [i, { data }] of result.pictures.entries()) writeFileSync(join(draft, names[i] ?? ""), data);
     writeFileSync(join(draft, "product_facts.json"), toJson(facts));
     rmSync(safePath(root, output), { recursive: true, force: true });
     renameSync(draft, safePath(root, output));
-    return { path: `${output}/product_facts.json`, facts };
   } finally {
-    await browser.close();
     rmSync(draft, { recursive: true, force: true });
   }
+  return { path: `${output}/product_facts.json`, facts };
 }

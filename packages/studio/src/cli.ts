@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { capture, parseCapture } from "./commands/capture.js";
 import { ingest, parseIngest } from "./commands/ingest.js";
 import { inspect } from "./commands/inspect.js";
 import { parseQa, qa } from "./commands/qa.js";
@@ -17,8 +18,11 @@ const USAGE = `Usage: vs <command>
 
   db migrate       create or update the local database
   doctor [--json]  check tools, disk and database
+  inspect <folder|url>
+                   extract the facts of an app without running it
+  capture <flow> --brief <json>
+                   photograph a journey through the app in light and dark
   quota [--plan]   what is left of the agy limits; with --plan, how many batches fit
-  inspect <folder> extract the facts of an app without running it
   ingest <path|url> --rights own|licensed|permission [--note "<basis>"] [--lang en]
                    transcribe a long video and locate its shots and faces
   say [--dry-run] [--lang en] "<text>"
@@ -60,6 +64,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (command === "master" && input && output && args.length === 3)
     return orError(master(input, output, root, print), print);
   if (command === "inspect" && input && args.length === 2) return orError(inspect(input, root, print), print);
+  const captureOptions = command === "capture" ? parseCapture(args.slice(1)) : null;
+  if (captureOptions) return orError(capture(captureOptions, root, print), print);
   const renderOptions = command === "render" ? parseRender(args.slice(1)) : null;
   if (renderOptions) return orError(render(renderOptions, root, print), print);
   const ingestOptions = command === "ingest" ? parseIngest(args.slice(1)) : null;

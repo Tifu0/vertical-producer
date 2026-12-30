@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "flow_id": "flow_nuevo_habito",
+  "url": "http://localhost:4173/",
+  "steps": [
+    { "action": "tap", "target": "role=button[name=\"Nuevo\"]" },
+    { "action": "type", "target": "role=textbox", "text": "Salir a caminar" },
+    { "action": "tap", "target": "role=button[name=\"Guardar\"]" }
+  ]
+}

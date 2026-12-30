@@ -88,8 +88,8 @@ Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_ca
 
 ### 3.2 Mode B · `zero_source`
 
-1. `vs inspect <repo|url>` extracts facts with deterministic code to `product_facts.json`: name, description, colours, fonts, screenshots and visible texts. Everything is marked as untrusted. The texts are the ones a person would see: Chrome opens the README and the HTML without scripts or network and discards what the CSS hides. What looks like an order to an agent, a credential or an email is not copied: only its file and the count remain in `dropped`, and the agent must tell Germán. An app that builds its texts with JavaScript only contributes its README and metadata.
-2. `vs capture` records the app with Playwright at 390×844 with `deviceScaleFactor: 3`, only on URLs allowed in the brief and with demo data.
+1. `vs inspect <repo|url>` extracts facts with deterministic code to `product_facts.json`: name, description, colours, fonts, screenshots and visible texts. Everything is marked as untrusted. The texts are the ones a person would see: Chrome opens the README and the HTML without scripts or network and discards what the CSS hides. What looks like an order to an agent, a credential or an email is not copied: only its file and the count remain in `dropped`, and the agent must tell Germán. An app that builds its texts with JavaScript only contributes its README and metadata; for that case, `vs inspect <url>` opens it running.
+2. `vs capture <flow> --brief <json>` follows a journey of up to eight steps with Playwright at 390×844 with `deviceScaleFactor: 3`, only on URLs allowed in the brief and with demo data. It takes photos, not video: they stay sharp when zooming in, always render the same and adapt to the voice. `app_mockup` draws the finger, the zoom and the change of screen, so the app's own transitions are not seen. `capture.json` holds the `media_assets` and the `taps` of each theme, ready to copy into the scene.
 3. The agent chooses an archetype and writes three manifests. Each claim about the product must cite an entry in `allowed_claims`.
 4. TTS, music from the local bank, CC0 SFX and render.
 

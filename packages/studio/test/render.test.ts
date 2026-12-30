@@ -40,6 +40,12 @@ const mockup = scene("app_mockup", {
   media_assets: ["workspace/app.png"],
 });
 
+const journey = scene("app_mockup", {
+  template_vars: { title: "Todo en una pantalla", taps: "80.0 95.0, -" },
+  media_assets: ["workspace/app.png", "workspace/app.png", "workspace/app.png"],
+  duration_sec: 3,
+});
+
 const frames = (file: string) => {
   const list = join(root, "workspace", "frames.md5");
   ffmpeg(["-y", "-i", file, "-f", "framemd5", list]);
@@ -97,6 +103,13 @@ test("rejects unknown templates and variables", () => {
   );
 });
 
+test("each photo change of the demo has its gesture", () => {
+  const vars = (taps: string) => ({ ...journey, template_vars: { title: "x", taps } });
+  expect(() => compileScene(root, journey, 30)).not.toThrow();
+  expect(() => compileScene(root, vars("80.0 95.0"), 30)).toThrow("3 images need 2 taps");
+  expect(() => compileScene(root, vars("80.0 95.0, up"), 30)).toThrow("taps");
+});
+
 test("only the key of the changed scene changes, and only if it affects the picture", () => {
   const key = (s: HyperframesScene) => sceneKey(compileScene(root, s, 30));
   const base = scene("captions");
@@ -112,13 +125,14 @@ test.each([
   ["captions", scene("captions", { caption_text: HOSTILE })],
   ["kinetic_hook", scene("kinetic_hook")],
   ["app_mockup", mockup],
+  ["app_mockup with gestures", journey],
 ])(
   "%s passes the lint and renders",
   async (_name, s) => {
     const file = await renderScene(root, s, 30);
     const log = ffmpeg(["-i", file, "-f", "null", "-"]);
     expect(log).toMatch(/h264.*1080x1920/);
-    expect(log).toMatch(/frame=\s*30\b/);
+    expect(log).toMatch(new RegExp(`frame=\\s*${s.duration_sec * 30}\\b`));
     const written = statSync(file).mtimeMs;
     expect(await renderScene(root, s, 30)).toBe(file);
     expect(statSync(file).mtimeMs).toBe(written);

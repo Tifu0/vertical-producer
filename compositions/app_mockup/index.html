@@ -11,21 +11,44 @@
         line-height: 1;
       }
 
+      /* The phone can move up when zooming in, but it fades before reaching the title. */
+      #stage {
+        position: absolute;
+        inset: 479px 0 0;
+        overflow: hidden;
+        mask-image: linear-gradient(transparent, #000 40px);
+      }
+
       #phone {
         position: absolute;
-        left: 212px;
-        top: 500px;
-        width: 600px;
-        height: 1300px;
+        left: 198px;
+        top: 0;
+        box-sizing: border-box;
+        width: 628px;
+        height: 1326px;
         overflow: hidden;
         border: 14px solid var(--paper);
         border-radius: 84px;
         background: var(--paper);
+        transform-origin: 50% 0;
       }
 
-      #screen {
+      .screen {
+        position: absolute;
+        inset: 0 auto auto 0;
         display: block;
         width: 100%;
+      }
+
+      .finger {
+        position: absolute;
+        width: 64px;
+        height: 64px;
+        margin: -32px 0 0 -32px;
+        border-radius: 50%;
+        background: var(--signal);
+        box-shadow: 0 0 0 5px var(--ink);
+        opacity: 0;
       }
 
       #captions {
@@ -58,7 +81,7 @@
       data-no-timeline
     >
       <div class="glow"></div>
-      <div id="phone"><img id="screen" alt="" /></div>
+      <div id="stage"><div id="phone"></div></div>
       <div class="safe"><p class="line" id="title" data-safe></p></div>
       <div class="safe" id="captions"></div>
     </div>
@@ -70,14 +93,74 @@
       title.textContent = scene.vars.title;
       shrinkToFit(title, 104, 210);
 
-      const screen = document.querySelector("#screen");
-      screen.src = scene.media[0];
-      screen.animate([{ transform: "scale(1.02)" }, { transform: "scale(1.14)" }], {
-        duration: totalMs,
-        fill: "both",
+      const WIDTH = 600;
+      const TOP = 40;
+      const ZOOM = 1.55;
+      const FOCUS_Y = 400;
+      const phone = document.querySelector("#phone");
+      const taps = (scene.vars.taps ?? "").split(", ").filter(Boolean);
+      const slot = totalMs / (taps.length + 1);
+      const lead = Math.min(550, slot / 2);
+      const overview = { transform: `translateY(${TOP}px) scale(1)` };
+      // Keyframes of the whole scene: the camera approaches before each tap and the screen changes after it.
+      const camera = [{ ...overview, at: 0 }];
+
+      scene.media.forEach((name, i) => {
+        const screen = document.createElement("img");
+        screen.className = "screen";
+        screen.alt = "";
+        screen.src = name;
+        phone.append(screen);
+        if (i > 0)
+          screen.animate([{ opacity: 0 }, { opacity: 1 }], {
+            delay: i * slot + 90,
+            duration: Math.min(180, slot / 4),
+            fill: "both",
+          });
       });
+
+      taps.forEach((tap, i) => {
+        const at = (i + 1) * slot;
+        const from = { ...camera.at(-1), at: Math.max(camera.at(-1).at, at - lead - 450) };
+        if (tap === "-") {
+          camera.push(from, { ...overview, at });
+          return;
+        }
+        const [x, y] = tap.split(" ").map((percent) => (Number(percent) / 100) * WIDTH);
+        const height = (y * 844) / 390;
+        const shift = Math.min(TOP, FOCUS_Y - (height + 14) * ZOOM);
+        const near = { transform: `translateY(${shift}px) scale(${ZOOM})` };
+        camera.push(from, { ...near, at: at - lead / 2 }, { ...near, at: Math.min(at + 300, at + slot / 2) });
+
+        const finger = document.createElement("div");
+        finger.className = "finger";
+        finger.style.left = `${x}px`;
+        finger.style.top = `${height}px`;
+        phone.append(finger);
+        finger.animate(
+          [
+            { opacity: 0, transform: "translate(60px, 120px) scale(1.2)" },
+            { opacity: 0.85, transform: "none", offset: 0.55 },
+            { opacity: 0.85, transform: "scale(0.72)", offset: 0.8 },
+            { opacity: 0, transform: "scale(1.9)" },
+          ],
+          { delay: at - lead * 0.8, duration: lead, easing: "ease-out" },
+        );
+      });
+
+      // It ends by moving back so that the result is seen whole.
+      const end = { transform: `translateY(${TOP}px) scale(${taps.length > 0 ? 1 : 1.12})` };
+      if (taps.length > 0) {
+        const { transform, at } = camera.at(-1);
+        camera.push({ transform, at: at + slot * 0.1 }, { ...end, at: totalMs - slot * 0.2 });
+      }
+      camera.push({ ...end, at: totalMs });
+      phone.animate(
+        camera.map(({ transform, at }) => ({ transform, offset: at / totalMs, easing: "cubic-bezier(.4, 0, .2, 1)" })),
+        { duration: totalMs, fill: "both" },
+      );
       document
-        .querySelector("#phone")
+        .querySelector("#stage")
         .animate([{ transform: "translateY(260px)" }, { transform: "none" }], {
           duration: 420,
           easing: "cubic-bezier(.2, .9, .3, 1)",

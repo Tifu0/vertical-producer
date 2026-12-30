@@ -1,4 +1,5 @@
 export * from "./brief.js";
+export * from "./capture.js";
 export * from "./common.js";
 export * from "./disclosure.js";
 export * from "./manifest.js";

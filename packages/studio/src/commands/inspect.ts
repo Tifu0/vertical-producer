@@ -1,7 +1,7 @@
-import { inspectRepo } from "../campaign/inspect.js";
+import { inspectApp } from "../campaign/inspect.js";
 
 export async function inspect(target: string, root: string, print: (line: string) => void): Promise<number> {
-  const { path, facts } = await inspectRepo(root, target);
+  const { path, facts } = await inspectApp(root, target);
   print(
     `${path}: ${facts.texts.length} texts, ${facts.colors.length} colours, ${facts.images.length} images`,
   );

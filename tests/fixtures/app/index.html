@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content="Tus hábitos, en una sola pantalla" />
+    <title>Hábitos</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --back: light-dark(#f4f6fb, #10131c);
+        --card: light-dark(#ffffff, #1d2230);
+        --ink: light-dark(#141824, #f2f4fa);
+        --accent: #2f6bff;
+      }
+      body {
+        margin: 0;
+        padding: 72px 20px 120px;
+        background: var(--back);
+        color: var(--ink);
+        font: 17px/1.4 system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 20px;
+        font-size: 34px;
+      }
+      li {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        padding: 18px;
+        border-radius: 16px;
+        background: var(--card);
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        margin: 8px 0 16px;
+        padding: 16px;
+        border: 2px solid var(--accent);
+        border-radius: 14px;
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+      }
+      button {
+        padding: 16px 24px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+      }
+      #new {
+        position: fixed;
+        right: 20px;
+        bottom: 32px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Hoy</h1>
+    <ul id="list">
+      <li>Leer 20 minutos <b>✓</b></li>
+      <li>Beber agua <b>✓</b></li>
+    </ul>
+    <form id="form" hidden>
+      <label>Nuevo hábito <input id="name" autocomplete="off" /></label>
+      <button type="submit">Guardar</button>
+    </form>
+    <button id="new" type="button">Nuevo</button>
+    <script>
+      const [form, name] = [document.querySelector("#form"), document.querySelector("#name")];
+      document.querySelector("#new").onclick = () => {
+        form.hidden = false;
+      };
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        const item = document.createElement("li");
+        item.textContent = name.value;
+        document.querySelector("#list").append(item);
+        form.hidden = true;
+      };
+    </script>
+  </body>
+</html>

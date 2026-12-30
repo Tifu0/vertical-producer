@@ -43,7 +43,7 @@ No filter detects every injection. The defence that counts is that, even if the 
 ### 3.2 Running third-party code
 
 - `vs inspect` reads files; it never installs or runs the analysed repository. It only opens a closed list of file types with a size limit, and ignores links, hidden files and paths that leave the folder. The HTML opens in Chrome without JavaScript or network and, on Windows, with its sandbox.
-- `vs capture` opens a new browser profile, without your sessions, and only the origins in `capture_origins`. It blocks downloads and rejects private IPs, except a `localhost` listed in the brief.
+- `vs capture` opens a new browser profile, without your sessions, and only the origins in `capture_origins`. `vs inspect <url>` only reaches the origin of that URL. The limit is in Chrome's name resolution, so it also covers redirects, WebSockets and written IPs. Each origin is fixed to the address checked at the start: private IPs are rejected, except a `localhost` listed by name. A step that downloads, opens a window or leaves the allowed origins stops the capture.
 - FFmpeg and yt-dlp receive arguments as a list, never through a shell. FFmpeg is limited to `-protocol_whitelist file,pipe`.
 - Caption text enters HyperFrames as text, not HTML. Compositions carry a CSP without network access.
 - Dependencies with exact versions and a lockfile, install scripts blocked except for an allowlist, and GitHub actions pinned by SHA.
