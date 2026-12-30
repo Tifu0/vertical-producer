@@ -25,7 +25,7 @@
         "id": "luna",
         "name": "Luna",
         "personality": "Simpática y pésima mentirosa",
-        "voice_id": "luna_pending"
+        "voice_id": "default_43e790fc116fd62a"
       }
     ]
   },
@@ -81,7 +81,7 @@
       "template": "captions",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3,
+      "duration_sec": 2.3,
       "caption_text": "¿Quién se ha comido mi pizza?",
       "tts_spoken_text": "¿Quién se ha comido mi pizza?",
       "shot": {
@@ -111,7 +111,7 @@
       "template": "captions",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.5,
+      "duration_sec": 3.2,
       "caption_text": "Ni idea. Habrá sido el gato.",
       "tts_spoken_text": "Ni idea. Habrá sido el gato.",
       "shot": {
@@ -141,7 +141,7 @@
       "template": "captions",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3,
+      "duration_sec": 2.4,
       "caption_text": "Luna, no tenemos gato.",
       "tts_spoken_text": "Luna, no tenemos gato.",
       "shot": {
