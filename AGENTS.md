@@ -51,16 +51,16 @@ Python only does vision and speech recognition. FFmpeg, QA, TTS and publishing a
 
 ## Who does what
 
-| Level         | Engine                                                           | Tasks                                                                              | Check first                                                          |
-| ------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 0 · Local     | `vs`, FFmpeg, faster-whisper, ZONOS3-Mini, ACE-Step, HyperFrames | Transcribe, cut, voice, render, QA, JSON                                           | `vs doctor` (disk, memory, lock)                                     |
-| 1 · Volume    | Google AI Pro with `agy`, Flash models                           | Read long transcripts, shortlist sections, look at contact sheets, draft copy      | `vs quota`, which reads `remaining_fraction` from `agy usage --json` |
-| 2 · Precision | Claude Pro with Claude Code                                      | Final script in Spanish, templates and animation, apply pins, translate the winner | Check `/usage` in the session                                        |
-| Fallback      | Codex                                                            | Level 2 work if Claude runs out                                                    | –                                                                    |
-| 3 · Cloud     | Cloudflare Worker                                                | Publish, renew tokens, clean up                                                    | Deterministic code. **Never** an LLM or a subscription session       |
+| Level         | Engine                                                           | Tasks                                                                              | Check first                                                                  |
+| ------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 0 · Local     | `vs`, FFmpeg, faster-whisper, ZONOS3-Mini, ACE-Step, HyperFrames | Transcribe, cut, voice, render, QA, JSON                                           | `vs doctor` (disk, memory, lock)                                             |
+| 1 · Volume    | Google AI Pro with `agy`, Flash models                           | Read long transcripts, shortlist sections, look at contact sheets, draft copy      | `vs quota`, which reads both limits (weekly and 5 h) from `agy usage --json` |
+| 2 · Precision | Claude Pro with Claude Code                                      | Final script in Spanish, templates and animation, apply pins, translate the winner | Check `/usage` in the session                                                |
+| Fallback      | Codex                                                            | Level 2 work if Claude runs out                                                    | –                                                                            |
+| 3 · Cloud     | Cloudflare Worker                                                | Publish, renew tokens, clean up                                                    | Deterministic code. **Never** an LLM or a subscription session               |
 
-- **Before each batch:** `vs quota --plan`. If `remaining_fraction` minus the median cost of the last five batches leaves less than 0.25, warn and do not start. There is no weekly quota of videos: production uses whatever is left over.
-- **`agy --agent`:** the report documents that versions 1.5.17 and 1.5.18 used 3.6 to 4 times more. Until S2-01 measures 1.6.4, use the default agent and put the role in the skill.
+- **Before each batch:** `vs quota --plan`. It answers how many batches fit, keeping 25% of each limit in reserve. If it answers zero, warn and do not start. There is no weekly quota of videos: production uses whatever is left over.
+- **`agy --agent`:** the report documents that versions 1.5.17 and 1.5.18 used 3.6 to 4 times more. Use the default agent and put the role in the skill. S2-01 could not compare them on 1.6.4 ([note](docs/spikes/S2-01-agy-quota.md)).
 - `useG1Credits` must be disabled in the `agy` settings, so there are no charges.
 - Subscriptions are used in sessions that Germán starts on his PC. No scheduled tasks that launch `claude` or `agy`.
 

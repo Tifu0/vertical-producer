@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { run } from "../src/cli.js";
 
 let dir: string;
@@ -51,6 +51,14 @@ test("say --dry-run shows the normalized text", async () => {
     code: 1,
     out: 'Error: There is nothing to say in "🎉"',
   });
+});
+
+test("without agy no batch fits", async () => {
+  vi.stubEnv("PATH", dir);
+  const { code, out } = await call("quota", "--plan");
+  vi.unstubAllEnvs();
+  expect(code).toBe(1);
+  expect(out).toContain("Batches that fit: 0");
 });
 
 test("say reports when the voice engine is not installed", async () => {
