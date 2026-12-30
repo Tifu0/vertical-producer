@@ -7,7 +7,7 @@ import { zonosCommand, zonosEngine } from "../audio/tts/zonos3.js";
 import { withHeavyLock } from "../lock.js";
 
 /** Voces que eligió Germán en S1-08. */
-const VOICES = { es: "PENDIENTE", en: "PENDIENTE" } as const;
+const VOICES = { es: "default_87250baa043e5bba", en: "PENDIENTE" } as const;
 
 /** `null` si los argumentos no son válidos. */
 export function parseSay(args: readonly string[]) {
