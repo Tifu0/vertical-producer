@@ -6,5 +6,8 @@
   "exports": "./src/cli.ts",
   "dependencies": {
     "@vs/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "fast-check": "5.0.1"
   }
 }

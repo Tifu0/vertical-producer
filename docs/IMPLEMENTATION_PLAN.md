@@ -60,13 +60,10 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Antes:** el texto `<img onerror=…>` aparece como texto; ninguna petición de red ni a GSAP; cambiar una escena solo invalida esa escena; dos renders iguales producen los mismos fotogramas.
 - **Hecho:** `hyperframes lint` sin avisos y tres plantillas renderizadas. **[PC]** medir segundos de render por segundo de vídeo y anotarlo.
 
-### S1-07 · Normalizador de texto hablado
+### S1-07 · Normalizador de texto hablado · Hecho
 
-- **Depende de:** S1-02.
-- **Archivos:** `packages/studio/src/audio/normalize/{es,en,index}.ts`.
-- **Referencia:** propia. La regla de dos textos viene del informe, §3.
-- **Antes:** tabla de al menos 80 casos por idioma: fechas, horas, euros y dólares, porcentajes, decimales con coma y punto, versiones («v2.1»), siglas, unidades y géneros («21 aplicaciones» → «veintiuna aplicaciones»). Propiedad: la salida siempre cumple `SpokenText`.
-- **Hecho:** todos los casos pasan. `vs say --dry-run "30/12/2026, 49 €"` muestra el texto normalizado.
+- **Incluye:** `vs say --dry-run [--lang en] "<texto>"`, reglas para español e inglés y pruebas de propiedades: la salida siempre cumple `SpokenText` o hay un error claro.
+- **Límite conocido:** el género se deduce de la palabra siguiente («21 fotos» → «veintiuna fotos») con reglas de terminación y una lista corta. Si falla con una palabra, se añade a la lista con su caso.
 
 ### S1-08 · ⚗️ Elegir la voz · [PC] [Tú]
 

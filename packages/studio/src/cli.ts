@@ -1,5 +1,7 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { normalize } from "./audio/normalize/index.js";
 import { localMigrations, migrate, openDatabase } from "./db.js";
 import { diagnose, readFacts } from "./doctor.js";
 import { withHeavyLock } from "./lock.js";
@@ -10,10 +12,43 @@ const USAGE = `Uso: vs <comando>
 
   db migrate       crea o actualiza la base de datos local
   doctor [--json]  comprueba herramientas, disco y base de datos
+  say --dry-run [--lang en] "<texto>"
+                   enseña el texto tal como lo dirá la voz
   master <entrada> <salida>
                    normaliza un vídeo al formato final`;
 
 type Print = (line: string) => void;
+
+function say(args: readonly string[], print: Print): number {
+  let parsed: ReturnType<typeof parseSay>;
+  try {
+    parsed = parseSay(args);
+  } catch {
+    print(USAGE);
+    return 2;
+  }
+  const { values, positionals } = parsed;
+  const [text] = positionals;
+  // Sin --dry-run hace falta un motor de voz, que llega con S1-09.
+  if (!values["dry-run"] || !text || positionals.length > 1 || !["es", "en"].includes(values.lang)) {
+    print(USAGE);
+    return 2;
+  }
+  try {
+    print(normalize(text, values.lang as "es" | "en"));
+    return 0;
+  } catch (e) {
+    print(`Error: ${(e as Error).message}`);
+    return 1;
+  }
+}
+
+const parseSay = (args: readonly string[]) =>
+  parseArgs({
+    args: [...args],
+    allowPositionals: true,
+    options: { "dry-run": { type: "boolean" }, lang: { type: "string", default: "es" } },
+  });
 
 async function master(input: string, output: string, root: string, print: Print): Promise<number> {
   try {
@@ -30,6 +65,7 @@ async function master(input: string, output: string, root: string, print: Print)
 /** Devuelve el código de salida: 0 bien, 1 fallo, 2 uso incorrecto. */
 export async function run(args: readonly string[], root: string, print: Print): Promise<number> {
   const [command, input, output] = args;
+  if (command === "say") return say(args.slice(1), print);
   if (command === "master" && input && output && args.length === 3) return master(input, output, root, print);
   switch (args.join(" ")) {
     case "db migrate": {

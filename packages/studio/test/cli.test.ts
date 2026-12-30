@@ -23,11 +23,31 @@ test("doctor no crea nada y detecta la base sin migrar", async () => {
   expect(after.checks.find((c: { id: string }) => c.id === "database").status).toBe("ok");
 });
 
-test.each([[["inventado"]], [["db"]], [["doctor", "--nope"]], [["master", "workspace/a.mp4"]], [[]]])(
-  "uso incorrecto: %j",
-  async (args) => {
-    const { code, out } = await call(...args);
-    expect(code).toBe(2);
-    expect(out).toContain("Uso:");
-  },
-);
+test.each([
+  [["inventado"]],
+  [["db"]],
+  [["doctor", "--nope"]],
+  [["master", "workspace/a.mp4"]],
+  [["say", "hola"]],
+  [["say", "--dry-run"]],
+  [[]],
+])("uso incorrecto: %j", async (args) => {
+  const { code, out } = await call(...args);
+  expect(code).toBe(2);
+  expect(out).toContain("Uso:");
+});
+
+test("say --dry-run enseña el texto normalizado", async () => {
+  expect(await call("say", "--dry-run", "30/12/2026, 49 €")).toEqual({
+    code: 0,
+    out: "treinta de diciembre de dos mil veintiséis, cuarenta y nueve euros",
+  });
+  expect(await call("say", "--dry-run", "--lang", "en", "$49")).toEqual({
+    code: 0,
+    out: "forty-nine dollars",
+  });
+  expect(await call("say", "--dry-run", "🎉")).toEqual({
+    code: 1,
+    out: "Error: No hay nada que decir en «🎉»",
+  });
+});
