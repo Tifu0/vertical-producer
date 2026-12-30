@@ -49,6 +49,16 @@ function wordError(expected: readonly string[], heard: readonly string[]): numbe
   return (row.at(-1) ?? 0) / expected.length;
 }
 
+/** Timings of a finished take. If the PC goes down while they are being written, the file can end up full of zeros. */
+function readTimings(path: string): Transcript["words"] | null {
+  if (!existsSync(path)) return null;
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
 /** Voices a text and checks that it is intelligible. Repeats the take if not; fails on the third. */
 export async function speak(
   root: string,
@@ -62,7 +72,8 @@ export async function speak(
   const cache = join(workspaceDir(root), "cache", "tts");
   const wav = join(cache, `${key}.wav`);
   const timings = join(cache, `${key}.json`);
-  if (existsSync(timings)) return { wav, words: JSON.parse(readFileSync(timings, "utf8")) };
+  const words = readTimings(timings);
+  if (words) return { wav, words };
 
   mkdirSync(cache, { recursive: true });
   const partial = join(cache, `${randomUUID()}.partial.wav`);
@@ -70,12 +81,12 @@ export async function speak(
   let heard = "";
   try {
     for (let seed = 1; seed <= MAX_TAKES; seed++) {
-      writeFileSync(partial, await engine.synthesize({ ...line, seed }));
+      writeFileSync(partial, await engine.synthesize({ ...line, seed }), { flush: true });
       const transcript = await transcribe(partial, line.locale);
       if (wordError(expected, toWords(transcript.text, line.locale)) <= MAX_WORD_ERROR) {
         renameSync(partial, wav);
-        // The timings are written last: their presence shows that the take is complete.
-        writeFileSync(timings, JSON.stringify(transcript.words));
+        // The timings are written last, with the voice already on the disk: their presence shows that the take is complete.
+        writeFileSync(timings, JSON.stringify(transcript.words), { flush: true });
         return { wav, words: transcript.words };
       }
       heard = transcript.text;
