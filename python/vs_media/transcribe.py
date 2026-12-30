@@ -28,7 +28,8 @@ JOIN_SEC = 0.4
 JOIN_PAD_SEC = 0.1
 # Silero can hear 22 s of speech with half-second pauses as a single stretch. Inside it, sound this far below
 # the usual level of the voice is a pause. Measured in S2-09 on a real video: 20 finds every
-# pause of 0.4 s without splitting a word, and 25 misses one. With music underneath the level never drops: nothing is found.
+# pause of 0.4 s without splitting a word, and 25 misses one. With music underneath nothing is found: the level
+# never drops.
 QUIET_DB = 20
 QUIET_SEC = 0.2
 FRAME_SEC = 0.01
