@@ -1,10 +1,10 @@
-import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { addTrack, listTracks } from "../src/audio/vault.js";
 import { run } from "../src/cli.js";
+import { ffmpeg } from "../src/ffmpeg.js";
 import { measureLoudness } from "../src/master/measure.js";
 
 let dir: string;
@@ -22,8 +22,7 @@ const entries = () => JSON.parse(readFileSync(registry(), "utf8"));
 /** Música de prueba: un acorde pulsante, con silencio al final si se pide. */
 function song(name: string, { seconds = 25, silence = 0, hz = 220 } = {}): string {
   const tone = `aevalsrc='0.5*sin(${hz}*2*PI*t)*(0.6+0.4*sin(4*PI*t))':d=${seconds}:s=48000,apad=pad_dur=${silence}`;
-  const args = ["-v", "error", "-f", "lavfi", "-i", tone, "-ac", "2", join(dir, "workspace", name)];
-  expect(spawnSync("ffmpeg", args).status).toBe(0);
+  ffmpeg(["-f", "lavfi", "-i", tone, "-ac", "2", join(dir, "workspace", name)]);
   return `workspace/${name}`;
 }
 
