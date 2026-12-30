@@ -122,6 +122,7 @@ async function readRepo(context: BrowserContext, folder: string, ref: string): P
   const pack = readJson(files, packagePath);
   const manifest = readJson(files, manifestPath);
   let title: string | null = null;
+  let readmeName: string | null = null;
   let description = facts.clean(pack.description, packagePath, 400);
   description ??= facts.clean(manifest.description, manifestPath, 400);
 
@@ -129,6 +130,7 @@ async function readRepo(context: BrowserContext, folder: string, ref: string): P
   for (const path of readmes) {
     await openStatic(page, files, path, readmePage(files.read(path).toString("utf8")));
     const { blocks, hidden } = await visibleText(page);
+    readmeName ??= facts.clean(/^\s*# (.+)$/m.exec(blocks.join("\n"))?.[1], path, 80);
     for (const block of blocks.flatMap(paragraphs)) facts.text(block, path);
     facts.hidden(path, hidden);
   }
@@ -152,7 +154,11 @@ async function readRepo(context: BrowserContext, folder: string, ref: string): P
   }
   const pictures = await images(page, files, facts.label);
   return found(facts, pictures, {
-    name: facts.clean(manifest.name, manifestPath, 80) ?? title ?? facts.clean(pack.name, packagePath, 80),
+    name:
+      facts.clean(manifest.name, manifestPath, 80) ??
+      title ??
+      readmeName ??
+      facts.clean(pack.name, packagePath, 80),
     description,
     ...brandStyles(styles.join("\n")),
   });

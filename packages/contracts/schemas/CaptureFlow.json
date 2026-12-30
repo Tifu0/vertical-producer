@@ -14,9 +14,29 @@
       "type": "string",
       "format": "uri"
     },
+    "theme_storage": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "light": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "dark": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": ["key", "light", "dark"],
+      "additionalProperties": false
+    },
     "steps": {
       "minItems": 1,
-      "maxItems": 8,
+      "maxItems": 16,
       "type": "array",
       "items": {
         "oneOf": [
@@ -62,6 +82,22 @@
               "action": {
                 "type": "string",
                 "const": "show"
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": ["action", "target"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "wait"
               },
               "target": {
                 "type": "string",
