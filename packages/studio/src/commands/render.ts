@@ -3,25 +3,19 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { CampaignBrief, type QAReport, VariantManifest } from "@vs/contracts";
 import { narrate } from "../audio/tts/narrate.js";
+import { clipProblems, renderClip } from "../clip/render.js";
 import { mediaDuration } from "../ffmpeg.js";
+import { openSource } from "../ingest/index.js";
 import { withHeavyLock } from "../lock.js";
 import { encodeMaster } from "../master/encode.js";
 import { type Cue, mixScenes } from "../master/mix.js";
 import { safePath } from "../paths.js";
 import { contentChecks, readManifest } from "../qa/content.js";
 import { qualityReport } from "../qa/index.js";
-import type { HyperframesScene } from "../render/compile.js";
 import { renderScene } from "../render/scene-cache.js";
 
 /** Minimum gap after the last word, so the cut does not clip it. */
 const TAIL_SEC = 0.15;
-
-function hyperframesScenes(manifest: VariantManifest): HyperframesScene[] {
-  return manifest.scenes.map((scene) => {
-    if (scene.renderer !== "hyperframes") throw new Error(`${scene.id}: clip scenes arrive with S2-05`);
-    return scene;
-  });
-}
 
 /** Whatever would fail QA without looking at the video is checked before spending minutes on rendering. */
 function preflight(root: string, manifest: VariantManifest, brief: CampaignBrief | null): void {
@@ -39,22 +33,36 @@ export async function renderVariant(
   const draft = readManifest(raw);
   preflight(root, draft, brief);
   const manifest = VariantManifest.parse(draft);
-  const scenes = hyperframesScenes(manifest);
+  const { fps } = manifest.canvas;
   const { tts, music_track, music_ducking } = manifest.audio;
-  if (!tts) throw new Error("audio.tts is missing the voice");
 
-  const lines = scenes.map((s) => ({
+  const clips = new Map(
+    manifest.scenes.flatMap((scene) =>
+      scene.renderer === "clip" ? [[scene.id, openSource(root, scene.source_sha256)] as const] : [],
+    ),
+  );
+  const badCuts = manifest.scenes.flatMap((scene) => {
+    const opened = clips.get(scene.id);
+    return scene.renderer === "clip" && opened
+      ? clipProblems(scene, opened, fps).map((problem) => `${scene.id}: ${problem}`)
+      : [];
+  });
+  if (badCuts.length > 0) throw new Error(badCuts.join("\n"));
+
+  const narrated = manifest.scenes.filter((scene) => scene.renderer === "hyperframes");
+  if (narrated.length > 0 && !tts) throw new Error("audio.tts is missing the voice");
+  const lines = narrated.map((s) => ({
     text: s.tts_spoken_text,
-    voiceId: tts.voice_id,
+    voiceId: tts?.voice_id ?? "",
     locale: manifest.locale,
   }));
-  const spoken = (await voice(root, tts.engine, lines)).map((take) => ({
-    ...take,
-    duration: mediaDuration(take.wav),
-  }));
+  const takes = tts && lines.length > 0 ? await voice(root, tts.engine, lines) : [];
+  const spoken = new Map(
+    takes.map((take, i) => [narrated[i]?.id, { ...take, duration: mediaDuration(take.wav) }]),
+  );
   // The manifest holds the approved duration: it is fixed there, never stretched silently.
-  const tooLong = scenes.flatMap((scene, i) => {
-    const needed = (spoken[i]?.duration ?? 0) + TAIL_SEC;
+  const tooLong = narrated.flatMap((scene) => {
+    const needed = (spoken.get(scene.id)?.duration ?? 0) + TAIL_SEC;
     return needed > scene.duration_sec
       ? [`${scene.id}: the narration needs duration_sec ≥ ${(Math.ceil(needed * 10) / 10).toFixed(1)}`]
       : [];
@@ -65,16 +73,21 @@ export async function renderVariant(
   const voices: Cue[] = [];
   const sfx: { file: string; at: number; gainDb: number }[] = [];
   let at = 0;
-  for (const [i, scene] of scenes.entries()) {
-    const take = spoken[i];
-    if (!take) throw new Error(`${scene.id}: its narration is missing`);
-    const video = await renderScene(root, scene, manifest.canvas.fps, take.words);
-    videos.push(video);
-    voices.push({ file: take.wav, at, duration: take.duration });
+  for (const scene of manifest.scenes) {
+    const opened = clips.get(scene.id);
+    const take = spoken.get(scene.id);
+    if (scene.renderer === "clip" && opened) {
+      const { video, audio } = await renderClip(root, scene, fps, opened);
+      videos.push(video);
+      voices.push({ file: audio, at, duration: scene.duration_sec });
+    } else if (scene.renderer === "hyperframes" && take) {
+      videos.push(await renderScene(root, scene, fps, take.words));
+      voices.push({ file: take.wav, at, duration: take.duration });
+    } else throw new Error(`${scene.id}: its sound is missing`);
     for (const cue of scene.sfx)
       sfx.push({ file: safePath(root, cue.asset), at: at + cue.offset_sec, gainDb: cue.gain_db });
     // Scenes last whole frames: adding up duration_sec would accumulate drift.
-    at += mediaDuration(video);
+    at += mediaDuration(videos.at(-1) ?? "");
   }
 
   const folder = `workspace/renders/${manifest.variant_id}/v${manifest.version}`;

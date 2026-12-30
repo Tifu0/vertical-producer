@@ -7,6 +7,7 @@ import { parseQa, qa } from "./commands/qa.js";
 import { quota } from "./commands/quota.js";
 import { parseRender, render } from "./commands/render.js";
 import { parseSay, say } from "./commands/say.js";
+import { parseSheet, sheet } from "./commands/sheet.js";
 import { parseVault, vault } from "./commands/vault.js";
 import { localMigrations, migrate, openDatabase } from "./db.js";
 import { diagnose, readFacts } from "./doctor.js";
@@ -25,6 +26,8 @@ const USAGE = `Usage: vs <command>
   quota [--plan]   what is left of the agy limits; with --plan, how many batches fit
   ingest <path|url> --rights own|licensed|permission [--note "<basis>"] [--lang en]
                    transcribe a long video and locate its shots and faces
+  sheet <sha256> --at <second>
+                   12 frames of an ingested video around that second
   say [--dry-run] [--lang en] "<text>"
                    voice the text; with --dry-run only show what the voice will say
   vault list [--mood <mood>] [--bpm 110-125]
@@ -70,6 +73,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (renderOptions) return orError(render(renderOptions, root, print), print);
   const ingestOptions = command === "ingest" ? parseIngest(args.slice(1)) : null;
   if (ingestOptions) return orError(ingest(ingestOptions, root, print), print);
+  const sheetOptions = command === "sheet" ? parseSheet(args.slice(1)) : null;
+  if (sheetOptions) return orError(sheet(sheetOptions, root, print), print);
   const vaultOptions = command === "vault" ? parseVault(args.slice(1)) : null;
   if (vaultOptions) return orError(vault(vaultOptions, root, print), print);
   const qaOptions = command === "qa" ? parseQa(args.slice(1)) : null;

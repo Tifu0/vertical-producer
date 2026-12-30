@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Captions over a video</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      /* Only the text is captured: the video goes underneath. */
+      #root {
+        background: transparent;
+      }
+
+      .line {
+        bottom: var(--lift);
+        font-weight: 800;
+        line-height: 1.08;
+        text-align: center;
+        -webkit-text-stroke: 14px var(--ink);
+        paint-order: stroke fill;
+        filter: drop-shadow(0 6px 10px rgb(0 0 0 / 45%));
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="safe" id="captions"></div>
+    </div>
+    <script src="data.js"></script>
+    <script src="scene.js"></script>
+    <script>
+      buildScene(() => {
+        // In the stacked layouts the captions go up to the seam, so as not to cover the face.
+        document.querySelector("#root").style.setProperty("--lift", `${scene.lift}px`);
+        showChunks(document.querySelector("#captions"), {
+          maxPx: 92,
+          maxHeight: 210,
+          enter: [{ opacity: 0, transform: "scale(.86)" }, { opacity: 1, transform: "none" }],
+        });
+      });
+    </script>
+  </body>
+</html>
