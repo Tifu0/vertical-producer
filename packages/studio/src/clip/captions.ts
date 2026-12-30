@@ -3,8 +3,8 @@ import { join } from "node:path";
 import type { ProjectFile } from "../render/compile.js";
 import { openProject, withPage } from "../render/page.js";
 
-/** Safe area of specs.md §8.2, which is where the captions are. */
-export const CAPTION_AREA = { x: 65, y: 269, width: 895, height: 979 };
+/** Safe area of specs.md §8.2 plus 40 px on each side: the outline and the descenders go past the text box. */
+export const CAPTION_AREA = { x: 25, y: 229, width: 975, height: 1059 };
 /** The entrance lasts 180 ms (compositions/shared/scene.js); after that the text does not move. */
 const ENTRANCE_MS = 180;
 

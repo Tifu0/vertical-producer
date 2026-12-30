@@ -126,13 +126,13 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 - **Reference:** method from [brag](https://github.com/latent-spaces/brag) (MIT): extract colours, texts and value proposition from the project itself. No code or assets are copied.
 - **Known limit:** in a folder, the texts that the app builds with JavaScript are not seen. `vs inspect <url>`, added in S2-06, reads the running app.
 
-### S2-05 · Cutting and reframing
+### S2-05 · Cutting and reframing · Done
 
 - **Depends on:** S2-03, S1-06.
 - **Files:** `packages/studio/src/clip/{layout,smooth,cut}.ts`.
 - **Reference:** ideas from [AutoClip](https://github.com/zhouxiaoka/autoclip) (MIT): framing rules per shot and caption limits per sentence. From [OpenShorts](https://github.com/mutonby/openshorts) (MIT), only the concept of the layouts; its module depends on `ultralytics`.
 - **Before:** the face does not leave the frame; tracking restarts at each shot change; no cut splits a word; 30 ms micro-fade.
-- **Done:** the four layouts on test videos, including a dual 3840×1080.
+- **Done:** the four layouts on test videos, including a dual 3840×1080. **[PC]** a 57 s clip of a real 20 min video rendered in 89 s (2026-12-30).
 
 ### S2-06 · App capture · Done
 

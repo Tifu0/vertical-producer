@@ -14,6 +14,19 @@ const MAX_SCREEN_HEIGHT = 960;
 const even = (value: number) => Math.round(value / 2) * 2;
 const crop = ({ x, y, w, h }: Rect) => `crop=${w}:${h}:${x}:${y}`;
 
+const screenHeight = ({ w, h }: Pick<Rect, "w" | "h">) => even((WIDTH * h) / w);
+
+/** Where the captions end if they go over the seam of the two areas, half on each. */
+const OVER_SEAM = 100;
+const SAFE_BOTTOM = 1248;
+
+/** Pixels the captions go up from the bottom of the safe area. */
+export function captionLift({ layout, crops: [first] }: Pick<ClipScene, "layout" | "crops">): number {
+  if (layout === "split_v") return SAFE_BOTTOM - HEIGHT / 2 - OVER_SEAM;
+  if (layout === "screen_over_cam" && first) return SAFE_BOTTOM - screenHeight(first) - OVER_SEAM;
+  return 0;
+}
+
 /** Position over time as an FFmpeg expression. Halving keeps the nesting short: FFmpeg limits its depth. */
 function overTime(path: View["path"], axis: "x" | "y", start: number, scale: number): string {
   const at = (i: number) => ((path[i]?.at ?? 0) - start).toFixed(3);
@@ -79,7 +92,7 @@ export function layoutFilter(scene: Section, source: Picture, fps: number): stri
     case "split_v":
       return stack(fill(first, WIDTH, HEIGHT / 2, faces), fill(second, WIDTH, HEIGHT / 2, faces));
     case "screen_over_cam": {
-      const height = even((WIDTH * first.h) / first.w);
+      const height = screenHeight(first);
       if (height > MAX_SCREEN_HEIGHT)
         throw new Error("the screen area is too tall for screen_over_cam: use split_v or a wider area");
       return stack(`${crop(first)},scale=${WIDTH}:${height}`, fill(second, WIDTH, HEIGHT - height, faces));

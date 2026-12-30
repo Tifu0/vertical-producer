@@ -3,7 +3,7 @@ import { extname, join } from "node:path";
 import type { VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
-import type { ClipScene } from "../clip/layout.js";
+import { type ClipScene, captionLift } from "../clip/layout.js";
 import { safePath } from "../paths.js";
 
 export type HyperframesScene = Extract<VariantManifest["scenes"][number], { renderer: "hyperframes" }>;
@@ -25,6 +25,8 @@ const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
 };
 const IMAGE = /^\.(png|jpe?g|webp)$/i;
 const MAX_WORDS = 5;
+/** A group starts with a word: this close to one, it waits for it instead of appearing in the pause before. */
+const SNAP_LETTERS = 4;
 
 /**
  * Second at which a fraction of the text has been spoken. It counts letters, not words, because the transcript
@@ -34,12 +36,15 @@ function timeAt(fraction: number, words: Transcript["words"], durationSec: numbe
   const total = words.reduce((sum, w) => sum + w.word.trim().length, 0);
   if (total === 0) return fraction * durationSec;
   let left = fraction * total;
+  let nearest = { distance: SNAP_LETTERS, start: Number.NaN };
+  let between = durationSec;
   for (const { word, start, end } of words) {
     const length = word.trim().length;
-    if (left < length) return start + (left / length) * (end - start);
+    if (Math.abs(left) < nearest.distance) nearest = { distance: Math.abs(left), start };
+    if (left >= 0 && left < length) between = start + (left / length) * (end - start);
     left -= length;
   }
-  return durationSec;
+  return Number.isNaN(nearest.start) ? between : nearest.start;
 }
 
 /** Groups of up to 5 words that do not cross sentences and appear when they are heard. */
@@ -105,7 +110,7 @@ export function compileScene(
 export function compileCaptions(root: string, scene: ClipScene, words: Transcript["words"]): ProjectFile[] {
   const { caption_text, duration_sec: duration } = scene;
   const chunks = chunkCaption(caption_text, duration, words);
-  return project(root, "clip_captions", { duration, chunks }, 0);
+  return project(root, "clip_captions", { duration, chunks, lift: captionLift(scene) }, 0);
 }
 
 function project(

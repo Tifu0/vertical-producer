@@ -86,7 +86,7 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_cam` (screen on top, camera below) and `blur_fit`. `crops` gives the area of each part, in pixels of the original: first the screen or upper part, then the camera. In `face_track` a single area limits where the face is looked for. A dual 3840×1080 recording always needs them: detection does not tell the screen from the camera.
 
-The captions of a clip are photographed from the same templates with transparency and FFmpeg places them over the video. Rendering the whole clip in the browser would take several minutes per variant.
+The captions of a clip are photographed from the same templates with transparency and FFmpeg places them over the video. Rendering the whole clip in the browser would take several minutes per variant. They go at the bottom of the safe area, except in `split_v` and `screen_over_cam`, where they go over the seam: at the bottom they would cover the eyes.
 
 A cut that splits a word stops `vs render` before rendering and says which seconds are valid: the approved duration is never changed silently.
 
