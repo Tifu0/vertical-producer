@@ -63,6 +63,9 @@
         font-weight: 400;
         -webkit-text-stroke: 0;
         margin-right: 0.15em;
+        /* A white edge, like a sticker: a dark emoji is lost over dark hair. */
+        filter: drop-shadow(4px 0 0 white) drop-shadow(-4px 0 0 white) drop-shadow(0 4px 0 white)
+          drop-shadow(0 -4px 0 white);
       }
 
       #title {
@@ -93,7 +96,7 @@
     <script src="scene.js"></script>
     <script>
       /** The emoji swings while it is there; the figures fall in one after another. */
-      const showPopup = async ({ text, emoji, start, end }) => {
+      const showPopup = async ({ text, emoji, start, end }, i) => {
         const popup = document.createElement("p");
         popup.className = "popup";
         popup.dataset.safe = "";
@@ -122,7 +125,12 @@
             { delay: start + 60 + i * 35, duration: 180 },
           );
         document.querySelector("#captions").append(popup);
-        shrinkToFit(popup, 140, 175);
+        if (text) shrinkToFit(popup, 140, 175);
+        else {
+          // Alone it can be big, because it goes beside the head: on one side and then on the other.
+          popup.style.fontSize = "230px";
+          popup.style.textAlign = i % 2 === 0 ? "left" : "right";
+        }
         const hidden = { visibility: "hidden" };
         const shown = { visibility: "visible" };
         popup.animate([hidden, shown], { delay: Math.max(0, start - 1), duration: 1, fill: "both" });
@@ -149,7 +157,7 @@
             fill: "forwards",
           });
         }
-        for (const popup of scene.popups) await showPopup(popup);
+        for (const [i, popup] of scene.popups.entries()) await showPopup(popup, i);
         showChunks(document.querySelector("#captions"), {
           maxPx: 92,
           maxHeight: 210,

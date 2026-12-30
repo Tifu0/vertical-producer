@@ -11,8 +11,8 @@ const NEARBY_SEC = 0.5;
 const RAMP = { punch: 4, hit: 2 };
 const SHAKE_FRAMES = 12;
 const SHAKE_PX = 26;
-/** Opacity of the white in the first frames of a hit. */
-const FLASH = [0.5, 0.3, 0.15];
+/** Opacity of the white in the first frames of a hit. Longer or fainter, it looks like fog over a dark picture. */
+const FLASH = [0.85, 0.35];
 
 /** Corner of the closer window that keeps the whole face, in the middle and at the height it had. */
 function windowAt(from: number, to: number, view: View, shots: readonly number[], scale: number) {
