@@ -6,6 +6,7 @@ const healthy: Facts = {
   node: "22.24.0",
   ffmpeg: "ffmpeg version 9.1\nconfiguration: --enable-gpl --enable-libx264",
   ffprobe: "ffprobe version 9.1",
+  ytDlp: [{ path: "/a/yt-dlp", version: "2026.12.08" }],
   freeBytes: 60 * GB,
   workspaceBytes: 5 * GB,
   pendingMigrations: 0,
@@ -25,6 +26,7 @@ test.each<[string, Partial<Facts>, string, string]>([
   ["no FFmpeg", { ffmpeg: null }, "ffmpeg", "fail"],
   ["FFmpeg without libx264", { ffmpeg: "ffmpeg version 9.1" }, "ffmpeg", "fail"],
   ["no ffprobe", { ffprobe: null }, "ffprobe", "fail"],
+  ["no yt-dlp", { ytDlp: [] }, "yt-dlp", "warn"],
   ["disk almost full", { freeBytes: 9 * GB }, "disk", "fail"],
   ["workspace at 33 GB", { workspaceBytes: 33 * GB }, "workspace", "warn"],
   ["workspace at 41 GB", { workspaceBytes: 41 * GB }, "workspace", "fail"],
@@ -32,6 +34,15 @@ test.each<[string, Partial<Facts>, string, string]>([
 ])("%s", (_name, facts, id, expected) => {
   expect(statusOf(facts, id)).toBe(expected);
   expect(diagnose({ ...healthy, ...facts }).ok).toBe(expected !== "fail");
+});
+
+test("with two copies of yt-dlp it warns and names the most recent one", () => {
+  const ytDlp = [
+    { path: "/new/yt-dlp", version: "2026.12.08" },
+    { path: "/old/yt-dlp", version: "2026.02.21" },
+  ];
+  const check = diagnose({ ...healthy, ytDlp }).checks.find((c) => c.id === "yt-dlp");
+  expect(check).toMatchObject({ status: "warn", detail: expect.stringContaining("/new/yt-dlp") });
 });
 
 test("reads the facts of the real machine", () => {

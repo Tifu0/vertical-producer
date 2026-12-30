@@ -4,9 +4,13 @@ export const SCHEMA_VERSION = "1.0" as const;
 export const Id = z.string().regex(/^[a-z]+_[a-z0-9_]{3,60}$/);
 export const Sha256 = z.string().regex(/^[a-f0-9]{64}$/);
 export const Locale = z.enum(["es", "en"]);
+export type Locale = z.infer<typeof Locale>;
 export const Platform = z.enum(["youtube", "instagram", "tiktok", "x"]);
 export const Mode = z.enum(["source_clip", "zero_source"]);
 export const Archetype = z.enum(["active_clip", "app_demo", "broll_kinetic", "hybrid"]);
+/** Basis on which someone else's video may be used. */
+export const Rights = z.enum(["own", "licensed", "permission"]);
+export type Rights = z.infer<typeof Rights>;
 export const UtcDate = z.iso.datetime({ offset: false });
 
 /** Relative path inside workspace/ or assets/. No "..", no root and no drive. */

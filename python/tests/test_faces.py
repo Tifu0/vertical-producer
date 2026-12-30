@@ -31,7 +31,8 @@ class FakeSession:
 @pytest.fixture
 def clip(tmp_path):
     path = tmp_path / "clip.mp4"
-    command = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=blue:s=1280x720:r=30", "-t", "2", str(path)]
+    source = ["-f", "lavfi", "-i", "color=blue:s=1280x720:r=30", "-t", "2"]
+    command = ["ffmpeg", "-v", "error", *source, str(path)]
     subprocess.run(command, check=True)
     return path
 

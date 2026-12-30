@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { mergeChunks, planChunks } from "../../src/ingest/chunks.js";
 
@@ -34,8 +34,8 @@ test("a word in the overlap is neither repeated nor lost, even if its timing mov
 });
 
 test("the seam looks for the longest pause of the overlap", () => {
-  const spoken = words(1150, 1170);
-  const later = words(1172, 1190);
+  const spoken = words(1140, 1170);
+  const later = words(1172, 1200);
   const merged = mergeChunks([
     { start: 0, end: 1200, words: [...spoken, ...later.map((w) => ({ ...w, word: "worse" }))] },
     { start: 1140, end: 1500, words: [...spoken.map((w) => ({ ...w, word: "worse" })), ...later] },

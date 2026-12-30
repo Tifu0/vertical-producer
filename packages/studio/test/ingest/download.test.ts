@@ -15,9 +15,12 @@ test("the URL can never be read as an option, and the user's configuration is ig
   expect(args).toContain("--no-playlist");
 });
 
-test.each(["http://example.com/v", "file:///etc/passwd", "--exec=calc", "https://127.0.0.1/v", "https://localhost/v"])(
-  "does not download %s",
-  (url) => {
-    expect(() => downloadArgs(url, "/tmp/x")).toThrow("not allowed");
-  },
-);
+test.each([
+  "http://example.com/v",
+  "file:///etc/passwd",
+  "--exec=calc",
+  "https://127.0.0.1/v",
+  "https://localhost/v",
+])("does not download %s", (url) => {
+  expect(() => downloadArgs(url, "/tmp/x")).toThrow("not allowed");
+});

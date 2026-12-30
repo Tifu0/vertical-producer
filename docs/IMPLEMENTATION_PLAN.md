@@ -115,8 +115,8 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 ### S2-03 · Ingest (Mode A)
 
 - **Depends on:** S1-09.
-- **Files:** `packages/studio/src/ingest/{index,download,chunks}.ts`, `python/vs_media/{scenes,faces}.py`.
-- **Reference:** chunking from [AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) (MIT: 1200 s with 60 s of overlap); [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) (BSD-3); YuNet from [opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT).
+- **Files:** `packages/studio/src/ingest/{index,download,chunks,outline,probe,faces}.ts`, `python/vs_media/faces.py`.
+- **Reference:** chunking from [AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) (MIT: 1200 s with 60 s of overlap); YuNet from [opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT).
 - **Before:** `sanitize` removes invisible, control and direction characters; without `--rights` it does not start; the original keeps its hash; the second ingest uses the cache; a word in the overlap is not duplicated.
 - **Done:** **[PC]** a 20 min video transcribed, with the time written down. There are two copies of yt-dlp on the PC: `vs doctor` must use the most recent one and warn.
 

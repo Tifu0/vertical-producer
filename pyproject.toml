@@ -3,7 +3,7 @@ name = "vs-media"
 version = "0.0.0"
 description = "Speech recognition and vision for Vertical Studio"
 requires-python = ">=3.12"
-dependencies = ["faster-whisper==1.2.1"]
+dependencies = ["faster-whisper==1.2.1", "numpy==2.6.0", "onnxruntime==1.32.0"]
 
 [dependency-groups]
 dev = ["pip-licenses==5.5.0", "pytest==9.0.2", "ruff==0.14.10"]
