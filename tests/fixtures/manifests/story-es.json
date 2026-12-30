@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0",
+  "variant_id": "var_story_es",
+  "batch_id": "bat_demo",
+  "campaign_id": "camp_demo",
+  "profile_id": "prof_demo",
+  "version": 1,
+  "locale": "es",
+  "derived_from": null,
+  "mode": "story",
+  "visual_archetype": "story_3d",
+  "hook_strategy": "question",
+  "story": {
+    "premise": "Bruno descubre que alguien se ha comido su pizza y Luna culpa a un gato que no existe.",
+    "ending": "La última porción cae del pelo de Luna y la delata.",
+    "style": "soft_blocks",
+    "cast": [
+      {
+        "id": "bruno",
+        "name": "Bruno",
+        "personality": "Gruñón y dramático con la comida",
+        "voice_id": "default_87250baa043e5bba"
+      },
+      {
+        "id": "luna",
+        "name": "Luna",
+        "personality": "Simpática y pésima mentirosa",
+        "voice_id": "default_43e790fc116fd62a"
+      }
+    ]
+  },
+  "compliance": {
+    "ai_facts": ["script_or_copy", "stylized_graphics", "generic_synthetic_voice"],
+    "disclosure": {
+      "youtube": false,
+      "instagram": true,
+      "tiktok": true,
+      "x": false,
+      "eu_visible_notice": false
+    }
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "safe_zone": {
+      "top_px": 269,
+      "bottom_px": 672,
+      "left_px": 65,
+      "right_px": 120
+    }
+  },
+  "audio": {
+    "tts": {
+      "engine": "zonos3_mini",
+      "voice_id": "default_87250baa043e5bba"
+    },
+    "music_track": null,
+    "music_ducking": true,
+    "target_lufs": -16
+  },
+  "platform_copy": {
+    "youtube": {
+      "title": "¿Quién se ha comido mi pizza?",
+      "description": "Bruno y Luna."
+    },
+    "instagram": {
+      "caption": "¿Quién se ha comido mi pizza?"
+    },
+    "tiktok": {
+      "caption": "¿Quién se ha comido mi pizza?"
+    },
+    "x": {
+      "text": "¿Quién se ha comido mi pizza?"
+    }
+  },
+  "scenes": [
+    {
+      "id": "sc_acusa",
+      "renderer": "hyperframes",
+      "template": "captions",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 2.3,
+      "caption_text": "¿Quién se ha comido mi pizza?",
+      "tts_spoken_text": "¿Quién se ha comido mi pizza?",
+      "shot": {
+        "speaker": "bruno",
+        "set": "kitchen",
+        "camera": {
+          "framing": "wide",
+          "on": null
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "point",
+            "mood": "angry"
+          },
+          {
+            "id": "luna",
+            "action": "idle",
+            "mood": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_mentira",
+      "renderer": "hyperframes",
+      "template": "captions",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 3.2,
+      "caption_text": "Ni idea. Habrá sido el gato.",
+      "tts_spoken_text": "Ni idea. Habrá sido el gato.",
+      "shot": {
+        "speaker": "luna",
+        "set": "kitchen",
+        "camera": {
+          "framing": "close_up",
+          "on": "luna"
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "idle",
+            "mood": "angry"
+          },
+          {
+            "id": "luna",
+            "action": "shrug",
+            "mood": "smug"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_remate",
+      "renderer": "hyperframes",
+      "template": "captions",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 2.4,
+      "caption_text": "Luna, no tenemos gato.",
+      "tts_spoken_text": "Luna, no tenemos gato.",
+      "shot": {
+        "speaker": "bruno",
+        "set": "kitchen",
+        "camera": {
+          "framing": "medium",
+          "on": null
+        },
+        "actors": [
+          {
+            "id": "bruno",
+            "action": "think",
+            "mood": "surprised"
+          },
+          {
+            "id": "luna",
+            "action": "idle",
+            "mood": "scared"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -138,16 +138,11 @@
         ...scene.vars.title.split(/\s+/).flatMap((word, i) => {
           const span = document.createElement("span");
           span.textContent = word;
-          // The first word is there from frame 0, which is the cover.
-          if (i > 0)
-            span.animate(
-              [
-                { opacity: 0, transform: "translateY(50px) rotate(5deg) scale(.7)" },
-                { opacity: 1, transform: "rotate(-1deg) scale(1.08)", offset: 0.6 },
-                { opacity: 1, transform: "none" },
-              ],
-              { delay: i * 70, duration: 320, easing: "ease-out", fill: "both" },
-            );
+          // The whole title is there from frame 0, which is the cover. It never grows, so as not to leave the safe area.
+          span.animate(
+            [{ transform: "none" }, { transform: "translateY(16px) scale(.8)", offset: 0.35 }, { transform: "none" }],
+            { delay: 60 + i * 80, duration: 320, easing: "ease-out" },
+          );
           return [span, " "];
         }),
       );
@@ -165,6 +160,12 @@
       const COLORS = ["#4a1d8f", "#0b5d6b", "#7a1f5c", "#1d3fa8"];
       const pose = (shift, scale, tilt) =>
         `translateY(${shift.toFixed(1)}px) scale(${scale.toFixed(3)}) rotateY(${tilt}deg) rotateX(${Math.abs(tilt) / 3}deg)`;
+      /** Pixels inside the phone of a point given as "x y" in percent. */
+      const point = (text) => {
+        const [x, y] = text.split(" ").map((percent) => (Number(percent) / 100) * WIDTH);
+        return [x, (y * 844) / 390];
+      };
+      const near = (height, scale) => Math.min(TOP, FOCUS_Y - (height + 14) * scale);
       const place = (parent, name, x, y) => {
         const element = document.createElement("div");
         element.className = name;
@@ -173,9 +174,28 @@
         parent.append(element);
         return element;
       };
+      const ring = (x, height, at) =>
+        place(phone, "ring", x, height).animate(
+          [
+            { opacity: 1, transform: "scale(.4)" },
+            { opacity: 0, transform: "scale(3.2)" },
+          ],
+          { delay: at, duration: 420, easing: "ease-out" },
+        );
+      const burst = (x, height, at, i) => {
+        const left = 540 + (x - WIDTH / 2) * ZOOM;
+        const circle = place(document.querySelector("#bursts"), "burst", left, 479 + near(height, ZOOM) + (height + 14) * ZOOM);
+        circle.style.background = COLORS[i % COLORS.length];
+        circle.animate([{ transform: "scale(0)" }, { transform: "scale(20)" }], {
+          delay: at,
+          duration: 520,
+          easing: "cubic-bezier(.2, .6, .2, 1)",
+          fill: "both",
+        });
+      };
       // Keyframes of the whole scene: the camera dives before each tap, bounces on it and the screen changes.
       const camera = [
-        { transform: pose(TOP + 420, 0.8, -14), at: 0 },
+        { transform: pose(TOP + 110, 0.9, -14), at: 0 },
         { transform: pose(TOP - 14, 1.04, 5), at: 300 },
         { transform: pose(TOP, 1, 3), at: 440 },
       ];
@@ -213,14 +233,12 @@
           push(pose(TOP, 1, tilt), at);
           return;
         }
-        const [x, y] = tap.split(" ").map((percent) => (Number(percent) / 100) * WIDTH);
-        const height = (y * 844) / 390;
-        const near = (scale) => Math.min(TOP, FOCUS_Y - (height + 14) * scale);
+        const [x, height] = point(tap);
         const after = Math.min(260, gapAfter(i) / 3);
-        push(pose(near(ZOOM), ZOOM, 0), at - lead / 2);
-        push(pose(near(ZOOM), ZOOM, 0), at);
-        push(pose(near(ZOOM - PUNCH), ZOOM - PUNCH, 0), at + after * 0.3);
-        push(pose(near(ZOOM + PUNCH / 2), ZOOM + PUNCH / 2, tilt / 2), at + after);
+        push(pose(near(height, ZOOM), ZOOM, 0), at - lead / 2);
+        push(pose(near(height, ZOOM), ZOOM, 0), at);
+        push(pose(near(height, ZOOM - PUNCH), ZOOM - PUNCH, 0), at + after * 0.3);
+        push(pose(near(height, ZOOM + PUNCH / 2), ZOOM + PUNCH / 2, tilt / 2), at + after);
 
         const finger = place(phone, "finger", x, height);
         finger.animate(
@@ -232,23 +250,8 @@
           ],
           { delay: at - lead * 0.8, duration: lead, easing: "ease-out" },
         );
-        for (const wait of [0, 90])
-          place(phone, "ring", x, height).animate(
-            [
-              { opacity: 1, transform: "scale(.4)" },
-              { opacity: 0, transform: "scale(3.2)" },
-            ],
-            { delay: at + wait, duration: 420, easing: "ease-out" },
-          );
-        const left = 540 + (x - WIDTH / 2) * ZOOM;
-        const burst = place(document.querySelector("#bursts"), "burst", left, 479 + near(ZOOM) + (height + 14) * ZOOM);
-        burst.style.background = COLORS[i % COLORS.length];
-        burst.animate([{ transform: "scale(0)" }, { transform: "scale(20)" }], {
-          delay: at,
-          duration: 520,
-          easing: "cubic-bezier(.2, .6, .2, 1)",
-          fill: "both",
-        });
+        for (const wait of [0, 90]) ring(x, height, at + wait);
+        burst(x, height, at, i);
       });
 
       // It moves back so that the result is seen whole, and then goes to the figure or keeps approaching: it never stops.
@@ -258,14 +261,15 @@
         push(camera.at(-1).transform, since + Math.min(300, left * 0.2));
         push(pose(TOP, 0.97, 6), since + Math.min(650, left * 0.4));
       }
-      if (scene.vars.focus) {
-        const [, y] = scene.vars.focus.split(" ").map((percent) => (Number(percent) / 100) * WIDTH);
-        const height = (y * 844) / 390;
-        const near = (scale) => Math.min(TOP, FOCUS_Y - (height + 14) * scale);
-        const wait = since + Math.min(1100, left * 0.6);
-        push(camera.at(-1).transform, wait);
-        push(pose(near(1.6), 1.6, 0), wait + Math.min(350, left * 0.15));
-        push(pose(near(1.7), 1.7, -2), totalMs);
+      if (scene.focusTime !== null) {
+        const [x, height] = point(scene.vars.focus);
+        const arrival = scene.focusTime + Math.min(350, (totalMs - scene.focusTime) * 0.3);
+        push(camera.at(-1).transform, scene.focusTime);
+        push(pose(near(height, 1.68), 1.68, 0), arrival);
+        push(pose(near(height, 1.58), 1.58, 5), arrival + (totalMs - arrival) * 0.4);
+        push(pose(near(height, 1.72), 1.72, -5), totalMs);
+        for (let at = arrival; at < totalMs; at += 600) ring(x, height, at);
+        burst(x, height, arrival, taps.length);
       } else push(pose(TOP, 1.12, -3), totalMs);
       phone.animate(
         camera.map(({ transform, at }) => ({ transform, offset: Math.min(1, at / totalMs), easing: "cubic-bezier(.3, 0, .2, 1)" })),

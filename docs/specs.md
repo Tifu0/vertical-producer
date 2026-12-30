@@ -1,6 +1,6 @@
 # Technical specification · Vertical Studio v1
 
-Status: proposal of 2026-12-30, pending your review. Starting research: [RESEARCH_REPORT.md](RESEARCH_REPORT.md) (in Spanish). When this document and the report contradict each other, this document wins.
+Starting research: [RESEARCH_REPORT.md](RESEARCH_REPORT.md) (in Spanish). When this document and the report contradict each other, this document wins.
 
 **What goes here:** only what cannot be understood by reading the code: decisions, reasons, platform rules and what happens when something fails. The fields, types, tables and transitions are in [`packages/contracts`](../packages/contracts) and are not repeated. If a section becomes evident in the code, it is deleted in the same PR.
 
@@ -15,7 +15,7 @@ Status: proposal of 2026-12-30, pending your review. Starting research: [RESEARC
 | D5  | **Instagram and TikTok go out from the cloud**: both download the video from a URL, without binary streaming in Workers.                                                       | [`PULL_FROM_URL` in Inbox](https://developers.tiktok.com/doc/content-posting-api-reference-upload-video) and `video_url` on Instagram.                                                                                                                                                                                                       |
 | D6  | **Free subdomain `*.workers.dev`.** The Worker serves the MP4s from R2.                                                                                                        | There is no own domain.                                                                                                                                                                                                                                                                                                                      |
 | D7  | **If the cloud fails, the PC publishes** with the same code and the same lease.                                                                                                | Germán's decision. See §7.4.                                                                                                                                                                                                                                                                                                                 |
-| D8  | **GSAP forbidden.** Animation with CSS, WAAPI, Anime.js (MIT) and lottie-web (MIT).                                                                                            | Its [license](https://gsap.com/community/standard-license/) is not MIT/Apache/BSD. Possible exception through the process in `AGENTS.md`.                                                                                                                                                                                                    |
+| D8  | **GSAP forbidden.** Animation with CSS, WAAPI, Anime.js (MIT) and lottie-web (MIT).                                                                                            | Its [license](https://gsap.com/community/standard-license/) is not MIT/Apache/BSD. Possible exception through the process in [SECURITY_AND_COMPLIANCE.md §3.7](SECURITY_AND_COMPLIANCE.md#37-software-and-model-licenses).                                                                                                                   |
 | D9  | **The AI label is decided per platform and per criterion**, not by the fact of having used AI.                                                                                 | Germán's decision. See §6.                                                                                                                                                                                                                                                                                                                   |
 | D10 | **Batches in Spanish; the winner is localized into English** and published on the English account.                                                                             | Germán's decision: reuse each generation.                                                                                                                                                                                                                                                                                                    |
 | D11 | **Synthetic catalogue voice in v1.** Cloning Germán's voice is left for later.                                                                                                 | Germán's decision.                                                                                                                                                                                                                                                                                                                           |
@@ -76,17 +76,15 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 ## 3. Flows
 
-Germán uses the system for three flows. Everything after the manifest (render, QA, review, localization, publishing) is shared, and a flow only adds what the others cannot give it.
+What each flow is for and their order are in [PRODUCT.md](PRODUCT.md). Everything after the manifest (render, QA, review, localization, publishing) is shared, and a flow only adds what the others cannot give it.
 
-| Flow              | Starts from                           | Goal                | Mode                     | Section |
-| ----------------- | ------------------------------------- | ------------------- | ------------------------ | ------- |
-| **1 · Campaigns** | An app, a website or a product        | Users for his apps  | B · `zero_source`        | 3.2     |
-| **2 · Clipping**  | A long video, his or a creator's      | Monetizing accounts | A · `source_clip`        | 3.1     |
-| **3 · Stories**   | A script with a cast of 3D characters | Monetizing accounts | C · `story` (from S2-12) | 3.6     |
+| Flow              | Starts from                           | Mode                     | Section |
+| ----------------- | ------------------------------------- | ------------------------ | ------- |
+| **1 · Campaigns** | An app, a website or a product        | B · `zero_source`        | 3.2     |
+| **2 · Clipping**  | A long video, his or a creator's      | A · `source_clip`        | 3.1     |
+| **3 · Stories**   | A script with a cast of 3D characters | C · `story` (from S2-12) | 3.6     |
 
-**One profile per flow**, with its own accounts, voice and style: the audiences are different. The code is not split. It starts with **clipping in Spanish** on the four platforms, on a new channel. The other flows and English open their accounts once that works; until then §3.5 generates no English versions.
-
-**No flow fixes a topic.** Topic, tone, duration and audience arrive in each brief.
+Each flow has its own `profile`, with its accounts, voice and style. While English has no accounts, §3.5 generates no English versions.
 
 ### 3.1 Clipping · Mode A · `source_clip`
 
@@ -145,10 +143,10 @@ The derived version goes through the full QA and is queued without another appro
 
 ### 3.6 Stories · Mode C · `story`
 
-Designed, not built (S2-11 to S2-14).
+Script, cast and voices are built (S2-12). The 3D scenes (S2-13) and the batches (S2-14) are not.
 
-1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line says who speaks, what they do and what the camera shows.
-2. Each character has a fixed voice, model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
+1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line is one scene of the manifest, so it has one voice and one camera and can be corrected without touching the others. It says who speaks, what they do and what the camera shows. A speaker who is not in the shot is a narrator.
+2. Each character has its own voice, never shared with another in the same video, and a fixed model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
 3. The scenes are drawn with [Three.js](https://github.com/mrdoob/three.js) (MIT) inside a HyperFrames template. HyperFrames [asks for each frame by its time](https://hyperframes.heygen.com/concepts/frame-adapters) through the `hf-seek` event, so the animation is calculated from the time and never from a clock.
 4. The rest is the common path: voice, captions, music, QA and review.
 
@@ -162,7 +160,7 @@ Designed, not built (S2-11 to S2-14).
 
 **Limits set by the platforms:**
 
-- **Repetition.** YouTube [does not monetize](https://support.google.com/youtube/answer/1311392?hl=en) templated storylines, nor characters "put in the same situation over and over again with the same outcome". The premise and the ending of each published story are stored, and a new one that repeats both is rejected. A series with a different plot in each video is allowed.
+- **Repetition.** YouTube [does not monetize](https://support.google.com/youtube/answer/1311392?hl=en) templated storylines, nor characters "put in the same situation over and over again with the same outcome". `vs render` compares the premise and the ending of a new story with those of the approved ones and refuses it if both repeat, even reworded. It compares words in common, so a paraphrase with none in common gets through: the reviewer is the last filter. A series with a different plot in each video is allowed.
 - **Distress as bait.** Since July 2026 it [removes from its partner programme](https://techcrunch.com/2026/07/20/youtube-clarifies-policies-around-ai-slop-and-upsetting-videos/) channels dedicated to upsetting or manipulating the viewer, with or without AI. Drama is fine; animals or children suffering to win views are not.
 - **Children.** Cartoon characters and stories are among the [factors that make a video "made for kids"](https://support.google.com/youtube/answer/9528076?hl=en-GB), although none decides on its own. The contract sets `made_for_kids` to `false`, so stories are written for a general audience. A story really aimed at children cannot be published without changing that field first.
 - **AI label.** The current table (§6) already covers it: unrealistic animation with a generic voice is labelled on Instagram and TikTok, not on YouTube.
@@ -339,7 +337,7 @@ They come from what was learned on your channel and can be adjusted per profile:
 - _Ducking_ with `sidechaincompress`, 30 ms micro-fades at each cut. Before mixing, the voice is brought to -16 LUFS and the music to -24, and the voice takes about another 10 dB off it. That way the balance does not depend on how each file arrives.
 - The manifest sets the duration of each scene. If the voiceover does not fit, `vs render` fails before rendering and says what `duration_sec` each scene needs.
 - The captions come from `caption_text` and the transcription only provides the timings. In `captions` and `app_mockup` each word also stands out when it is spoken.
-- `vs render` adds the sound of each gesture of `app_mockup` by itself. They are not in the manifest, because their moment depends on the voice. They come from `assets/sfx`, whose licenses CI checks.
+- `vs render` adds the sound of each gesture of `app_mockup`, and of the zoom to `focus`, by itself. They are not in the manifest, because their moment depends on the voice. They come from `assets/sfx`, whose licenses CI checks.
 
 ### 8.6 Master
 

@@ -255,6 +255,22 @@ test("the three templates respect the safe area with long texts", async () => {
   expect(await safeZoneCheck(root, m)).toMatchObject({ measured: true, status: "pass" });
 }, 60_000);
 
+test("a word that pops stays inside the safe area", async () => {
+  ffmpeg(["-y", "-f", "lavfi", "-i", "testsrc2=s=600x1300", "-frames:v", "1", at("app.png")]);
+  const m = manifest();
+  const [intro, long] = ["Hola.", "Supercalifragilisticoespialidoso."];
+  // The check looks every 0.25 s: this duration puts the biggest size of the long word at that moment.
+  const duration_sec = (0.16 * (intro.length + long.length)) / intro.length;
+  const media_assets = ["workspace/app.png"];
+  const scene = { ...m.scenes[0], caption_text: `${intro} ${long}`, duration_sec, media_assets };
+  const template_vars = { title: "Tu cartera, de un vistazo" };
+  m.scenes = [
+    { ...scene, template: "captions" },
+    { ...scene, id: "sc_demo", template: "app_mockup", template_vars },
+  ];
+  expect(await safeZoneCheck(root, m)).toMatchObject({ measured: true, status: "pass" });
+}, 60_000);
+
 test("an unreadable manifest or incorrect usage produces no report", async () => {
   const broken = await qa("good.mp4", (m) => delete m.scenes);
   expect(broken.code).toBe(1);

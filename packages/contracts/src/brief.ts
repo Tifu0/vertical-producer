@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Archetype, Id, Locale, Platform, Rights, SCHEMA_VERSION } from "./common.js";
+import { StoryIdea } from "./story.js";
 
 const Base = z.strictObject({
   schema_version: z.literal(SCHEMA_VERSION),
@@ -45,6 +46,7 @@ export const CampaignBrief = z
         capture_origins: z.array(z.url({ protocol: /^https?$/ })).default([]),
       }),
     }),
+    Base.extend({ mode: z.literal("story"), story: StoryIdea }),
   ])
   .superRefine((b, ctx) => {
     if (b.duration_sec.min > b.duration_sec.max)

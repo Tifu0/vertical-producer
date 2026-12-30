@@ -11,6 +11,7 @@ import {
   URL_LIKE,
 } from "./common.js";
 import { AiFact, Disclosure, decideDisclosure } from "./disclosure.js";
+import { Shot, Story, storyProblems } from "./story.js";
 
 const Sfx = z.strictObject({
   asset: AssetPath,
@@ -61,6 +62,7 @@ const HyperframesScene = SceneBase.extend({
   template_vars: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
   media_assets: z.array(AssetPath).default([]),
   tts_spoken_text: SpokenText,
+  shot: Shot.optional(),
 });
 
 export const VariantManifest = z
@@ -84,6 +86,8 @@ export const VariantManifest = z
       "mistake",
       "before_after",
     ]),
+    /** Only in stories. */
+    story: Story.optional(),
     compliance: z.strictObject({ ai_facts: z.array(AiFact), disclosure: Disclosure }),
     canvas: z.strictObject({
       width: z.literal(1080),
@@ -137,6 +141,12 @@ export const VariantManifest = z
         if (s.crops.length < need) fail(["scenes", i, "crops"], `${s.layout} needs 2 crops`);
       }
     });
+    if ((m.mode === "story") !== (m.story !== undefined))
+      fail(["story"], "a story needs its cast and plot, and only a story has them");
+    if (m.story) {
+      const shots = m.scenes.map((s) => (s.renderer === "hyperframes" ? s.shot : undefined));
+      for (const problem of storyProblems(m.story, shots)) fail(problem.path, problem.message);
+    }
     const speaks = m.scenes.some((s) => s.renderer === "hyperframes");
     if (speaks && !m.audio.tts)
       fail(["audio", "tts"], "some scenes have a voiceover but the voice is missing");
@@ -152,3 +162,10 @@ export const VariantManifest = z
       fail(["derived_from"], "in v1 Spanish is the original and English the derived version");
   });
 export type VariantManifest = z.infer<typeof VariantManifest>;
+
+/** The voice of a scene: the one of its character in a story, and the only one of the video in the rest. */
+export function voiceOf(manifest: VariantManifest, scene: VariantManifest["scenes"][number]): string {
+  const speaker = scene.renderer === "hyperframes" ? scene.shot?.speaker : undefined;
+  const character = manifest.story?.cast.find(({ id }) => id === speaker);
+  return character?.voice_id ?? manifest.audio.tts?.voice_id ?? "";
+}
