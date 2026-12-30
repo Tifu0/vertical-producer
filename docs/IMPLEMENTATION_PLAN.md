@@ -120,13 +120,11 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 - **Before:** `sanitize` removes invisible, control and direction characters; without `--rights` it does not start; the original keeps its hash; the second ingest uses the cache; a word in the overlap is not duplicated.
 - **Done:** **[PC]** a 20 min video transcribed, with the time written down. There are two copies of yt-dlp on the PC: `vs doctor` must use the most recent one and warn.
 
-### S2-04 · Safe product inspection (Mode B)
+### S2-04 · Safe product inspection (Mode B) · Done
 
-- **Depends on:** S1-03.
-- **Files:** `packages/studio/src/campaign/inspect.ts`, `tests/fixtures/injection/*`.
-- **Reference:** method from [brag](https://github.com/latent-spaces/brag) (MIT): extract colours, texts and value proposition from the project itself. Its bundled assets are not used.
-- **Before:** README with hidden orders, HTML with invisible text, symbolic link to `~/.ssh`, a 200 MB file and a `.env` present. None reaches the output.
-- **Done:** `vs inspect <repo>` generates a `product_facts.json` of less than 40 KB without running anything.
+- **Includes:** `vs inspect <folder>` writes `workspace/products/<app>/product_facts.json` and copies up to eight images. `sanitize.ts` holds the cleaning and the detection of orders and credentials, shared with S2-03.
+- **Reference:** method from [brag](https://github.com/latent-spaces/brag) (MIT): extract colours, texts and value proposition from the project itself. No code or assets are copied.
+- **Known limit:** it reads local folders. Apps that build their texts with JavaScript, and URLs, need the browser of S2-06.
 
 ### S2-05 · Cutting and reframing
 

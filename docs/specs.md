@@ -87,7 +87,7 @@ Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_ca
 
 ### 3.2 Mode B · `zero_source`
 
-1. `vs inspect <repo|url>` extracts facts with deterministic code to `product_facts.json`: name, description, colours, fonts, screenshots and visible texts. Everything is marked as untrusted.
+1. `vs inspect <repo|url>` extracts facts with deterministic code to `product_facts.json`: name, description, colours, fonts, screenshots and visible texts. Everything is marked as untrusted. The texts are the ones a person would see: Chrome opens the README and the HTML without scripts or network and discards what the CSS hides. What looks like an order to an agent, a credential or an email is not copied: only its file and the count remain in `dropped`, and the agent must tell Germán. An app that builds its texts with JavaScript only contributes its README and metadata.
 2. `vs capture` records the app with Playwright at 390×844 with `deviceScaleFactor: 3`, only on URLs allowed in the brief and with demo data.
 3. The agent chooses an archetype and writes three manifests. Each claim about the product must cite an entry in `allowed_claims`.
 4. TTS, music from the local bank, CC0 SFX and render.
