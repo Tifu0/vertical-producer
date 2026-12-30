@@ -23,16 +23,14 @@ async function hyperframes(args: readonly string[]): Promise<string> {
     return stdout;
   } catch (error) {
     const { stdout = "", stderr = "" } = error as { stdout?: string; stderr?: string };
-    throw new Error(
-      `HyperFrames ha fallado: ${`${stdout}\n${stderr}`.trim().split("\n").slice(-15).join("\n")}`,
-    );
+    throw new Error(`HyperFrames failed: ${`${stdout}\n${stderr}`.trim().split("\n").slice(-15).join("\n")}`);
   }
 }
 
-/** El Chrome con el que renderiza HyperFrames, para medir con el mismo motor. */
+/** The Chrome that HyperFrames renders with, to measure with the same engine. */
 export const chromePath = async () => (await hyperframes(["browser", "path"])).trim();
 
-/** Renderiza un proyecto. La CSP impide que la página pida nada fuera del servidor local de HyperFrames. */
+/** Renders a project. The CSP stops the page from requesting anything outside the local HyperFrames server. */
 export async function renderProject(files: readonly ProjectFile[], output: string): Promise<void> {
   mkdirSync(dirname(output), { recursive: true });
   const project = mkdtempSync(join(dirname(output), "render-"));
@@ -43,7 +41,7 @@ export async function renderProject(files: readonly ProjectFile[], output: strin
         join(project, name),
         name === "index.html" ? data.toString("utf8").replace("<head>", `<head>\n${CSP}`) : data,
       );
-    // Sin GPU, el mismo proyecto da los mismos fotogramas en cualquier máquina.
+    // Without a GPU, the same project gives the same frames on any machine.
     const strict = ["--strict-all", "--no-best-effort", "--no-browser-gpu"];
     const args = ["render", project, "-o", partial, "--quality", "high", ...strict, "--quiet"];
     await hyperframes(args);

@@ -1,7 +1,7 @@
 import { measureLoudness } from "../master/measure.js";
 import { type Check, check } from "./check.js";
 
-/** El silencio total mide -Infinity, que no cabe en JSON. */
+/** Total silence measures -Infinity, which JSON cannot represent. */
 const measured = (value: number) => (Number.isFinite(value) ? value : String(value));
 
 export function loudnessChecks(file: string): Check[] {

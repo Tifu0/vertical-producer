@@ -3,10 +3,10 @@ import { transcribe } from "../audio/transcribe.js";
 import { addTrack, listTracks, MOODS } from "../audio/vault.js";
 import { withHeavyLock } from "../lock.js";
 
-/** Con qué se generó el banco. Al cambiar de modelo, las pistas anteriores conservan el suyo. */
-const GENERATOR = "ACE-Step 1.5 turbo Q8 con acestep.cpp dea01b4";
+/** What generated the bank. When the model changes, earlier tracks keep their own. */
+const GENERATOR = "ACE-Step 1.5 turbo Q8 with acestep.cpp dea01b4";
 
-/** `null` si los argumentos no son válidos. */
+/** `null` if the arguments are not valid. */
 export function parseVault(args: readonly string[]) {
   try {
     const { values, positionals } = parseArgs({

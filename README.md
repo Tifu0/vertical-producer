@@ -1,23 +1,23 @@
 # Vertical Studio
 
-Pipeline para crear, revisar y publicar vídeos verticales (9:16) en YouTube Shorts, Instagram Reels, TikTok y X. Un agente propone tres variantes, tú apruebas una y el sistema la publica.
+Pipeline to create, review and publish vertical videos (9:16) on YouTube Shorts, Instagram Reels, TikTok and X. An agent proposes three variants, you approve one and the system publishes it.
 
-En construcción: sprint 1 de 4.
+Under construction: sprint 1 of 4 complete.
 
-## Empezar
+## Getting started
 
-Necesitas Node 22.19 o superior, pnpm y FFmpeg en el `PATH`.
+You need Node 22.19 or later, pnpm, uv and FFmpeg in `PATH`.
 
 ```bash
 pnpm install
 pnpm verify
 ```
 
-## Documentación
+## Documentation
 
-| Archivo                                                            | Para qué                                         |
-| ------------------------------------------------------------------ | ------------------------------------------------ |
-| [AGENTS.md](AGENTS.md)                                             | Normas de trabajo del agente                     |
-| [docs/specs.md](docs/specs.md)                                     | Decisiones y reglas que no se deducen del código |
-| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)         | Tareas y criterios de aceptación                 |
-| [docs/SECURITY_AND_COMPLIANCE.md](docs/SECURITY_AND_COMPLIANCE.md) | Amenazas, licencias y etiquetado de IA           |
+| File                                                               | Purpose                                                   |
+| ------------------------------------------------------------------ | --------------------------------------------------------- |
+| [AGENTS.md](AGENTS.md)                                             | Working rules for the agent                               |
+| [docs/specs.md](docs/specs.md)                                     | Decisions and rules that cannot be inferred from the code |
+| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)         | Tasks and acceptance criteria                             |
+| [docs/SECURITY_AND_COMPLIANCE.md](docs/SECURITY_AND_COMPLIANCE.md) | Threats, licenses and AI labelling                        |

@@ -10,29 +10,29 @@ import { withHeavyLock } from "./lock.js";
 import { encodeMaster } from "./master/encode.js";
 import { databasePath, safePath } from "./paths.js";
 
-const USAGE = `Uso: vs <comando>
+const USAGE = `Usage: vs <command>
 
-  db migrate       crea o actualiza la base de datos local
-  doctor [--json]  comprueba herramientas, disco y base de datos
-  say [--dry-run] [--lang en] "<texto>"
-                   locuta el texto; con --dry-run solo enseña lo que dirá la voz
-  vault list [--mood <ánimo>] [--bpm 110-125]
-                   pistas del banco de música que se pueden usar
-  vault add <pista> --mood <ánimo> --bpm <tempo>
-                   comprueba, normaliza y guarda una pista generada
-  master <entrada> <salida>
-                   normaliza un vídeo al formato final
-  render <manifiesto> [--brief <json>]
-                   locuta, renderiza, mezcla y pasa el control de calidad
+  db migrate       create or update the local database
+  doctor [--json]  check tools, disk and database
+  say [--dry-run] [--lang en] "<text>"
+                   voice the text; with --dry-run only show what the voice will say
+  vault list [--mood <mood>] [--bpm 110-125]
+                   tracks in the music bank that can be used
+  vault add <track> --mood <mood> --bpm <tempo>
+                   check, normalize and store a generated track
+  master <input> <output>
+                   normalize a video to the final format
+  render <manifest> [--brief <json>]
+                   voice, render, mix and run quality control
   qa <mp4> --manifest <json> [--brief <json>]
-                   pasa los 21 controles y deja una hoja de contacto`;
+                   run the 21 checks and leave a contact sheet`;
 
 type Print = (line: string) => void;
 
 async function master(input: string, output: string, root: string, print: Print): Promise<number> {
   const [from, to] = [safePath(root, input), safePath(root, output)];
   await withHeavyLock(root, () => encodeMaster(from, to));
-  print(`Máster guardado en ${output}`);
+  print(`Master saved to ${output}`);
   return 0;
 }
 
@@ -45,7 +45,7 @@ async function orError(job: Promise<number>, print: Print): Promise<number> {
   }
 }
 
-/** Devuelve el código de salida: 0 bien, 1 fallo, 2 uso incorrecto. */
+/** Returns the exit code: 0 success, 1 failure, 2 incorrect usage. */
 export async function run(args: readonly string[], root: string, print: Print): Promise<number> {
   const [command, input, output] = args;
   const sayOptions = command === "say" ? parseSay(args.slice(1)) : null;
@@ -62,7 +62,7 @@ export async function run(args: readonly string[], root: string, print: Print): 
     case "db migrate": {
       const db = openDatabase(databasePath(root));
       try {
-        print(`Migraciones aplicadas: ${migrate(db, localMigrations())}`);
+        print(`Migrations applied: ${migrate(db, localMigrations())}`);
       } finally {
         db.close();
       }

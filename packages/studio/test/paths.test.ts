@@ -11,20 +11,20 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-test("acepta rutas propias, existan o no", () => {
+test("accepts own paths, whether or not they exist", () => {
   expect(safePath(dir, "workspace/renders/a.mp4")).toBe(join(dir, "workspace", "renders", "a.mp4"));
 });
 
-test.each(["workspace/../secreto", "../x", "/etc/passwd", "C:\\x", "packages/studio"])(
-  "rechaza %s",
+test.each(["workspace/../secret", "../x", "/etc/passwd", "C:\\x", "packages/studio"])(
+  "rejects %s",
   (path) => {
-    expect(() => safePath(dir, path)).toThrow("ruta no permitida");
+    expect(() => safePath(dir, path)).toThrow("path not allowed");
   },
 );
 
-test("rechaza un enlace en cualquier punto de la ruta", () => {
-  // «junction» no pide permisos de administrador en Windows.
-  symlinkSync(tmpdir(), join(dir, "workspace", "fuera"), "junction");
-  expect(() => safePath(dir, "workspace/fuera")).toThrow("enlace");
-  expect(() => safePath(dir, "workspace/fuera/a.mp4")).toThrow("enlace");
+test("rejects a link at any point of the path", () => {
+  // "junction" does not need administrator rights on Windows.
+  symlinkSync(tmpdir(), join(dir, "workspace", "outside"), "junction");
+  expect(() => safePath(dir, "workspace/outside")).toThrow("link");
+  expect(() => safePath(dir, "workspace/outside/a.mp4")).toThrow("link");
 });

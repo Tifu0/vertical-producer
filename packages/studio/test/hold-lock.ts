@@ -1,7 +1,7 @@
-/** Proceso auxiliar de lock.test.ts: retiene el bloqueo hasta que lo matan. */
+/** Helper process for lock.test.ts: holds the lock until it is killed. */
 import { withHeavyLock } from "../src/lock.js";
 
 await withHeavyLock(process.argv[2] ?? "", async () => {
-  console.log("retenido");
+  console.log("held");
   await new Promise((done) => setTimeout(done, 60_000));
 });

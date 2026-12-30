@@ -12,7 +12,7 @@ import { loudnessChecks } from "./loudness.js";
 import { safeZoneCheck } from "./safe-zone.js";
 import { contactSheet } from "./sheet.js";
 
-/** Tramos donde el manifiesto permite que la imagen no se mueva. */
+/** Ranges where the manifest allows the picture not to move. */
 function staticRanges(manifest: VariantManifest): Range[] {
   let at = 0;
   return manifest.scenes.flatMap((scene) => {
@@ -22,7 +22,7 @@ function staticRanges(manifest: VariantManifest): Range[] {
   });
 }
 
-/** Controles que solo miran el archivo de vídeo. */
+/** Checks that only look at the video file. */
 export function inspectVideo(root: string, mp4: string, manifest: VariantManifest): Check[] {
   const file = safePath(root, mp4);
   const { duration, checks } = containerChecks(file);

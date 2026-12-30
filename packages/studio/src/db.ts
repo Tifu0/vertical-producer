@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 export function openDatabase(path: string): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  // SQLite desactiva las claves foráneas en cada conexión nueva.
+  // SQLite disables foreign keys on every new connection.
   db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
   return db;
 }
@@ -23,12 +23,12 @@ export function schemaVersion(db: DatabaseSync): number {
   return Number(db.prepare("PRAGMA user_version").get()?.user_version);
 }
 
-/** Aplica las migraciones pendientes en una sola transacción. Devuelve cuántas. */
+/** Applies the pending migrations in a single transaction. Returns how many. */
 export function migrate(db: DatabaseSync, files: readonly string[]): number {
   db.exec("BEGIN IMMEDIATE");
   try {
     const current = schemaVersion(db);
-    if (current > files.length) throw new Error("la base de datos es de una versión más nueva de vs");
+    if (current > files.length) throw new Error("the database belongs to a newer version of vs");
     const pending = files.slice(current);
     for (const file of pending) db.exec(readFileSync(file, "utf8"));
     db.exec(`PRAGMA user_version = ${files.length}`);

@@ -18,7 +18,7 @@ for (const [locale, groups] of [
   });
 }
 
-test("una frase completa conserva su puntuación", () => {
+test("a full sentence keeps its punctuation", () => {
   expect(normalize("El 30/12/2026, por 49 €, ¿subes 21 fotos (o 3 vídeos)?", "es")).toBe(
     "El treinta de diciembre de dos mil veintiséis, por cuarenta y nueve euros, ¿subes veintiuna fotos (o tres vídeos)?",
   );
@@ -36,7 +36,7 @@ const anyText = fc.oneof(
 );
 
 test.each(["es", "en"] as const)(
-  "%s: la salida cumple SpokenText o avisa de que no hay nada que decir",
+  "%s: the output satisfies SpokenText or reports that there is nothing to say",
   (locale) => {
     fc.assert(
       fc.property(anyText, (text) => {
@@ -44,7 +44,7 @@ test.each(["es", "en"] as const)(
         try {
           spoken = normalize(text, locale);
         } catch (e) {
-          expect((e as Error).message).toMatch(/nada que decir|600 caracteres/);
+          expect((e as Error).message).toMatch(/nothing to say|600 characters/);
           return;
         }
         expect(SpokenText.safeParse(spoken).success).toBe(true);
@@ -54,6 +54,6 @@ test.each(["es", "en"] as const)(
   },
 );
 
-test("un texto que no cabe se rechaza en vez de recortarse", () => {
-  expect(() => normalize("999.999 ".repeat(60), "es")).toThrow("600 caracteres");
+test("a text that does not fit is rejected instead of cut", () => {
+  expect(() => normalize("999.999 ".repeat(60), "es")).toThrow("600 characters");
 });

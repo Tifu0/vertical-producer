@@ -45,32 +45,32 @@
       "package": "mdn-data",
       "version": "2.27.1",
       "license": "CC0-1.0",
-      "use": "Tablas de CSS que usa css-tree, dependencia de HyperFrames",
-      "reason": "CC0 equivale a dominio público y no impone obligaciones; HyperFrames no se instala sin ella",
+      "use": "CSS tables used by css-tree, a HyperFrames dependency",
+      "reason": "CC0 amounts to public domain and imposes no obligations; HyperFrames does not install without it",
       "approved": "Germán, 2026-12-30"
     },
     {
       "package": "tqdm",
       "version": "4.70.2",
       "license": "MPL-2.0 AND MIT",
-      "use": "Barra de progreso que importa faster-whisper",
-      "reason": "Se usa sin modificar y no se distribuye",
+      "use": "Progress bar imported by faster-whisper",
+      "reason": "Used unmodified and not distributed",
       "approved": "Germán, 2026-12-30"
     },
     {
       "package": "typing-extensions",
       "version": "4.16.0",
       "license": "PSF-2.0",
-      "use": "Tipos de Python para las dependencias de faster-whisper",
-      "reason": "Licencia permisiva equivalente a Python-2.0",
+      "use": "Python types for the faster-whisper dependencies",
+      "reason": "Permissive license equivalent to Python-2.0",
       "approved": "Germán, 2026-12-30"
     },
     {
       "package": "numpy",
       "version": "2.6.0",
       "license": "BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0",
-      "use": "Muestras de audio para faster-whisper",
-      "reason": "Lo único fuera de la lista es CC0, dominio público",
+      "use": "Audio samples for faster-whisper",
+      "reason": "The only part outside the list is CC0, public domain",
       "approved": "Germán, 2026-12-30"
     }
   ]

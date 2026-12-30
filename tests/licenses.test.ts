@@ -21,22 +21,22 @@ const asset = (change: Partial<Asset> = {}): Asset => ({
   ...change,
 });
 
-test("un proyecto limpio pasa", () => {
+test("a clean project passes", () => {
   expect(check({})).toEqual([]);
 });
 
 test.each<[string, Partial<Input>, string]>([
   ["GPL", pkg("libre", "GPL-3.0-only"), "libre"],
   ["AGPL", pkg("red", "AGPL-3.0"), "red"],
-  ["licencia desconocida", pkg("raro", "Unknown"), "raro"],
-  ["MPL en producción", pkg("mpl", "MPL-2.0"), "mpl"],
-  ["AND con una parte bloqueada", pkg("mixto", "MIT AND GPL-2.0"), "mixto"],
-  ["kokoro-onnx en el archivo de bloqueo", { lockedNames: ["kokoro-onnx"] }, "kokoro-onnx"],
+  ["unknown license", pkg("odd", "Unknown"), "odd"],
+  ["MPL in production", pkg("mpl", "MPL-2.0"), "mpl"],
+  ["AND with a blocked part", pkg("mixed", "MIT AND GPL-2.0"), "mixed"],
+  ["kokoro-onnx in the lockfile", { lockedNames: ["kokoro-onnx"] }, "kokoro-onnx"],
   ["ultralytics", { lockedNames: ["ultralytics"] }, "ultralytics"],
-  ["nombre con otra grafía de PyPI", { lockedNames: ["Kokoro_ONNX"] }, "Kokoro_ONNX"],
-  ["un paquete del ámbito de Remotion", { lockedNames: ["@remotion/player"] }, "@remotion/player"],
+  ["name with another PyPI spelling", { lockedNames: ["Kokoro_ONNX"] }, "Kokoro_ONNX"],
+  ["a package from the Remotion scope", { lockedNames: ["@remotion/player"] }, "@remotion/player"],
   [
-    "GSAP por CDN en una composición",
+    "GSAP from a CDN in a composition",
     {
       sources: [
         { path: "compositions/a/index.html", text: '<script src="https://cdn/x/gsap.min.js"></script>' },
@@ -44,15 +44,15 @@ test.each<[string, Partial<Input>, string]>([
     },
     "compositions/a/index.html",
   ],
-  ["recurso sin entrada", { assetFiles: { "sfx/pop.wav": SHA } }, "sfx/pop.wav"],
+  ["asset without an entry", { assetFiles: { "sfx/pop.wav": SHA } }, "sfx/pop.wav"],
   [
-    "recurso cambiado",
+    "changed asset",
     { assetFiles: { "sfx/pop.wav": "b".repeat(64) }, assets: { "sfx/pop.wav": asset() } },
     "sfx/pop.wav",
   ],
-  ["entrada sin archivo", { assets: { "sfx/pop.wav": asset() } }, "sfx/pop.wav"],
+  ["entry without a file", { assets: { "sfx/pop.wav": asset() } }, "sfx/pop.wav"],
   [
-    "efecto CC-BY",
+    "CC-BY effect",
     {
       assetFiles: { "sfx/pop.wav": SHA },
       assets: { "sfx/pop.wav": asset({ license: "CC-BY-4.0" }) },
@@ -60,41 +60,41 @@ test.each<[string, Partial<Input>, string]>([
     "sfx/pop.wav",
   ],
   [
-    "OFL fuera de tipografías",
+    "OFL outside fonts",
     { assetFiles: { "sfx/pop.wav": SHA }, assets: { "sfx/pop.wav": asset({ license: "OFL-1.1" }) } },
     "sfx/pop.wav",
   ],
-])("bloquea %s", (_name, change, culprit) => {
+])("blocks %s", (_name, change, culprit) => {
   const problems = check(change);
   expect(problems).toHaveLength(1);
   expect(problems[0]).toContain(culprit);
 });
 
 test.each<[string, Partial<Input>]>([
-  ["elegir la opción permisiva de un OR", pkg("dual", "(MIT OR GPL-3.0)")],
-  ["MPL en herramientas de desarrollo", pkg("lightningcss", "MPL-2.0", true)],
-  ["un efecto CC0", { assetFiles: { "sfx/pop.wav": SHA }, assets: { "sfx/pop.wav": asset() } }],
+  ["choosing the permissive option of an OR", pkg("dual", "(MIT OR GPL-3.0)")],
+  ["MPL in development tools", pkg("lightningcss", "MPL-2.0", true)],
+  ["a CC0 effect", { assetFiles: { "sfx/pop.wav": SHA }, assets: { "sfx/pop.wav": asset() } }],
   [
-    "una fuente OFL",
+    "an OFL font",
     { assetFiles: { "fonts/a.woff2": SHA }, assets: { "fonts/a.woff2": asset({ license: "OFL-1.1" }) } },
   ],
-])("admite %s", (_name, change) => {
+])("allows %s", (_name, change) => {
   expect(check(change)).toEqual([]);
 });
 
-test("una excepción vale para una versión exacta", () => {
+test("an exception applies to one exact version", () => {
   const exceptions = [
-    { package: "raro", version: "1.0.0", license: "LGPL-3.0", use: "u", reason: "r", approved: "2027-01-01" },
+    { package: "odd", version: "1.0.0", license: "LGPL-3.0", use: "u", reason: "r", approved: "2027-01-01" },
   ];
   const withException = { ...policy, exceptions };
-  expect(checkLicenses({ ...clean, ...pkg("raro", "LGPL-3.0") }, withException)).toEqual([]);
-  const newer = [{ name: "raro", version: "2.0.0", license: "LGPL-3.0", dev: false }];
+  expect(checkLicenses({ ...clean, ...pkg("odd", "LGPL-3.0") }, withException)).toEqual([]);
+  const newer = [{ name: "odd", version: "2.0.0", license: "LGPL-3.0", dev: false }];
   expect(checkLicenses({ ...clean, packages: newer }, withException)).toHaveLength(1);
 });
 
-test("los nombres largos de PyPI se comparan como SPDX", () => {
+test("long PyPI names are compared as SPDX", () => {
   expect(check(pkg("a", fromPyPI("MIT License", "a@1")))).toEqual([]);
   expect(check(pkg("b", fromPyPI("GNU General Public License v3 (GPLv3)", "b@1")))).toHaveLength(1);
   expect(check(pkg("colorama", fromPyPI("BSD License", "colorama@0.4.6")))).toEqual([]);
-  expect(check(pkg("otro", fromPyPI("BSD License", "otro@1")))).toHaveLength(1);
+  expect(check(pkg("other", fromPyPI("BSD License", "other@1")))).toHaveLength(1);
 });

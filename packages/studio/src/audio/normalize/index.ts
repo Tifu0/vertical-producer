@@ -19,14 +19,14 @@ const CURRENCY: Record<string, Currency> = {
 };
 const DOMAIN = "com|es|io|app|dev|net|org|ai|co|me|gg|ly|tv|js";
 
-/** Con prefijo internacional, o en los grupos habituales de España y Estados Unidos. */
+/** With an international prefix, or in the usual groupings of Spain and the United States. */
 const PHONE =
   /(?<![\d.,-])(?:\+\d{1,3}[ -]?\d(?:[ -]?\d){6,11}|[6-9]\d{2} \d{3} (?!000)\d{3}|\d{3}-\d{3}-\d{4})(?!\d|\s?[%€$£]|[ .,-]\d)/g;
 
-/** Más allá de quince cifras se pierde precisión; con ceros delante es un código. */
+/** Beyond fifteen digits precision is lost; with leading zeros it is a code. */
 const isCode = (int: string) => int.length > 15 || /^0\d/.test(int);
 
-/** `null` si no es un número, sino una versión o una enumeración: 2.1.3, 1,2,3. */
+/** `null` if it is not a number but a version or a list: 2.1.3, 1,2,3. */
 function parse(token: string, group: "." | ","): Parsed | null {
   const seps = token.match(/[.,]/g) ?? [];
   const last = seps.at(-1) as "." | "," | undefined;
@@ -80,7 +80,7 @@ function datesAndTimes(text: string, lang: Language): string {
     .replace(
       /(?<![\d./-])(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-]|\.\d)/g,
       (w, a: string, sep, b: string, y: string) => {
-        // «1.2.10» es una versión: con puntos solo es fecha si el año va completo.
+        // "1.2.10" is a version: with dots it is only a date if the year is complete.
         if (sep === "." && y.length === 2) return w;
         const monthFirst = lang.dateOrder === "mdy" ? Number(a) <= 12 : Number(b) > 12;
         return monthFirst ? say(w, Number(b), Number(a), y) : say(w, Number(a), Number(b), y);
@@ -126,7 +126,7 @@ function amounts(text: string, lang: Language): string {
       .replace(/(\d\s?[%€$£]?)(?:[-–—]| [-–—] )(?=[€$£]?\d)/g, `$1 ${words.to} `)
       .replace(/(?<![\p{L}\d])[-−](?=[€$£]?\d)/gu, `${words.minus} `)
       .replace(/(\d)\s?[x×]\s?(?=\d)/g, `$1 ${words.by} `)
-      // El símbolo delante es formato anglosajón: «$1,500» son mil quinientos también en español.
+      // A leading symbol is the English format: "$1,500" is fifteen hundred in Spanish too.
       .replace(
         new RegExp(String.raw`([€$£])\s?${NUM}${MAGNITUDE}`, "gu"),
         (w, c, n, m) =>
@@ -148,7 +148,7 @@ function amounts(text: string, lang: Language): string {
         const [one, many] = lang.units[u] ?? ["", ""];
         return read(n, (v) => lang.quantity(v, one, many)) ?? w;
       })
-      // 2K, 4K y 8K son resoluciones, no miles.
+      // 2K, 4K and 8K are resolutions, not thousands.
       .replace(
         /(?<![\d.,])(?![248]K)(\d+(?:[.,]\d+)?)(k|K|M)(?![\p{L}\d])/gu,
         (w, n, m, at: number, all: string) =>
@@ -169,7 +169,7 @@ function spell(text: string, lang: Language): string {
     .replace(/(?<=\d)-?(?=\p{L})/gu, " ")
     .replace(/(?<!\p{L})(\p{Lu}{2,6})(s?)(?!\p{L})/gu, (word, caps: string, plural: string) => {
       if (/[AEIOUYÁÉÍÓÚ]/.test(caps) && !lang.spelled.has(caps)) return word;
-      // En español las siglas no cambian en plural: «los pe de efe».
+      // Spanish acronyms do not change in the plural: «los pe de efe».
       return letters(caps) + (lang === en ? plural : "");
     });
 }
@@ -191,13 +191,13 @@ function numbers(text: string, lang: Language): string {
 }
 
 /**
- * Convierte un texto en lo que debe decir la voz: sin cifras ni símbolos.
- * Lanza un error si no queda nada que decir o si no cabe en una escena.
+ * Turns a text into what the voice must say: no digits or symbols.
+ * Throws if there is nothing left to say or if it does not fit in a scene.
  */
 export function normalize(text: string, locale: keyof typeof LANGUAGES): string {
   const lang: Language = LANGUAGES[locale];
   let t = text
-    // Miles separados con espacio. Con uno normal solo si acaba en 000, para no confundirlo con un teléfono.
+    // Thousands separated by a space. With a plain one only if it ends in 000, so it is not mistaken for a phone number.
     .replace(/(?<=\d)[\u00a0\u202f\u2009](?=\d{3}(?!\d))/g, "")
     .replace(/(?<![\d.,])\d{1,3}(?: \d{3})* 000(?![\d.,]*\d)/g, (n) => n.replaceAll(" ", ""))
     .replace(PHONE, (phone) =>
@@ -209,7 +209,7 @@ export function normalize(text: string, locale: keyof typeof LANGUAGES): string 
     .replace(/[™®©]/g, "")
     .replace(/\bC#/g, "C sharp")
     .replace(/(\d)([½⅓⅔¼¾])/g, `$1 ${lang.words.and} $2`);
-  // NFKC convierte «º» en «o» y «m²» en «m2»: las reglas propias van antes.
+  // NFKC turns "º" into "o" and "m²" into "m2": the language's own rules go first.
   t = lang
     .before(t)
     .replace(/(?<=\d)[²³]/g, " ")
@@ -223,9 +223,9 @@ export function normalize(text: string, locale: keyof typeof LANGUAGES): string 
     .replace(/\s+/g, " ")
     .replace(/ (?=[,.;:!?)»])/g, "")
     .trim();
-  if (!/\p{L}/u.test(t)) throw new Error(`No hay nada que decir en «${text}»`);
+  if (!/\p{L}/u.test(t)) throw new Error(`There is nothing to say in "${text}"`);
   if (!SpokenText.safeParse(t).success) {
-    throw new Error(`El texto hablado ocupa ${t.length} y el máximo es de 600 caracteres por escena`);
+    throw new Error(`The spoken text takes ${t.length} and the maximum is 600 characters per scene`);
   }
   return t;
 }

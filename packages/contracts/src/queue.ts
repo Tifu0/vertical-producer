@@ -1,6 +1,6 @@
 /**
- * Reclama un único trabajo vencido. Es una sola sentencia a propósito: si dos
- * ejecutores (Worker y PC) compiten, solo uno recibe la fila.
+ * Claims a single due job. It is one statement on purpose: if two
+ * runners (Worker and PC) compete, only one gets the row.
  */
 export const CLAIM_JOB_SQL = `
 UPDATE publish_jobs

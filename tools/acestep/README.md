@@ -1,24 +1,24 @@
-# Generar música con ACE-Step en Windows
+# Generating music with ACE-Step on Windows
 
-Solo hace falta para ampliar el banco: `vs` usa las pistas ya guardadas en `workspace/music`. Usa la gráfica con Vulkan, sin CUDA. Necesita Visual Studio 2022 con C++, CMake, Ninja, Python 3 y Git Bash. Ocupa unos 6 GB.
+Only needed to extend the bank: `vs` uses the tracks already stored in `workspace/music`. It uses the GPU through Vulkan, without CUDA. It needs Visual Studio 2022 with C++, CMake, Ninja, Python 3 and Git Bash. It takes about 6 GB.
 
-| Pieza                                                                 | Licencia         |
-| --------------------------------------------------------------------- | ---------------- |
-| [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) y ggml  | MIT              |
-| [Modelos GGUF](https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF) | MIT              |
-| shaderc y spirv-tools (solo al compilar)                              | Apache-2.0       |
-| glslang (solo al compilar)                                            | BSD-3-Clause     |
-| Cabeceras de Vulkan y SPIR-V (solo al compilar)                       | Apache-2.0 y MIT |
+| Piece                                                                  | License            |
+| ---------------------------------------------------------------------- | ------------------ |
+| [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) and ggml | MIT                |
+| [GGUF models](https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF)   | MIT                |
+| shaderc and spirv-tools (build only)                                   | Apache-2.0         |
+| glslang (build only)                                                   | BSD-3-Clause       |
+| Vulkan and SPIR-V headers (build only)                                 | Apache-2.0 and MIT |
 
-`sin-minimp3.patch` quita la lectura y escritura de MP3, porque ese código es CC0 y la política no lo admite.
+`no-minimp3.patch` removes MP3 reading and writing, because that code is CC0 and the policy does not allow it.
 
-## Instalar
+## Install
 
-En Git Bash, desde la raíz del repositorio:
+In Git Bash, from the root of the repository:
 
 ```bash
 mkdir -p workspace/build/acestep && cp tools/acestep/* workspace/build/acestep/ && cd workspace/build/acestep
-bash preparar.sh
+bash prepare.sh
 MSYS_NO_PATHCONV=1 cmd.exe /c '.\build.cmd'
 uvx --from huggingface_hub hf download Serveurperso/ACE-Step-1.5-GGUF \
   acestep-v15-turbo-Q8_0.gguf Qwen3-Embedding-0.6B-Q8_0.gguf acestep-5Hz-lm-1.7B-Q8_0.gguf vae-BF16.gguf \
@@ -31,9 +31,9 @@ cd models && sha256sum -c - <<'SUMS'
 SUMS
 ```
 
-## Generar una pista
+## Generate a track
 
-`pista.json`:
+`track.json`:
 
 ```json
 {
@@ -53,18 +53,18 @@ SUMS
 ```
 
 ```bash
-export GGML_VK_VISIBLE_DEVICES=1   # qué gráfica usar; en el portátil de Germán, 1 es la NVIDIA
-build/ace-lm.exe    --models models --request pista.json  --device Vulkan0 --max-seq 2048    # crea pista0.json
-build/ace-synth.exe --models models --request pista0.json --device Vulkan0 --vae-chunk 256   # crea pista00.wav
+export GGML_VK_VISIBLE_DEVICES=1   # which GPU to use; on Germán's laptop, 1 is the NVIDIA
+build/ace-lm.exe    --models models --request track.json  --device Vulkan0 --max-seq 2048    # creates track0.json
+build/ace-synth.exe --models models --request track0.json --device Vulkan0 --vae-chunk 256   # creates track00.wav
 ```
 
-- No nombres artistas ni canciones en `caption`.
-- Una pista de 60 s tarda de 21 a 30 s y usa hasta 2,5 GB de memoria gráfica.
-- Dos de cada tres acaban en silencio y muchas pasan de 0 dBFS. `vs vault add` recorta el final e iguala el volumen.
-- Escúchala antes de guardarla: la detección de voz no es fiable con coros ni tarareos.
+- Do not name artists or songs in `caption`.
+- A 60 s track takes 21 to 30 s and uses up to 2.5 GB of GPU memory.
+- Two out of three end in silence and many exceed 0 dBFS. `vs vault add` trims the end and evens out the volume.
+- Listen to it before storing it: voice detection is not reliable with choirs or humming.
 
 ```bash
-pnpm vs vault add workspace/build/acestep/pista00.wav --mood upbeat --bpm 115
+pnpm vs vault add workspace/build/acestep/track00.wav --mood upbeat --bpm 115
 ```
 
-Al cambiar de generador, actualiza `GENERATOR` en `packages/studio/src/commands/vault.ts`.
+When changing the generator, update `GENERATOR` in `packages/studio/src/commands/vault.ts`.

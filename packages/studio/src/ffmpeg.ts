@@ -4,11 +4,11 @@ function runTool(tool: "ffmpeg" | "ffprobe", args: readonly string[]) {
   const result = spawnSync(tool, args, { encoding: "utf8", maxBuffer: 64 * 1024 ** 2, windowsHide: true });
   if (result.error) throw result.error;
   if (result.status !== 0)
-    throw new Error(`${tool} ha fallado: ${result.stderr.trim().split("\n").slice(-5).join("\n")}`);
+    throw new Error(`${tool} failed: ${result.stderr.trim().split("\n").slice(-5).join("\n")}`);
   return result;
 }
 
-/** Ejecuta FFmpeg y devuelve su registro, que es donde los filtros escriben las medidas. */
+/** Runs FFmpeg and returns its log, which is where the filters write their measurements. */
 export const ffmpeg = (args: readonly string[]): string =>
   runTool("ffmpeg", ["-hide_banner", "-nostdin", "-nostats", ...args]).stderr;
 

@@ -7,7 +7,7 @@ import { qualityReport } from "../qa/index.js";
 
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 
-/** `null` si los argumentos no son válidos. */
+/** `null` if the arguments are not valid. */
 export function parseQa(args: readonly string[]) {
   try {
     const { values, positionals } = parseArgs({

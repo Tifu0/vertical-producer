@@ -29,11 +29,11 @@ export const JOB = {
 
 type Machine = Readonly<Record<string, readonly string[]>>;
 export function assertTransition(m: Machine, from: string, to: string): void {
-  if (!m[from]?.includes(to)) throw new Error(`transición no permitida: ${from} -> ${to}`);
+  if (!m[from]?.includes(to)) throw new Error(`transition not allowed: ${from} -> ${to}`);
 }
 
 export const MAX_ATTEMPTS = 6;
-/** 1, 2, 4, 8, 16 min… con tope de 1 h y ±20 % de variación. `rnd` en [0,1). */
+/** 1, 2, 4, 8, 16 min… capped at 1 h, with ±20% jitter. `rnd` in [0,1). */
 export function backoffMs(attempt: number, rnd: number): number {
   return Math.round(Math.min(60_000 * 2 ** (attempt - 1), 3_600_000) * (0.8 + 0.4 * rnd));
 }

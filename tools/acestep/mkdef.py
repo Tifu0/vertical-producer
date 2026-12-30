@@ -1,4 +1,4 @@
-"""Lista las funciones de vulkan-1.dll para crear su biblioteca de enlace sin instalar el SDK."""
+"""List the functions in vulkan-1.dll to create its import library without installing the SDK."""
 
 import re
 import subprocess
@@ -9,6 +9,6 @@ exports = subprocess.run(
 ).stdout
 names = re.findall(r"^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]{8}\s+(vk\w+)", exports, re.MULTILINE)
 if len(names) < 100:
-    sys.exit(f"solo se han encontrado {len(names)} funciones de Vulkan")
+    sys.exit(f"only {len(names)} Vulkan functions were found")
 with open(sys.argv[2], "w") as out:
     out.write("LIBRARY vulkan-1\nEXPORTS\n" + "\n".join(names) + "\n")

@@ -33,7 +33,7 @@ const Crop = z.strictObject({
   h: z.int().min(2),
 });
 
-/** Tramo de un vídeo existente. Conserva su audio, por eso no hay texto para TTS. */
+/** Section of an existing video. It keeps its audio, so there is no text for TTS. */
 const ClipScene = SceneBase.extend({
   renderer: z.literal("clip"),
   source_sha256: Sha256,
@@ -108,28 +108,28 @@ export const VariantManifest = z
     const fail = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: "custom", path, message });
     const total = m.scenes.reduce((s, x) => s + x.duration_sec, 0);
-    if (total < 3 || total > 180) fail(["scenes"], `duración total ${total.toFixed(2)} s fuera de 3-180`);
-    if (new Set(m.scenes.map((s) => s.id)).size !== m.scenes.length)
-      fail(["scenes"], "id de escena repetido");
+    if (total < 3 || total > 180) fail(["scenes"], `total duration ${total.toFixed(2)} s is outside 3-180`);
+    if (new Set(m.scenes.map((s) => s.id)).size !== m.scenes.length) fail(["scenes"], "duplicate scene id");
     m.scenes.forEach((s, i) => {
       if (s.renderer === "clip") {
         if (Math.abs(s.out_sec - s.in_sec - s.duration_sec) > 0.05)
-          fail(["scenes", i, "duration_sec"], "no coincide con out_sec - in_sec");
+          fail(["scenes", i, "duration_sec"], "does not match out_sec - in_sec");
         const need = s.layout === "split_v" || s.layout === "screen_over_cam" ? 2 : 0;
-        if (s.crops.length < need) fail(["scenes", i, "crops"], `${s.layout} necesita 2 recortes`);
+        if (s.crops.length < need) fail(["scenes", i, "crops"], `${s.layout} needs 2 crops`);
       }
     });
     const speaks = m.scenes.some((s) => s.renderer === "hyperframes");
-    if (speaks && !m.audio.tts) fail(["audio", "tts"], "hay escenas con locución y falta la voz");
+    if (speaks && !m.audio.tts)
+      fail(["audio", "tts"], "some scenes have a voiceover but the voice is missing");
     const voiceFacts = ["generic_synthetic_voice", "own_cloned_voice"] as const;
     if (m.audio.tts && !voiceFacts.some((f) => m.compliance.ai_facts.includes(f)))
-      fail(["compliance", "ai_facts"], "se usa TTS y no consta");
+      fail(["compliance", "ai_facts"], "TTS is used but not declared");
     const expected = decideDisclosure(m.compliance.ai_facts);
     for (const k of Object.keys(expected) as (keyof typeof expected)[])
       if (expected[k] && !m.compliance.disclosure[k])
-        fail(["compliance", "disclosure", k], "se puede añadir una etiqueta, pero no quitar una obligatoria");
-    if (URL_LIKE.test(m.platform_copy.x.text)) fail(["platform_copy", "x", "text"], "sin enlaces en X");
+        fail(["compliance", "disclosure", k], "a label can be added, but a required one cannot be removed");
+    if (URL_LIKE.test(m.platform_copy.x.text)) fail(["platform_copy", "x", "text"], "no links on X");
     if ((m.derived_from === null) !== (m.locale === "es"))
-      fail(["derived_from"], "en v1 el español es el original y el inglés la derivada");
+      fail(["derived_from"], "in v1 Spanish is the original and English the derived version");
   });
 export type VariantManifest = z.infer<typeof VariantManifest>;

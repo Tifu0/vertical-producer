@@ -11,21 +11,21 @@ test.each([
   ["workspace/studio.db", ""],
   ["assets/master.mp4", ""],
   [".env.local", ""],
-  ["a.ts", "// TO" + "DO: luego"],
+  ["a.ts", "// TO" + "DO: later"],
   ["a.ts", "// @ts-" + "ignore"],
-])("detecta %s", (path, text) => {
+])("detects %s", (path, text) => {
   expect(violations([{ path, text }])).toHaveLength(1);
 });
 
-test("admite un pendiente con número de tarea", () => {
-  expect(violations([{ path: "a.ts", text: "// TO" + "DO S1-05: medir" }])).toEqual([]);
+test("allows a TODO with a task number", () => {
+  expect(violations([{ path: "a.ts", text: "// TO" + "DO S1-05: measure" }])).toEqual([]);
 });
 
-test("el repositorio cumple las reglas", () => {
+test("the repository follows the rules", () => {
   expect(violations(tracked.map(read))).toEqual([]);
 });
 
-test("los enlaces locales de la documentación existen", () => {
+test("the local links in the documentation exist", () => {
   const broken = tracked
     .filter((f) => f.endsWith(".md"))
     .flatMap((file) => {

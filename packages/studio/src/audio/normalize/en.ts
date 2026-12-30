@@ -39,7 +39,7 @@ function cardinal(n: number): string {
 const ordinal = (n: number) =>
   cardinal(n).replace(/[a-z]+$/, (last) => IRREGULAR[last] ?? `${last.replace(/y$/, "ie")}th`);
 
-/** 2026 → «twenty twenty-six», 1905 → «nineteen oh five», 2005 → «two thousand five». */
+/** 2026 → "twenty twenty-six", 1905 → "nineteen oh five", 2005 → "two thousand five". */
 function year(n: number): string {
   if (n < 1100 || n > 2099 || (n >= 2000 && n < 2010)) return cardinal(n);
   const rest = n % 100;
@@ -70,7 +70,7 @@ const magnitude: Language["magnitude"] = (n, m) => {
 };
 
 function time(hour: number, minute: number, period?: "a" | "p"): string {
-  // En inglés hablado se usan 12 horas: a partir de las 13, o a las 0, hace falta decir AM o PM.
+  // Spoken English uses a 12-hour clock: from 13 onwards, or at 0, AM or PM must be said.
   const suffix = period ?? (hour === 0 || hour === 24 ? "a" : hour > 12 ? "p" : undefined);
   const base = cardinal(hour % 12 || 12);
   const clock = minute ? `${base} ${minute < 10 ? "oh " : ""}${cardinal(minute)}` : base;
@@ -181,7 +181,7 @@ export const en: Language = {
       .replace(/\/\s?mo\b/g, " per month"),
   number: (n) => {
     const value = Number(n.int);
-    // Entre 1900 y 2099 casi siempre es un año; las cantidades de ese tamaño suelen llevar coma.
+    // Between 1900 and 2099 it is almost always a year; quantities of that size usually have a comma.
     return !n.frac && value >= 1900 && value <= 2099 ? year(value) : spoken(n);
   },
   quantity,

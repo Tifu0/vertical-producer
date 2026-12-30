@@ -1,7 +1,7 @@
 [project]
 name = "vs-media"
 version = "0.0.0"
-description = "Reconocimiento de voz y visión de Vertical Studio"
+description = "Speech recognition and vision for Vertical Studio"
 requires-python = ">=3.12"
 dependencies = ["faster-whisper==1.2.1"]
 
@@ -10,7 +10,7 @@ dev = ["pip-licenses==5.5.0", "pytest==9.0.2", "ruff==0.14.10"]
 
 [tool.uv]
 package = false
-# La rueda de PyAV incluye x264 y x265, que son GPL. No se instala: el audio lo descodifica el FFmpeg del sistema.
+# The PyAV wheel bundles x264 and x265, which are GPL. It is not installed: the system FFmpeg decodes the audio.
 override-dependencies = ["av ; sys_platform == 'never'"]
 
 [tool.ruff]

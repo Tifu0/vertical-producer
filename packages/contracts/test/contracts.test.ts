@@ -28,70 +28,70 @@ const changed = (base: () => any, edit: (m: any) => void) => {
 };
 
 describe("VariantManifest", () => {
-  test("acepta los dos modos", () => {
+  test("accepts both modes", () => {
     expect(VariantManifest.safeParse(manifest()).error).toBeUndefined();
     expect(VariantManifest.safeParse(clipManifest()).error).toBeUndefined();
   });
 
   test.each<[string, () => any, (m: any) => void]>([
     [
-      "cifras en el texto hablado",
+      "digits in the spoken text",
       manifest,
       (m) => {
         m.scenes[0].tts_spoken_text = "Pierdes 4 horas";
       },
     ],
     [
-      "quitar una etiqueta obligatoria",
+      "removing a required label",
       manifest,
       (m) => {
         m.compliance.disclosure.instagram = false;
       },
     ],
     [
-      "TTS sin declarar",
+      "undeclared TTS",
       manifest,
       (m) => {
         m.compliance.ai_facts = [];
       },
     ],
     [
-      "locución sin voz",
+      "voiceover without a voice",
       manifest,
       (m) => {
         m.audio.tts = null;
       },
     ],
     [
-      "dominio suelto en X",
+      "bare domain on X",
       manifest,
       (m) => {
         m.platform_copy.x.text = "mira miapp.com";
       },
     ],
     [
-      "inglés sin original",
+      "English without an original",
       manifest,
       (m) => {
         m.locale = "en";
       },
     ],
     [
-      "campo desconocido",
+      "unknown field",
       manifest,
       (m) => {
         m.extra = 1;
       },
     ],
     [
-      "escena repetida",
+      "duplicate scene",
       manifest,
       (m) => {
         m.scenes.push(m.scenes[0]);
       },
     ],
     [
-      "más de 180 s",
+      "more than 180 s",
       manifest,
       (m) => {
         m.scenes[0].duration_sec = 180;
@@ -99,24 +99,24 @@ describe("VariantManifest", () => {
       },
     ],
     [
-      "disposición doble sin recortes",
+      "split layout without crops",
       clipManifest,
       (m) => {
         m.scenes[0].crops = [];
       },
     ],
     [
-      "duración distinta del tramo",
+      "duration different from the section",
       clipManifest,
       (m) => {
         m.scenes[0].out_sec = 20;
       },
     ],
-  ])("rechaza %s", (_name, base, edit) => {
+  ])("rejects %s", (_name, base, edit) => {
     expect(valid(VariantManifest, changed(base, edit))).toBe(false);
   });
 
-  test("permite añadir una etiqueta a mano", () => {
+  test("allows adding a label by hand", () => {
     expect(
       valid(
         VariantManifest,
@@ -128,8 +128,8 @@ describe("VariantManifest", () => {
   });
 });
 
-describe("etiqueta de IA", () => {
-  test("la voz genérica se marca en Instagram y TikTok, no en YouTube", () => {
+describe("AI label", () => {
+  test("a generic voice is labelled on Instagram and TikTok, not on YouTube", () => {
     expect(decideDisclosure(["generic_synthetic_voice"])).toEqual({
       youtube: false,
       instagram: true,
@@ -139,7 +139,7 @@ describe("etiqueta de IA", () => {
     });
   });
 
-  test("un guion con IA no se marca en ninguna red", () => {
+  test("an AI-written script is not labelled on any network", () => {
     expect(
       Object.values(decideDisclosure(["script_or_copy", "stylized_graphics", "background_music"])).some(
         Boolean,
@@ -148,15 +148,15 @@ describe("etiqueta de IA", () => {
   });
 });
 
-describe("entradas", () => {
-  test("rutas, texto hablado y enlaces", () => {
+describe("inputs", () => {
+  test("paths, spoken text and links", () => {
     expect(valid(AssetPath, "workspace/../x")).toBe(false);
     expect(valid(AssetPath, "C:/x")).toBe(false);
     expect(valid(SpokenText, "cuarenta y nueve euros")).toBe(true);
     expect(URL_LIKE.test("Ahorro de tiempo. Es genial")).toBe(false);
   });
 
-  test("brief: derechos y afirmaciones", () => {
+  test("brief: rights and claims", () => {
     expect(CampaignBrief.safeParse(brief()).error).toBeUndefined();
     expect(
       valid(
@@ -192,7 +192,7 @@ describe("entradas", () => {
     ).toBe(false);
   });
 
-  test("una revisión solo toca campos permitidos", () => {
+  test("a review only touches allowed fields", () => {
     for (const p of [
       "/scenes/0/caption_text",
       "/scenes/2",
@@ -218,12 +218,12 @@ describe("entradas", () => {
       ops: [],
     };
     expect(valid(ReviewPatch, empty)).toBe(false);
-    expect(valid(ReviewPatch, { ...empty, unresolved: [{ comment_id: "c", question: "¿Cuál?" }] })).toBe(
+    expect(valid(ReviewPatch, { ...empty, unresolved: [{ comment_id: "c", question: "Which one?" }] })).toBe(
       true,
     );
   });
 
-  test("QAReport exige todos los controles y un veredicto coherente", () => {
+  test("QAReport requires every check and a consistent verdict", () => {
     const report = (): any => ({
       schema_version: "1.0",
       variant_id: "var_abc1",
@@ -254,7 +254,7 @@ describe("entradas", () => {
     ).toBe(false);
   });
 
-  test("PublishJob: hora en UTC y una publicación por cuenta y variante", () => {
+  test("PublishJob: UTC time and one post per account and variant", () => {
     expect(PublishJob.safeParse(instagramJob()).error).toBeUndefined();
     expect(
       valid(
@@ -268,7 +268,7 @@ describe("entradas", () => {
       valid(
         PublishJob,
         changed(instagramJob, (j) => {
-          j.r2_key = "m/adivinable.mp4";
+          j.r2_key = "m/guessable.mp4";
         }),
       ),
     ).toBe(false);
@@ -279,16 +279,16 @@ describe("entradas", () => {
   });
 });
 
-describe("estados", () => {
+describe("states", () => {
   test.each([
     ["batch", BATCH],
-    ["variante", VARIANT],
-    ["trabajo", JOB],
-  ] as const)("%s: todo destino existe", (_n, machine) => {
+    ["variant", VARIANT],
+    ["job", JOB],
+  ] as const)("%s: every target exists", (_n, machine) => {
     for (const targets of Object.values(machine)) for (const t of targets) expect(machine).toHaveProperty(t);
   });
 
-  test("lo publicado no se vuelve a publicar", () => {
+  test("published work is not published again", () => {
     expect(() => assertTransition(JOB, "published", "queued")).toThrow();
     expect(() => assertTransition(JOB, "publishing", "queued")).toThrow();
   });

@@ -1,17 +1,17 @@
 import { z } from "zod";
 
-/** Hechos sobre el uso de IA. Se registran siempre, se etiquete o no. */
+/** Facts about AI use. Always recorded, whether or not a label is applied. */
 export const AiFact = z.enum([
-  "script_or_copy", // guion, títulos o ideas
-  "stylized_graphics", // gráficos o animación claramente no realistas
-  "background_music", // música instrumental de fondo
-  "music_as_main_focus", // la música generada es el centro del vídeo
-  "ai_vocals", // canción con voz generada
-  "generic_synthetic_voice", // locución TTS que no imita a nadie
-  "own_cloned_voice", // clon de la voz del propio creador
-  "photoreal_scene", // escena realista que no ocurrió
-  "altered_real_event", // metraje real de un hecho o lugar, alterado
-  "real_person_altered", // persona real que parece decir o hacer algo que no hizo
+  "script_or_copy", // script, titles or ideas
+  "stylized_graphics", // clearly unrealistic graphics or animation
+  "background_music", // instrumental background music
+  "music_as_main_focus", // the generated music is the focus of the video
+  "ai_vocals", // song with a generated voice
+  "generic_synthetic_voice", // TTS voiceover that imitates nobody
+  "own_cloned_voice", // clone of the creator's own voice
+  "photoreal_scene", // realistic scene that never happened
+  "altered_real_event", // altered real footage of an event or place
+  "real_person_altered", // real person who appears to say or do something they did not
 ]);
 export type AiFact = z.infer<typeof AiFact>;
 
@@ -20,7 +20,7 @@ export const Disclosure = z.strictObject({
   instagram: z.boolean(),
   tiktok: z.boolean(),
   x: z.boolean(),
-  /** Aviso visible para el espectador por el Art. 50(4) del AI Act. */
+  /** Notice visible to the viewer, required by Art. 50(4) of the AI Act. */
   eu_visible_notice: z.boolean(),
 });
 export type Disclosure = z.infer<typeof Disclosure>;
