@@ -409,6 +409,15 @@
                   "additionalProperties": false
                 }
               },
+              "key_words": {
+                "default": [],
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\S+$"
+                }
+              },
               "hook_title": {
                 "default": null,
                 "anyOf": [

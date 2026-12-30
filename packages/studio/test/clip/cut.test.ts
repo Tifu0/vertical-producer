@@ -40,7 +40,7 @@ test("a long pause is proposed with some air on each side", () => {
     { start: 0.95, end: 1.75 },
     { start: 2.45, end: 3.05 },
   ];
-  expect(pauses(words, voice, { start: 1, end: 3 })).toEqual([{ from_sec: 1.85, to_sec: 2.35 }]);
+  expect(pauses(words, voice, { start: 1, end: 3 })).toEqual([{ from_sec: 1.8, to_sec: 2.4 }]);
   // A pause outside the section is not its business.
   expect(pauses(words, voice, { start: 2.4, end: 3 })).toEqual([]);
 });

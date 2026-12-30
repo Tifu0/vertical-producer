@@ -34,6 +34,9 @@ const Crop = z.strictObject({
   h: z.int().min(2),
 });
 
+/** A word without its punctuation or capitals: "€17.400," and "17.400" are the same. */
+export const bareWord = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+
 /** Stretch in seconds of the source video, like `in_sec`. */
 const Stretch = z
   .strictObject({ from_sec: z.number().min(0), to_sec: z.number().positive() })
@@ -51,6 +54,8 @@ const ClipScene = SceneBase.extend({
   cuts: z.array(Stretch).max(40).default([]),
   /** Stretches seen closer, around the face. */
   zooms: z.array(Stretch).max(20).default([]),
+  /** Words of the caption that carry the idea and stand out. The longest word seldom does. */
+  key_words: z.array(z.string().regex(/^\S+$/)).max(20).default([]),
   /** Shown at the top during the first seconds. */
   hook_title: z.string().min(1).max(60).nullable().default(null),
   tts_spoken_text: z.null(),
@@ -135,6 +140,9 @@ export const VariantManifest = z
           if (edges.some((at, n) => at < (edges[n - 1] ?? 0)))
             fail(["scenes", i, name], "must be in order, inside the section and without overlapping");
         }
+        const said = new Set(s.caption_text.split(/\s+/).map(bareWord));
+        const unsaid = s.key_words.filter((word) => !said.has(bareWord(word)));
+        if (unsaid.length > 0) fail(["scenes", i, "key_words"], `not in the caption: ${unsaid.join(", ")}`);
         if (s.zooms.length > 0 && s.layout !== "face_track")
           fail(["scenes", i, "zooms"], "only face_track can zoom");
         const need = s.layout === "split_v" || s.layout === "screen_over_cam" ? 2 : 0;

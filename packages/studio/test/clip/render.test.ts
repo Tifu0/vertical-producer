@@ -24,7 +24,7 @@ test("after two removed pauses the picture and the sound are still together", as
   const scene: ClipScene = {
     ...{ id: "sc_test", renderer: "clip", caption_text: "a", claim_ids: [], sfx: [], tts_spoken_text: null },
     ...{ source_sha256: "0".repeat(64), in_sec: 0.5, out_sec: 6.5, layout: "face_track", crops: [] },
-    ...{ zooms: [], hook_title: null, duration_sec: 3.32 },
+    ...{ zooms: [], key_words: [], hook_title: null, duration_sec: 3.32 },
     cuts: [
       { from_sec: 1.01, to_sec: 2.03 },
       { from_sec: 3, to_sec: 4.66 },

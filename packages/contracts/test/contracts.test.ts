@@ -33,7 +33,12 @@ describe("VariantManifest", () => {
     expect(VariantManifest.safeParse(manifest()).error).toBeUndefined();
     expect(VariantManifest.safeParse(clipManifest()).error).toBeUndefined();
     const edited = changed(clipManifest, (m) => {
-      Object.assign(m.scenes[0], { layout: "face_track", duration_sec: 9, hook_title: "Un título" });
+      Object.assign(m.scenes[0], {
+        layout: "face_track",
+        duration_sec: 9,
+        hook_title: "Un título",
+        key_words: ["Text,"],
+      });
       m.scenes[0].cuts = [{ from_sec: 7, to_sec: 8 }];
       m.scenes[0].zooms = [{ from_sec: 9, to_sec: 11 }];
     });
@@ -135,6 +140,13 @@ describe("VariantManifest", () => {
           { from_sec: 9, to_sec: 10 },
           { from_sec: 7, to_sec: 8 },
         ];
+      },
+    ],
+    [
+      "a key word that is not in the caption",
+      clipManifest,
+      (m) => {
+        m.scenes[0].key_words = ["dinero"];
       },
     ],
     [

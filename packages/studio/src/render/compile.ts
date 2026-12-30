@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import type { VariantManifest } from "@vs/contracts";
+import { bareWord, type VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
 import { TITLE_SEC } from "../clip/edits.js";
@@ -180,7 +180,11 @@ export function compileScene(
 /** The captions of a clip, without a background: they are captured separately and go over the video. */
 export function compileCaptions(root: string, scene: ClipScene, words: Transcript["words"]): ProjectFile[] {
   const { caption_text, duration_sec: duration, hook_title: title } = scene;
-  const chunks = chunkCaption(caption_text, duration, words);
+  const keys = new Set(scene.key_words.map(bareWord));
+  const chunks = chunkCaption(caption_text, duration, words).map((chunk) => ({
+    ...chunk,
+    words: chunk.words.map((word) => ({ ...word, key: keys.has(bareWord(word.text)) })),
+  }));
   const titleEnd = TITLE_SEC * 1000;
   // When something starts to move. Between these moments the captions are a still picture.
   const moments = [...chunks.flatMap((c) => c.words.map((w) => w.start)), ...(title ? [titleEnd] : [])];

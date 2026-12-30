@@ -26,6 +26,11 @@ PAD_MS = 50
 # Voice separated by less than this is one stretch when looking for skipped sentences.
 JOIN_SEC = 0.4
 JOIN_PAD_SEC = 0.1
+# Silero can hear 22 s of speech with half-second pauses as a single stretch. Inside it, sound this far below
+# the usual level of the voice is a pause. With music underneath the level never drops, so nothing is found.
+QUIET_DB = 25
+QUIET_SEC = 0.2
+FRAME_SEC = 0.01
 TOLERANCE_SEC = 0.1
 
 Word = dict[str, Any]
@@ -64,6 +69,28 @@ def speech_spans(audio: np.ndarray) -> list[Span]:
     options = VadOptions(min_silence_duration_ms=200, speech_pad_ms=PAD_MS)
     found = get_speech_timestamps(audio, options)
     return [(span["start"] / SAMPLE_RATE, span["end"] / SAMPLE_RATE) for span in found]
+
+
+def without_quiet(audio: np.ndarray, spans: list[Span]) -> list[Span]:
+    """Split the stretches of voice at the pauses that only the level shows."""
+    size = int(SAMPLE_RATE * FRAME_SEC)
+    pad, least = PAD_MS / 1000, round(QUIET_SEC / FRAME_SEC)
+    pieces: list[Span] = []
+    for start, end in spans:
+        first = int(start * SAMPLE_RATE)
+        count = (int(end * SAMPLE_RATE) - first) // size
+        frames = audio[first : first + count * size].reshape(count, size)
+        level = 10 * np.log10(np.mean(frames.astype(np.float64) ** 2, axis=1) + 1e-12)
+        quiet = level < np.percentile(level, 90) - QUIET_DB if count else np.zeros(0, dtype=bool)
+        edges = np.flatnonzero(np.diff(np.concatenate([[False], quiet, [False]]).astype(int)))
+        reached = start
+        for low, high in edges.reshape(-1, 2):
+            # At the ends of the stretch there is always some silence, which is not a pause.
+            if high - low >= least and low > 0 and high < count:
+                pieces.append((reached, start + low * FRAME_SEC + pad))
+                reached = start + high * FRAME_SEC - pad
+        pieces.append((reached, end))
+    return pieces
 
 
 def listen(model: Any, audio: np.ndarray, language: str, offset: float = 0) -> tuple[list[Any], list[Word]]:
@@ -127,7 +154,8 @@ def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
     samples = decode(audio)
     found, words = listen(model, samples, language)
     spans = speech_spans(samples)
-    words = fit_to_voice(words, spans)
+    voice = without_quiet(samples, spans)
+    words = fit_to_voice(words, voice)
     for start, end in skipped(words, joined(spans)):
         first = max(0, start - MARGIN_SEC)
         piece = samples[int(first * SAMPLE_RATE) : int((end + MARGIN_SEC) * SAMPLE_RATE)]
@@ -142,7 +170,7 @@ def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
             {"word": w["word"].strip(), "start": round(w["start"], 3), "end": round(w["end"], 3)}
             for w in words
         ],
-        "voice": [{"start": round(start, 3), "end": round(end, 3)} for start, end in spans],
+        "voice": [{"start": round(start, 3), "end": round(end, 3)} for start, end in voice],
         "speech": any(s.avg_logprob > SPEECH_LOGPROB and MADE_UP_CREDIT not in s.text.lower() for s in found),
     }
 

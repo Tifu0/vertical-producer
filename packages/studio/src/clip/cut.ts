@@ -6,6 +6,8 @@ type Words = Transcript["words"];
 
 /** Air left around a word when suggesting a cut. */
 const AIR_SEC = 0.1;
+/** Air left on each side of a removed pause. The voice detector already leaves some more. */
+const PAUSE_AIR_SEC = 0.05;
 /** A pause is only removed if at least this much goes: a shorter jump is seen more than it helps. */
 const MIN_REMOVED_SEC = 0.2;
 /** Whisper is not more precise than this. */
@@ -41,7 +43,7 @@ export function pauses(words: Words, voice: readonly Span[], { start, end }: Spa
   return voice.flatMap((before, i) => {
     const after = voice[i + 1];
     if (!after || before.end < start || after.start > end) return [];
-    const [from_sec, to_sec] = [round(before.end + AIR_SEC), round(after.start - AIR_SEC)];
+    const [from_sec, to_sec] = [round(before.end + PAUSE_AIR_SEC), round(after.start - PAUSE_AIR_SEC)];
     const heard = words.some((w) => w.start < to_sec && w.end > from_sec);
     return heard || to_sec - from_sec < MIN_REMOVED_SEC ? [] : [{ from_sec, to_sec }];
   });

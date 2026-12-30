@@ -41,11 +41,12 @@ const POP_PX = 24;
 
 /** Splits the line into words, before measuring it. */
 const splitWords = (line, words) => {
-  const key = keyWord(words);
+  // Whoever chose the key words, chose better.
+  const key = words.some((w) => w.key !== undefined) ? null : keyWord(words);
   line.replaceChildren(
-    ...words.flatMap(({ text }, i) => {
+    ...words.flatMap(({ text, key: chosen }, i) => {
       const span = document.createElement("span");
-      span.className = i === key ? "word key" : "word";
+      span.className = chosen || i === key ? "word key" : "word";
       span.textContent = text;
       return [span, " "];
     }),

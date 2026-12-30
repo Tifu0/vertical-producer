@@ -18,7 +18,7 @@ const scene = (extra: Partial<ClipScene>): ClipScene => ({
     sfx: [],
   },
   ...{ source_sha256: "0".repeat(64), in_sec: 0, out_sec: 2, layout: "face_track", crops: [] },
-  ...{ tts_spoken_text: null, cuts: [], zooms: [], hook_title: null, ...extra },
+  ...{ tts_spoken_text: null, cuts: [], zooms: [], key_words: [], hook_title: null, ...extra },
 });
 
 /** First and last row of the frame with something drawn, once the text has come in. */
@@ -77,3 +77,14 @@ test("the hook title is at the top of the safe area at first and then goes away"
   const [after] = await rows(clip);
   expect(after).toBeGreaterThan(900);
 }, 30_000);
+
+test("only the chosen words stand out, whatever their punctuation", () => {
+  const clip = scene({ caption_text: "Tengo 17.400 € invertidos, de verdad.", key_words: ["invertidos"] });
+  const data =
+    compileCaptions(ROOT, clip, [])
+      .find((f) => f.name === "data.js")
+      ?.data.toString() ?? "";
+  const { chunks } = JSON.parse(data.slice(data.indexOf("{"), data.lastIndexOf("}") + 1));
+  const words: { text: string; key: boolean }[] = chunks.flatMap((c: { words: object[] }) => c.words);
+  expect(words.filter((w) => w.key).map((w) => w.text)).toEqual(["invertidos,"]);
+});
