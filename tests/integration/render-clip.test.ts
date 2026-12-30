@@ -73,8 +73,9 @@ test("an edited section is shorter and a section without changes gives a warning
   const edited = manifest(0.5, 7);
   const [first] = edited.scenes;
   const cuts = [{ from_sec: 2.5, to_sec: 3.5 }];
-  const zooms = [{ from_sec: 5, to_sec: 6 }];
-  Object.assign(first, { cuts, zooms, duration_sec: 5.5, hook_title: "Un título" });
+  const zooms = [{ from_sec: 5, to_sec: 6, style: "hit" }];
+  const popups = [{ at_sec: 6.2, text: "-50 %", emoji: "📉" }];
+  Object.assign(first, { cuts, zooms, popups, duration_sec: 5.5, hook_title: "Un título" });
   edited.scenes = [first];
   const { mp4, report } = await renderVariant(root, edited, null, noVoice);
   expect(report.checks.filter((c) => c.status !== "pass")).toMatchObject([{ id: "banned_words" }]);

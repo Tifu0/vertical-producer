@@ -18,14 +18,14 @@ const scene = (extra: Partial<ClipScene>): ClipScene => ({
     sfx: [],
   },
   ...{ source_sha256: "0".repeat(64), in_sec: 0, out_sec: 2, layout: "face_track", crops: [] },
-  ...{ tts_spoken_text: null, cuts: [], zooms: [], key_words: [], hook_title: null, ...extra },
+  ...{ tts_spoken_text: null, cuts: [], zooms: [], popups: [], key_words: [], hook_title: null, ...extra },
 });
 
 /** First and last row of the frame with something drawn, once the text has come in. */
 async function rows(clip: ClipScene, picture = -1): Promise<[number, number]> {
   const folder = mkdtempSync(join(tmpdir(), "vs-captions-"));
   try {
-    await captureCaptions(compileCaptions(ROOT, clip, []), 30, clip.duration_sec, folder);
+    await captureCaptions(compileCaptions(ROOT, clip, [], 30), 30, clip.duration_sec, folder);
     const last =
       readdirSync(folder)
         .filter((n) => n.endsWith(".png"))
@@ -81,10 +81,27 @@ test("the hook title is at the top of the safe area at first and then goes away"
 test("only the chosen words stand out, whatever their punctuation", () => {
   const clip = scene({ caption_text: "Tengo 17.400 € invertidos, de verdad.", key_words: ["invertidos"] });
   const data =
-    compileCaptions(ROOT, clip, [])
+    compileCaptions(ROOT, clip, [], 30)
       .find((f) => f.name === "data.js")
       ?.data.toString() ?? "";
   const { chunks } = JSON.parse(data.slice(data.indexOf("{"), data.lastIndexOf("}") + 1));
   const words: { text: string; key: boolean }[] = chunks.flatMap((c: { words: object[] }) => c.words);
   expect(words.filter((w) => w.key).map((w) => w.text)).toEqual(["invertidos,"]);
 });
+
+test("a figure and its emoji appear at the top at their moment and then go away", async () => {
+  const popups = [{ at_sec: 1, text: "17.400 €", emoji: "🔥" }];
+  const clip = scene({ duration_sec: 4, out_sec: 4, popups });
+  const [top] = await rows(clip, -8);
+  expect(top).toBeGreaterThanOrEqual(CAPTION_AREA.y);
+  expect(top).toBeLessThan(380);
+  const [after] = await rows(clip);
+  expect(after).toBeGreaterThan(900);
+}, 30_000);
+
+test("a group is not seen before its moment", async () => {
+  const clip = scene({ caption_text: "Sí. Una frase bastante larga que ocupa dos líneas." });
+  const [top] = await rows(clip, 1);
+  const [later] = await rows(clip);
+  expect(top).toBeGreaterThan(later + 50);
+}, 30_000);

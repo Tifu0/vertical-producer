@@ -34,13 +34,33 @@ const Crop = z.strictObject({
   h: z.int().min(2),
 });
 
-/** A word without its punctuation or capitals: "€17.400," and "17.400" are the same. */
-export const bareWord = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
-
 /** Stretch in seconds of the source video, like `in_sec`. */
 const Stretch = z
   .strictObject({ from_sec: z.number().min(0), to_sec: z.number().positive() })
   .refine((s) => s.to_sec > s.from_sec, "ends before it starts");
+
+/**
+ * Zoom of a clip. `punch` gets close at once, `push` little by little and `hit` adds a shake, a flash and a boom:
+ * it is for the two or three strongest moments.
+ */
+const Zoom = Stretch.safeExtend({ style: z.enum(["punch", "push", "hit"]).default("punch") });
+
+/** Figure or emoji that jumps in when it is spoken, such as "-50 %" or 🔥. */
+const Popup = z
+  .strictObject({
+    at_sec: z.number().min(0),
+    text: z.string().min(1).max(12).nullable().default(null),
+    emoji: z
+      .string()
+      .max(12)
+      .regex(/^\p{Extended_Pictographic}(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)*$/u)
+      .nullable()
+      .default(null),
+  })
+  .refine((p) => p.text !== null || p.emoji !== null, "needs a text or an emoji");
+
+/** A word without its punctuation or capitals: "€17.400," and "17.400" are the same. */
+export const bareWord = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 
 /** Section of an existing video. It keeps its audio, so there is no text for TTS. */
 const ClipScene = SceneBase.extend({
@@ -53,7 +73,9 @@ const ClipScene = SceneBase.extend({
   /** Pauses taken out of the section. `duration_sec` does not count them. */
   cuts: z.array(Stretch).max(40).default([]),
   /** Stretches seen closer, around the face. */
-  zooms: z.array(Stretch).max(20).default([]),
+  zooms: z.array(Zoom).max(20).default([]),
+  /** They take turns at the top, above the face. */
+  popups: z.array(Popup).max(12).default([]),
   /** Words of the caption that carry the idea and stand out. The longest word seldom does. */
   key_words: z.array(z.string().regex(/^\S+$/)).max(20).default([]),
   /** Shown at the top during the first seconds. */
@@ -140,6 +162,9 @@ export const VariantManifest = z
           if (edges.some((at, n) => at < (edges[n - 1] ?? 0)))
             fail(["scenes", i, name], "must be in order, inside the section and without overlapping");
         }
+        const times = [s.in_sec, ...s.popups.map((p) => p.at_sec), s.out_sec];
+        if (times.some((at, n) => at < (times[n - 1] ?? 0)))
+          fail(["scenes", i, "popups"], "must be in order and inside the section");
         const said = new Set(s.caption_text.split(/\s+/).map(bareWord));
         const unsaid = s.key_words.filter((word) => !said.has(bareWord(word)));
         if (unsaid.length > 0) fail(["scenes", i, "key_words"], `not in the caption: ${unsaid.join(", ")}`);

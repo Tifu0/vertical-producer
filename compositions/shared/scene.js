@@ -83,6 +83,12 @@ window.showChunks = (container, { maxPx, maxHeight, enter, pop = false, waiting 
     shrinkToFit(line, maxPx, maxHeight);
     if (pop) popWords(line, words, waiting);
     line.animate(enter, { delay: start, duration: 180, easing: "cubic-bezier(.2, .9, .3, 1)", fill: "both" });
+    // The entrance may not hide it.
+    line.animate([{ visibility: "hidden" }, { visibility: "visible" }], {
+      delay: start - 1,
+      duration: 1,
+      fill: "backwards",
+    });
     if (end < totalMs)
       line.animate([{ visibility: "visible" }, { visibility: "hidden" }], {
         delay: end - 1,

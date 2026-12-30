@@ -41,6 +41,7 @@ describe("VariantManifest", () => {
       });
       m.scenes[0].cuts = [{ from_sec: 7, to_sec: 8 }];
       m.scenes[0].zooms = [{ from_sec: 9, to_sec: 11 }];
+      m.scenes[0].popups = [{ at_sec: 6, text: "-50 %", emoji: "📉" }];
     });
     expect(VariantManifest.safeParse(edited).error).toBeUndefined();
   });
@@ -140,6 +141,20 @@ describe("VariantManifest", () => {
           { from_sec: 9, to_sec: 10 },
           { from_sec: 7, to_sec: 8 },
         ];
+      },
+    ],
+    [
+      "a popup with letters as its emoji",
+      clipManifest,
+      (m) => {
+        m.scenes[0].popups = [{ at_sec: 6, emoji: "abc" }];
+      },
+    ],
+    [
+      "a popup outside the section",
+      clipManifest,
+      (m) => {
+        m.scenes[0].popups = [{ at_sec: 20, text: "-50 %" }];
       },
     ],
     [

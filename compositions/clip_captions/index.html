@@ -27,6 +27,42 @@
 
       .key {
         color: var(--signal);
+        font-size: 1.15em;
+      }
+
+      @font-face {
+        font-family: "Noto Color Emoji";
+        src: url("noto-color-emoji.woff2") format("woff2");
+      }
+
+      .popup {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        margin: 0;
+        /* Room to jump inside the safe area. */
+        padding: 20px 40px 0;
+        color: var(--signal);
+        font-weight: 900;
+        line-height: 1.1;
+        text-align: center;
+        white-space: nowrap;
+        -webkit-text-stroke: 16px var(--ink);
+        paint-order: stroke fill;
+        filter: drop-shadow(0 8px 12px rgb(0 0 0 / 45%));
+      }
+
+      .popup span {
+        display: inline-block;
+        white-space: pre;
+      }
+
+      .popup .emoji {
+        font-family: "Noto Color Emoji", sans-serif;
+        font-weight: 400;
+        -webkit-text-stroke: 0;
+        margin-right: 0.15em;
       }
 
       #title {
@@ -56,7 +92,44 @@
     <script src="data.js"></script>
     <script src="scene.js"></script>
     <script>
-      buildScene(() => {
+      /** The emoji swings while it is there; the figures fall in one after another. */
+      const showPopup = async ({ text, emoji, start, end }) => {
+        const popup = document.createElement("p");
+        popup.className = "popup";
+        popup.dataset.safe = "";
+        const add = (content, className, frames, options) => {
+          const span = document.createElement("span");
+          span.className = className;
+          span.textContent = content;
+          span.animate(frames, { fill: "both", ...options });
+          popup.append(span);
+        };
+        if (emoji) {
+          await document.fonts.load('100px "Noto Color Emoji"', emoji);
+          const swing = ["rotate(-25deg) scale(.3)", "rotate(10deg) scale(1.12)", "rotate(-8deg)", "rotate(8deg)"];
+          const frames = [...swing, "rotate(-6deg)", "rotate(0)"].map((transform) => ({ transform }));
+          add(emoji, "emoji", frames, { delay: start, duration: end - start });
+        }
+        for (const [i, letter] of [...(text ?? "")].entries())
+          add(
+            letter,
+            "",
+            [
+              { opacity: 0, transform: "translateY(-16px) scale(1.5)" },
+              { opacity: 1, transform: "scale(.92)", offset: 0.7 },
+              { opacity: 1, transform: "none" },
+            ],
+            { delay: start + 60 + i * 35, duration: 180 },
+          );
+        document.querySelector("#captions").append(popup);
+        shrinkToFit(popup, 140, 175);
+        const hidden = { visibility: "hidden" };
+        const shown = { visibility: "visible" };
+        popup.animate([hidden, shown], { delay: Math.max(0, start - 1), duration: 1, fill: "both" });
+        popup.animate([shown, hidden], { delay: end - 1, duration: 1, fill: "forwards" });
+      };
+
+      buildScene(async () => {
         // In the stacked layouts the captions go up to the seam, so as not to cover the face.
         document.querySelector("#root").style.setProperty("--lift", `${scene.lift}px`);
         if (scene.title) {
@@ -76,6 +149,7 @@
             fill: "forwards",
           });
         }
+        for (const popup of scene.popups) await showPopup(popup);
         showChunks(document.querySelector("#captions"), {
           maxPx: 92,
           maxHeight: 210,

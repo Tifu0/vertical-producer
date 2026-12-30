@@ -3,7 +3,7 @@ import { extname, join } from "node:path";
 import { bareWord, type VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
-import { TITLE_SEC } from "../clip/edits.js";
+import { popupTimes, TITLE_SEC } from "../clip/edits.js";
 import { type ClipScene, captionLift } from "../clip/layout.js";
 import { safePath } from "../paths.js";
 
@@ -177,20 +177,44 @@ export function compileScene(
   return [...project(root, scene.template, data, fps), ...media];
 }
 
+/** The entrance of a group, the pop of a word and the exit of the title last this at most (compositions/shared/scene.js). */
+const MOVING_MS = 200;
+
 /** The captions of a clip, without a background: they are captured separately and go over the video. */
-export function compileCaptions(root: string, scene: ClipScene, words: Transcript["words"]): ProjectFile[] {
+export function compileCaptions(
+  root: string,
+  scene: ClipScene,
+  words: Transcript["words"],
+  fps: number,
+): ProjectFile[] {
   const { caption_text, duration_sec: duration, hook_title: title } = scene;
   const keys = new Set(scene.key_words.map(bareWord));
   const chunks = chunkCaption(caption_text, duration, words).map((chunk) => ({
     ...chunk,
     words: chunk.words.map((word) => ({ ...word, key: keys.has(bareWord(word.text)) })),
   }));
+  const popups = popupTimes(scene, fps).map(({ start, end, ...rest }) => ({
+    ...rest,
+    start: Math.round(start * 1000),
+    end: Math.round(end * 1000),
+  }));
   const titleEnd = TITLE_SEC * 1000;
-  // When something starts to move. Between these moments the captions are a still picture.
-  const moments = [...chunks.flatMap((c) => c.words.map((w) => w.start)), ...(title ? [titleEnd] : [])];
-  const data = { duration, chunks, lift: captionLift(scene), title, titleEnd, moments };
-  return project(root, "clip_captions", data, 0);
+  // Between these stretches the captions are a still picture.
+  const starts = [...chunks.flatMap((c) => c.words.map((w) => w.start)), ...(title ? [0, titleEnd] : [])];
+  const moving = [
+    ...starts.map((start) => ({ start, end: start + MOVING_MS })),
+    ...popups.map(({ start, end }) => ({ start, end })),
+  ];
+  const data = { duration, chunks, lift: captionLift(scene), title, titleEnd, popups, moving };
+  const files = project(root, "clip_captions", data, 0);
+  // Only when it is needed: it is 2 MB.
+  return popups.some((p) => p.emoji) ? [...files, font(root, "noto-color-emoji.woff2")] : files;
 }
+
+const font = (root: string, name: string): ProjectFile => ({
+  name,
+  data: readFileSync(join(root, "assets", "fonts", name)),
+});
 
 function project(
   root: string,
@@ -209,6 +233,6 @@ function project(
       name,
       data: readFileSync(join(compositions, "shared", name)),
     })),
-    { name: "archivo.woff2", data: readFileSync(join(root, "assets", "fonts", "archivo.woff2")) },
+    font(root, "archivo.woff2"),
   ];
 }

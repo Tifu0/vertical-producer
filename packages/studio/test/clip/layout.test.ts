@@ -87,7 +87,7 @@ test("a zoom enlarges the face without taking it out of the frame, and only whil
     ...clip,
     layout: "face_track" as const,
     crops: [CAMERA],
-    zooms: [{ from_sec: 1.5, to_sec: 2.5 }],
+    zooms: [{ from_sec: 1.5, to_sec: 2.5, style: "punch" as const }],
   };
   const lime = (at: number) => {
     const pixel = pixels(zoomed, at);
@@ -97,7 +97,7 @@ test("a zoom enlarges the face without taking it out of the frame, and only whil
   };
   expect(lime(0.5).width).toBeLessThan(380);
   expect(lime(2.5).width).toBeLessThan(380);
-  for (const at of [1.1, 1.9]) {
+  for (const at of [1.2, 1.9]) {
     const face = lime(at);
     // 355 px of face become 427.
     expect(face.width).toBeGreaterThanOrEqual(400);
@@ -111,7 +111,26 @@ test("a zoom in which the face does not fit is rejected", () => {
     at,
     faces: [{ x: 2500, y: 200, w: 560, h: 560, score: 0.9 }],
   }));
-  const zooms = [{ from_sec: 1, to_sec: 2 }];
+  const zooms = [{ from_sec: 1, to_sec: 2, style: "punch" as const }];
   const scene = { ...clip, layout: "face_track" as const, crops: [CAMERA], zooms };
   expect(() => layoutFilter(scene, { ...source, faces: big }, 30)).toThrow("zoom at 1");
 });
+
+test("a slow zoom gets closer little by little and a hit starts with a flash", () => {
+  const styled = (style: "push" | "hit") => ({
+    ...{ ...clip, layout: "face_track" as const, crops: [CAMERA] },
+    zooms: [{ from_sec: 1.5, to_sec: 2.5, style }],
+  });
+  const lime = (at: number) => {
+    const pixel = pixels(styled("push"), at);
+    return Array.from({ length: W / 10 }, (_, i) => pixel(i * 10, 890)).filter(
+      ([r = 0, g = 0]) => g > 200 && r < 60,
+    ).length;
+  };
+  const [early, late] = [lime(1.2), lime(1.9)];
+  expect(early).toBeGreaterThan(35);
+  expect(late).toBeGreaterThan(early + 3);
+  const [, green = 0] = pixels(styled("hit"), 1)(540, 100);
+  expect(green).toBeGreaterThan(90);
+  near(pixels(styled("hit"), 1.5)(540, 100), RED);
+}, 30_000);

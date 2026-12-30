@@ -3,6 +3,9 @@ import type { ClipScene } from "./layout.js";
 
 /** How long the hook title stays: enough to read ten words. */
 export const TITLE_SEC = 3;
+/** How long a figure or an emoji stays, unless another one comes before. */
+const POPUP_SEC = 1.4;
+const WHOOSH = "assets/sfx/whoosh.wav";
 
 export type Section = Pick<ClipScene, "in_sec" | "out_sec" | "cuts">;
 
@@ -28,16 +31,47 @@ export function toClip(section: Section, fps: number): (at: number) => number {
     );
 }
 
+/** The popups with their stretch of the finished clip. */
+export function popupTimes(scene: Section & Pick<ClipScene, "popups">, fps: number) {
+  const place = toClip(scene, fps);
+  const total = keptSeconds(scene, fps);
+  return scene.popups.map(({ at_sec, text, emoji }, i) => {
+    const start = place(at_sec);
+    const next = scene.popups[i + 1];
+    return { text, emoji, start, end: Math.min(start + POPUP_SEC, next ? place(next.at_sec) : total, total) };
+  });
+}
+
+/** What is seen is also heard. A slow zoom makes no sound. */
+export function editSounds(scene: Section & Pick<ClipScene, "zooms" | "popups">, fps: number) {
+  const place = toClip(scene, fps);
+  const zooms = scene.zooms.flatMap(({ from_sec, style }) => {
+    if (style === "push") return [];
+    const sound =
+      style === "hit" ? { asset: "assets/sfx/hit.wav", gainDb: -8 } : { asset: WHOOSH, gainDb: -16 };
+    return [{ ...sound, at: place(from_sec) }];
+  });
+  const popups = popupTimes(scene, fps).map(({ start }) => ({
+    ...{ asset: "assets/sfx/pop.wav", gainDb: -12, at: start },
+  }));
+  return [...zooms, ...popups];
+}
+
 /** The longest time without a visual change. The captions do not count: they always change. */
 export function longestStill(
-  scene: Section & Pick<ClipScene, "zooms" | "hook_title">,
+  scene: Section & Pick<ClipScene, "zooms" | "popups" | "hook_title">,
   shots: readonly number[],
   fps: number,
 ): { length: number; at: number } {
   const place = toClip(scene, fps);
   const inSource = [
     ...scene.cuts.map((c) => c.from_sec),
-    ...scene.zooms.flatMap((z) => [z.from_sec, z.to_sec]),
+    ...scene.zooms.flatMap((z) => {
+      // A slow zoom moves all the time.
+      const seconds = z.style === "push" ? Math.floor(z.to_sec - z.from_sec) : 0;
+      return [z.from_sec, ...Array.from({ length: seconds }, (_, i) => z.from_sec + i + 1), z.to_sec];
+    }),
+    ...scene.popups.map((p) => p.at_sec),
     ...shots.filter((s) => s > scene.in_sec && s < scene.out_sec),
   ];
   const total = keptSeconds(scene, fps);

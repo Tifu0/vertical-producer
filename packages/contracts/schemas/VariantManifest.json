@@ -403,9 +403,56 @@
                     "to_sec": {
                       "type": "number",
                       "exclusiveMinimum": 0
+                    },
+                    "style": {
+                      "default": "punch",
+                      "type": "string",
+                      "enum": ["punch", "push", "hit"]
                     }
                   },
                   "required": ["from_sec", "to_sec"],
+                  "additionalProperties": false
+                }
+              },
+              "popups": {
+                "default": [],
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at_sec": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "text": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 12
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "emoji": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 12,
+                          "pattern": "^\\p{Extended_Pictographic}(\\p{Extended_Pictographic}|\\p{Emoji_Modifier}|\\u200d|\\ufe0f)*$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["at_sec"],
                   "additionalProperties": false
                 }
               },

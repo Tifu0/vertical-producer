@@ -8,7 +8,7 @@ import { compileCaptions } from "../render/compile.js";
 import { sceneKey } from "../render/scene-cache.js";
 import { CAPTION_AREA, captureCaptions } from "./captions.js";
 import { cutProblems, wordsBetween } from "./cut.js";
-import { kept, keptSeconds } from "./edits.js";
+import { kept, keptSeconds, popupTimes, TITLE_SEC } from "./edits.js";
 import { type ClipScene, layoutFilter } from "./layout.js";
 
 type Opened = ReturnType<typeof openSource>;
@@ -24,6 +24,8 @@ export function clipProblems(scene: ClipScene, opened: Opened, fps: number): str
   } catch (error) {
     return [(error as Error).message];
   }
+  const early = scene.hook_title && popupTimes(scene, fps).find((p) => p.start < TITLE_SEC);
+  if (early) return [`popups: the title is in their place until second ${TITLE_SEC}`];
   const inner = scene.cuts.flatMap((c, i) => [
     [`cuts.${i}.from_sec`, c.from_sec] as const,
     [`cuts.${i}.to_sec`, c.to_sec] as const,
@@ -64,7 +66,7 @@ export async function renderClip(
   const words = wordsBetween(opened.words, scene, fps);
   const duration = keptSeconds(scene, fps);
   const { picture, sound } = removePauses(scene, fps);
-  const project = compileCaptions(root, scene, words);
+  const project = compileCaptions(root, scene, words, fps);
   const { x, y } = CAPTION_AREA;
   const graph = `${layoutFilter(scene, pictureOf(opened), fps)};[v]${picture}[cut];[1:v]fps=${fps},format=rgba[text];[cut][text]overlay=${x}:${y}:format=auto,format=yuv420p[out]`;
   const key = createHash("sha256")

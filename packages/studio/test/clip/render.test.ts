@@ -1,9 +1,10 @@
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { VariantManifest } from "@vs/contracts";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type { ClipScene } from "../../src/clip/layout.js";
-import { renderClip } from "../../src/clip/render.js";
+import { clipProblems, renderClip } from "../../src/clip/render.js";
 import { ffmpeg, mediaDuration } from "../../src/ffmpeg.js";
 import type { Source } from "../../src/ingest/index.js";
 
@@ -24,7 +25,7 @@ test("after two removed pauses the picture and the sound are still together", as
   const scene: ClipScene = {
     ...{ id: "sc_test", renderer: "clip", caption_text: "a", claim_ids: [], sfx: [], tts_spoken_text: null },
     ...{ source_sha256: "0".repeat(64), in_sec: 0.5, out_sec: 6.5, layout: "face_track", crops: [] },
-    ...{ zooms: [], key_words: [], hook_title: null, duration_sec: 3.32 },
+    ...{ zooms: [], popups: [], key_words: [], hook_title: null, duration_sec: 3.32 },
     cuts: [
       { from_sec: 1.01, to_sec: 2.03 },
       { from_sec: 3, to_sec: 4.66 },
@@ -53,3 +54,13 @@ test("after two removed pauses the picture and the sound are still together", as
   expect(Math.abs(Number(flash?.[1]) - Number(beep?.[1]))).toBeLessThan(0.05);
   expect(Math.abs(mediaDuration(video) - mediaDuration(audio))).toBeLessThan(0.02);
 }, 60_000);
+
+test("a popup cannot share its place with the title", () => {
+  const scene = VariantManifest.shape.scenes.element.parse({
+    ...{ id: "sc_test", renderer: "clip", caption_text: "a", tts_spoken_text: null, duration_sec: 6 },
+    ...{ source_sha256: "0".repeat(64), in_sec: 0, out_sec: 6, layout: "face_track" },
+    ...{ hook_title: "Un título", popups: [{ at_sec: 2, emoji: "🔥" }] },
+  }) as ClipScene;
+  const source = { ...{ duration_sec: 7, width: 320, height: 568, shots: [] } } as unknown as Source;
+  expect(clipProblems(scene, { source, words: [], voice: [], faces: [] }, 30)[0]).toContain("popups");
+});

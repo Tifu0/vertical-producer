@@ -3,7 +3,7 @@ import { Id, SCHEMA_VERSION, Sha256 } from "./common.js";
 
 /** The only things a review comment may touch. */
 export const PATCHABLE =
-  /^\/(scenes\/\d+(\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\/\w+|media_assets|layout|crops|in_sec|out_sec|cuts|zooms|key_words|hook_title|sfx))?|scenes\/-|audio\/(music_track|music_ducking|tts\/voice_id)|platform_copy\/(youtube\/(title|description)|instagram\/caption|tiktok\/caption|x\/text))$/;
+  /^\/(scenes\/\d+(\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\/\w+|media_assets|layout|crops|in_sec|out_sec|cuts|zooms|popups|key_words|hook_title|sfx))?|scenes\/-|audio\/(music_track|music_ducking|tts\/voice_id)|platform_copy\/(youtube\/(title|description)|instagram\/caption|tiktok\/caption|x\/text))$/;
 
 const PatchPath = z.string().regex(PATCHABLE, "field cannot be edited from the review");
 

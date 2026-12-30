@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { CampaignBrief, type QAReport, VariantManifest, voiceOf } from "@vs/contracts";
 import { narrate } from "../audio/tts/narrate.js";
+import { editSounds } from "../clip/edits.js";
 import { clipProblems, renderClip } from "../clip/render.js";
 import { mediaDuration } from "../ffmpeg.js";
 import { openSource } from "../ingest/index.js";
@@ -77,6 +78,10 @@ export async function renderVariant(
   const voices: Cue[] = [];
   const sfx: { file: string; at: number; gainDb: number }[] = [];
   let at = 0;
+  const addSounds = (sounds: readonly { asset: string; at: number; gainDb: number }[]) => {
+    for (const { asset, at: offset, gainDb } of sounds)
+      sfx.push({ file: safePath(root, asset), at: at + offset, gainDb });
+  };
   for (const scene of manifest.scenes) {
     const opened = clips.get(scene.id);
     const take = spoken.get(scene.id);
@@ -84,14 +89,13 @@ export async function renderVariant(
       const { video, audio } = await renderClip(root, scene, fps, opened);
       videos.push(video);
       voices.push({ file: audio, at, duration: mediaDuration(audio) });
+      addSounds(editSounds(scene, fps));
     } else if (scene.renderer === "hyperframes" && take) {
       videos.push(await renderScene(root, scene, fps, take.words));
       voices.push({ file: take.wav, at, duration: take.duration });
-      for (const sound of gestureSounds(scene, take.words))
-        sfx.push({ file: safePath(root, sound.asset), at: at + sound.at, gainDb: sound.gainDb });
+      addSounds(gestureSounds(scene, take.words));
     } else throw new Error(`${scene.id}: its sound is missing`);
-    for (const cue of scene.sfx)
-      sfx.push({ file: safePath(root, cue.asset), at: at + cue.offset_sec, gainDb: cue.gain_db });
+    addSounds(scene.sfx.map((cue) => ({ asset: cue.asset, at: cue.offset_sec, gainDb: cue.gain_db })));
     // Scenes last whole frames: adding up duration_sec would accumulate drift.
     at += mediaDuration(videos.at(-1) ?? "");
   }
