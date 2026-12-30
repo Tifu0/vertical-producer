@@ -10,10 +10,11 @@
     "vs": "tsx packages/studio/src/cli.ts",
     "typecheck": "tsc -p .",
     "lint": "biome check --error-on-warnings .",
-    "format": "biome check --write .",
+    "format": "biome check --write . && uv run --locked ruff check --fix python && uv run --locked ruff format python",
     "test": "vitest run",
+    "python:check": "uv run --locked ruff check python && uv run --locked ruff format --check python && uv run --locked pytest -q",
     "slop:check": "knip && jscpd",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm contracts:check && pnpm licenses:check && pnpm slop:check",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm python:check && pnpm contracts:check && pnpm licenses:check && pnpm slop:check",
     "contracts:build": "pnpm --filter @vs/contracts build && biome check --write packages/contracts/schemas",
     "contracts:check": "pnpm contracts:build && git diff --exit-code packages/contracts/schemas",
     "licenses:check": "tsx scripts/check-licenses.ts"

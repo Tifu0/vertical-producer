@@ -268,11 +268,13 @@ Vienen de lo aprendido en tu canal y son ajustables por perfil: gancho hablado y
 
 ### 8.4 Voz
 
-- Motor por defecto: ZONOS3-Mini, con código [MIT](https://github.com/Zyphra/ZONOS3-Mini/blob/main/LICENSE) y [pesos Apache-2.0](https://huggingface.co/Zyphra/ZONOS3-Mini). Incluye español entre sus 43 idiomas. Se usa su servidor ggml, que funciona en CPU, CUDA o Vulkan. No se instala el grupo `phonemize`, que trae eSpeak NG.
-- **Sin verificar:** calidad en español, voces de catálogo en español y velocidad en este PC. Lo decide la tarea S1-08.
-- Respaldo: Qwen3-TTS 0.6B, si cabe con descarga a CPU.
+- Motor: ZONOS3-Mini con su servidor ggml en la CPU, solo en `127.0.0.1`. Medido en el PC de referencia: 0,53 s de cómputo por segundo de audio, 2 GB de RAM y 2,5 % de palabras erróneas en español (0,9 % en inglés). Con la gráfica gana poco y la ocupa. Instalación en [tools/zonos3](../tools/zonos3/README.md).
+- Qwen3-TTS 0.6B queda descartado: 3,57 s por segundo de audio con la gráfica, con frases por encima del límite de 4 s, y sus dependencias necesitarían excepciones de licencia.
+- Las voces son provisionales. Germán puede acabar grabando la suya o usando un clon propio. El motor se cambia con otro `TtsEngine`; una grabación entra como WAV y usa la misma transcripción para obtener los tiempos.
+- **Sin aclarar:** el catálogo de ZONOS3-Mini no dice quién grabó las voces ni con qué permiso.
 - El normalizador convierte fechas, importes, porcentajes, siglas y versiones a palabras en ambos idiomas. El contrato rechaza cualquier cifra en `tts_spoken_text`.
-- Cada toma se vuelve a transcribir y se compara con el texto. Más de un 10 % de palabras distintas: otra toma, con un máximo de tres.
+- Cada toma se vuelve a transcribir y se compara con el texto. Más de un 10 % de palabras distintas: otra toma, con un máximo de tres. A la tercera, error: no se publica una locución que no dice el guion.
+- La transcripción usa faster-whisper sin PyAV, porque su paquete incluye x264 y x265 (GPL). El audio lo descodifica el FFmpeg del sistema.
 
 ### 8.5 Música y efectos
 
@@ -337,7 +339,6 @@ Cada punto tiene una tarea que lo resuelve antes de construir encima.
 
 | Incógnita                                                    | Tarea | Si falla                                             |
 | ------------------------------------------------------------ | ----- | ---------------------------------------------------- |
-| ZONOS3-Mini: español, velocidad y Windows                    | S1-08 | Compilar en WSL2; después Qwen3-TTS 0.6B             |
 | ACE-Step en 4 GB                                             | S1-10 | Generar en CPU de noche, o banco CC0                 |
 | Coste de cuota por batch y fallo de `--agent` en `agy` 1.6.4 | S2-01 | Agente por defecto y roles en la skill               |
 | TikTok Sandbox + Inbox + prefijo `workers.dev`               | S4-01 | `FILE_UPLOAD` desde el PC; después, navegador (§7.6) |
