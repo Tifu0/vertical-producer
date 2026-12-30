@@ -2,7 +2,7 @@
 
 Measured on 2026-12-30 with HyperFrames 0.10.82 and Three.js 0.188.0 (MIT). The scene: 10 s at 1080×1920 and 30 fps, two characters built in code, a kitchen, three shots, captions and one light with shadows. No voice.
 
-**Result:** with the GPU of Germán's PC it takes 2.5 to 3.1 s per second of video, which would be around two minutes for a 45 s story. Without the GPU it is 8 times slower. Germán's opinion of the look is still missing.
+**Result:** with the GPU of Germán's PC it takes 2.5 to 3.1 s per second of video, which would be around two minutes for a 45 s story. Without the GPU it is 8 times slower. Germán liked the sample a lot and wants the flow to accept other looks as well.
 
 ## Germán's PC
 
@@ -52,4 +52,4 @@ A test in S2-13 should therefore compare captured frames, not MP4 hashes.
 
 ## Ready-made characters or our own
 
-**Our own, built in code.** Provisional until Germán judges the sample. They need no license exception, the face has a mouth, eyes and eyebrows that act, and the look can be adapted when Germán asks. In exchange, each new action has to be programmed. KayKit was not tried, so this does not compare its animations.
+**Our own, built in code.** They need no license exception, the face has a mouth, eyes and eyebrows that act, and the look can be adapted when Germán asks. In exchange, each new action has to be programmed. KayKit was not tried, so this does not compare its animations.
