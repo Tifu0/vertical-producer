@@ -52,9 +52,10 @@ def test_devuelve_texto_y_tiempos_por_palabra(tone):
     model = FakeModel(
         [
             SimpleNamespace(
+                avg_logprob=-0.3,
                 text=" Hola, Germán.", words=[word(" Hola,", 0.123456, 0.5), word(" Germán.", 0.5, 1)]
             ),
-            SimpleNamespace(text=" Adiós.", words=[word(" Adiós.", 1, 1.4)]),
+            SimpleNamespace(avg_logprob=-0.9, text=" Adiós.", words=[word(" Adiós.", 1, 1.4)]),
         ],
     )
     result = transcribe.transcribe(model, tone, "es")
@@ -65,17 +66,23 @@ def test_devuelve_texto_y_tiempos_por_palabra(tone):
             {"word": "Germán.", "start": 0.5, "end": 1},
             {"word": "Adiós.", "start": 1, "end": 1.4},
         ],
+        "speech": True,
     }
     assert model.options["language"] == "es"
     assert model.options["word_timestamps"] is True
 
 
 def test_silencio_da_una_lista_vacia(tone):
-    assert transcribe.transcribe(FakeModel([]), tone, "en") == {"text": "", "words": []}
+    assert transcribe.transcribe(FakeModel([]), tone, "en") == {"text": "", "words": [], "speech": False}
+
+
+def test_texto_inventado_sobre_musica_no_cuenta_como_voz(tone):
+    made_up = SimpleNamespace(avg_logprob=-0.7, text=" Subtítulos de Amara.org", words=[])
+    assert transcribe.transcribe(FakeModel([made_up]), tone, "es")["speech"] is False
 
 
 def test_main_escribe_json(tone, monkeypatch, capsys):
-    model = FakeModel([SimpleNamespace(text=" Sí.", words=[word(" Sí.", 0, 1)])])
+    model = FakeModel([SimpleNamespace(avg_logprob=-0.3, text=" Sí.", words=[word(" Sí.", 0, 1)])])
     monkeypatch.setattr(transcribe, "load_model", lambda _: model)
     transcribe.main([str(tone), "--lang", "es", "--models", "m"])
     assert json.loads(capsys.readouterr().out)["text"] == "Sí."
