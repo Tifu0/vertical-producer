@@ -24,6 +24,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 **Meta:** `vs render tests/fixtures/manifests/demo-es.json` genera un MP4 que supera los 21 controles.
 
 ### S1-01 · Base del monorepo · Hecho
+
 - **Incluye:** pnpm, TypeScript estricto, Vitest, Biome, `knip`, `jscpd`, reglas propias (`scripts/repo-rules.ts`) y CI en Windows y Linux.
 - **Cambio:** `pyproject.toml` y sus controles se crean en S1-09, con el primer módulo de Python. Antes solo habría configuración sin código.
 
