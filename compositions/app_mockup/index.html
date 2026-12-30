@@ -99,8 +99,9 @@
       const FOCUS_Y = 400;
       const phone = document.querySelector("#phone");
       const taps = (scene.vars.taps ?? "").split(", ").filter(Boolean);
-      const slot = totalMs / (taps.length + 1);
-      const lead = Math.min(550, slot / 2);
+      const times = scene.tapTimes;
+      const gapBefore = (i) => times[i] - (times[i - 1] ?? 0);
+      const gapAfter = (i) => (times[i + 1] ?? totalMs) - times[i];
       const overview = { transform: `translateY(${TOP}px) scale(1)` };
       // Keyframes of the whole scene: the camera approaches before each tap and the screen changes after it.
       const camera = [{ ...overview, at: 0 }];
@@ -113,14 +114,15 @@
         phone.append(screen);
         if (i > 0)
           screen.animate([{ opacity: 0 }, { opacity: 1 }], {
-            delay: i * slot + 90,
-            duration: Math.min(180, slot / 4),
+            delay: times[i - 1] + 90,
+            duration: Math.min(180, gapAfter(i - 1) / 4),
             fill: "both",
           });
       });
 
       taps.forEach((tap, i) => {
-        const at = (i + 1) * slot;
+        const at = times[i];
+        const lead = Math.min(550, gapBefore(i) / 2);
         const from = { ...camera.at(-1), at: Math.max(camera.at(-1).at, at - lead - 450) };
         if (tap === "-") {
           camera.push(from, { ...overview, at });
@@ -130,7 +132,7 @@
         const height = (y * 844) / 390;
         const shift = Math.min(TOP, FOCUS_Y - (height + 14) * ZOOM);
         const near = { transform: `translateY(${shift}px) scale(${ZOOM})` };
-        camera.push(from, { ...near, at: at - lead / 2 }, { ...near, at: Math.min(at + 300, at + slot / 2) });
+        camera.push(from, { ...near, at: at - lead / 2 }, { ...near, at: at + Math.min(300, gapAfter(i) / 2) });
 
         const finger = document.createElement("div");
         finger.className = "finger";
@@ -152,7 +154,8 @@
       const end = { transform: `translateY(${TOP}px) scale(${taps.length > 0 ? 1 : 1.12})` };
       if (taps.length > 0) {
         const { transform, at } = camera.at(-1);
-        camera.push({ transform, at: at + slot * 0.1 }, { ...end, at: totalMs - slot * 0.2 });
+        const left = totalMs - at;
+        camera.push({ transform, at: at + Math.min(300, left / 4) }, { ...end, at: at + Math.min(1100, left * 0.8) });
       }
       camera.push({ ...end, at: totalMs });
       phone.animate(
@@ -167,8 +170,9 @@
           fill: "both",
         });
       showChunks(document.querySelector("#captions"), {
-        maxPx: 76,
-        maxHeight: 240,
+        // One line, because every line covers part of the app.
+        maxPx: 64,
+        maxHeight: 130,
         enter: [{ opacity: 0, transform: "translateY(-24px)" }, { opacity: 1, transform: "none" }],
       });
       });

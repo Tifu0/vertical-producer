@@ -18,7 +18,11 @@ const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
   captions: { vars: Common, needsImage: false },
   kinetic_hook: { vars: Common, needsImage: false },
   app_mockup: {
-    vars: Common.extend({ title: z.string().min(1).max(60), taps: Taps.optional() }),
+    vars: Common.extend({
+      title: z.string().min(1).max(60),
+      taps: Taps.optional(),
+      cues: z.string().optional(),
+    }),
     needsImage: true,
   },
 };
@@ -39,6 +43,31 @@ function timeAt(fraction: number, words: Transcript["words"], durationSec: numbe
     left -= length;
   }
   return durationSec;
+}
+
+/**
+ * Millisecond of each gesture. `cues` are phrases of the caption separated by "|": the gesture happens when the
+ * voice finishes its phrase. Without them, gestures are spread evenly and may not match what is being said.
+ */
+function gestureTimes(scene: HyperframesScene, count: number, words: Transcript["words"]): number[] {
+  const { cues } = scene.template_vars;
+  if (typeof cues !== "string")
+    return Array.from({ length: count }, (_, i) =>
+      Math.round(((i + 1) * scene.duration_sec * 1000) / (count + 1)),
+    );
+  const phrases = cues.split("|").map((cue) => cue.trim());
+  if (phrases.length !== count) throw new Error(`${scene.id}: ${count} taps need ${count} cues`);
+  const letters = (text: string) => text.replace(/\s/g, "").length;
+  let from = 0;
+  return phrases.map((phrase) => {
+    const found = phrase ? scene.caption_text.indexOf(phrase, from) : -1;
+    if (found < 0)
+      throw new Error(`${scene.id}: the cue "${phrase}" is not in the caption, or not in this order`);
+    from = found + phrase.length;
+    // Just before the end: the exact boundary already belongs to the next word, which may come after a pause.
+    const fraction = (letters(scene.caption_text.slice(0, from)) - 0.01) / letters(scene.caption_text);
+    return Math.round(timeAt(fraction, words, scene.duration_sec) * 1000);
+  });
 }
 
 /** Groups of up to 5 words that do not cross sentences and appear when they are heard. */
@@ -96,6 +125,7 @@ export function compileScene(
     vars: vars.data,
     chunks: chunkCaption(scene.caption_text, scene.duration_sec, words),
     media: media.map((file) => file.name),
+    tapTimes: gestureTimes(scene, gestures, words),
   };
   const compositions = join(root, "compositions");
   const html = readFileSync(join(compositions, scene.template, "index.html"), "utf8")
