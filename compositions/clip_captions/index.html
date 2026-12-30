@@ -15,6 +15,8 @@
         /* Room for the first and last word to pop inside the safe area. */
         box-sizing: border-box;
         padding: 0 24px;
+        /* With the outline, a word that pops would touch the one beside it. */
+        word-spacing: 0.2em;
         font-weight: 800;
         line-height: 1.08;
         text-align: center;
@@ -59,9 +61,11 @@
         document.querySelector("#root").style.setProperty("--lift", `${scene.lift}px`);
         if (scene.title) {
           const title = document.querySelector("#title");
-          title.textContent = scene.title;
+          // "17.400 €" stays on one line.
+          title.textContent = scene.title.replace(/ (?=[€$%])/g, "\u00a0");
           title.hidden = false;
-          shrinkToFit(title, 76, 200);
+          // Low enough to stay on the forehead when the face fills the frame.
+          shrinkToFit(title, 64, 150);
           title.animate([{ transform: "scale(.7)" }, { transform: "scale(1.05)" }, { transform: "none" }], {
             duration: 180,
             fill: "both",
@@ -77,6 +81,8 @@
           maxHeight: 210,
           enter: [{ opacity: 0, transform: "scale(.86)" }, { opacity: 1, transform: "none" }],
           pop: true,
+          // Over a video, fainter words cannot be read.
+          waiting: 0.6,
         });
       });
     </script>

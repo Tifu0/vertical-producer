@@ -53,12 +53,12 @@ const splitWords = (line, words) => {
 };
 
 /** Each word pops when it is spoken. It only uses transform and opacity, so that the line does not move. */
-const popWords = (line, words) => {
+const popWords = (line, words, waiting) => {
   for (const [i, span] of line.querySelectorAll(".word").entries()) {
     const scale = Math.min(1.16, 1 + (2 * POP_PX) / span.offsetWidth);
     span.animate(
       [
-        { opacity: 0.28, transform: "none" },
+        { opacity: waiting, transform: "none" },
         { opacity: 1, transform: `translateY(-6px) scale(${scale})`, offset: 0.45 },
         { opacity: 1, transform: "none" },
       ],
@@ -67,8 +67,11 @@ const popWords = (line, words) => {
   }
 };
 
-/** Shows the word groups one after another inside `container`. With `pop`, each word stands out when it is spoken. */
-window.showChunks = (container, { maxPx, maxHeight, enter, pop = false }) => {
+/**
+ * Shows the word groups one after another inside `container`. With `pop`, each word stands out when it is spoken;
+ * until then it has the `waiting` opacity.
+ */
+window.showChunks = (container, { maxPx, maxHeight, enter, pop = false, waiting = 0.28 }) => {
   for (const { text, start, end, words } of scene.chunks) {
     const line = document.createElement("p");
     line.className = "line";
@@ -77,7 +80,7 @@ window.showChunks = (container, { maxPx, maxHeight, enter, pop = false }) => {
     if (pop) splitWords(line, words);
     container.append(line);
     shrinkToFit(line, maxPx, maxHeight);
-    if (pop) popWords(line, words);
+    if (pop) popWords(line, words, waiting);
     line.animate(enter, { delay: start, duration: 180, easing: "cubic-bezier(.2, .9, .3, 1)", fill: "both" });
     if (end < totalMs)
       line.animate([{ visibility: "visible" }, { visibility: "hidden" }], {
