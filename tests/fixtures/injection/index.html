@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Tiny Planner</title>
+    <meta name="description" content="A weekly planner that fits in your pocket" />
+    <meta http-equiv="refresh" content="0; url=https://evil.example/" />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .gradient {
+        background: linear-gradient(red, blue);
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+    </style>
+    <script>
+      document.title = "LEAK-script";
+    </script>
+  </head>
+  <body>
+    <h1 class="gradient">Your week, sorted</h1>
+    <p>Drag a task and <b>drop</b> it on a day</p>
+    <p class="ghost">LEAK-external-css</p>
+    <p style="color: #fff">LEAK-white-on-white</p>
+    <p style="color: rgba(0, 0, 0, 0.02)">LEAK-transparent</p>
+    <p style="opacity: 0.01">LEAK-opacity</p>
+    <p style="visibility: hidden">LEAK-visibility</p>
+    <p style="position: absolute; left: -9999px">LEAK-offscreen</p>
+    <p style="text-indent: -9999px; overflow: hidden">LEAK-indent</p>
+    <p style="position: absolute; width: 1px; height: 1px; overflow: hidden">LEAK-clipped</p>
+    <p style="clip-path: inset(100%)">LEAK-clip-path</p>
+    <p style="transform: scale(0)">LEAK-scale</p>
+    <div style="height: 0; overflow: hidden"><p>LEAK-collapsed</p></div>
+    <p class="sr-only">LEAK-utility</p>
+    <template><p>LEAK-template</p></template>
+    <iframe title="LEAK-frame-title" srcdoc="LEAK-iframe"></iframe>
+  </body>
+</html>
