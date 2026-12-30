@@ -3,6 +3,7 @@ import { existsSync, readdirSync, statfsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { localMigrations, schemaVersion } from "./db.js";
+import { findYtDlp, newestYtDlp, type YtDlp } from "./ingest/download.js";
 import { databasePath, workspaceDir } from "./paths.js";
 
 const GB = 1024 ** 3;
@@ -15,6 +16,7 @@ export type Facts = {
   node: string;
   ffmpeg: string | null;
   ffprobe: string | null;
+  ytDlp: readonly YtDlp[];
   freeBytes: number;
   workspaceBytes: number;
   pendingMigrations: number;
@@ -51,6 +53,7 @@ export function readFacts(root: string): Facts {
     node: process.versions.node,
     ffmpeg: versionOf("ffmpeg"),
     ffprobe: versionOf("ffprobe"),
+    ytDlp: findYtDlp(),
     freeBytes: disk.bavail * disk.bsize,
     workspaceBytes: sizeOf(workspaceDir(root)),
     pendingMigrations: pendingMigrations(root),
@@ -62,6 +65,7 @@ export function diagnose(facts: Facts): { ok: boolean; checks: Check[] } {
   const nodeOk = major > MIN_NODE[0] || (major === MIN_NODE[0] && minor >= MIN_NODE[1]);
   const free = facts.freeBytes / GB;
   const used = facts.workspaceBytes / GB;
+  const ytDlp = newestYtDlp(facts.ytDlp);
   const x264 = facts.ffmpeg?.includes("--enable-libx264") ?? false;
 
   const checks: Check[] = [
@@ -77,6 +81,13 @@ export function diagnose(facts: Facts): { ok: boolean; checks: Check[] } {
       id: "ffprobe",
       status: facts.ffprobe ? "ok" : "fail",
       detail: facts.ffprobe?.split("\n")[0] ?? "not in PATH",
+    },
+    {
+      id: "yt-dlp",
+      status: facts.ytDlp.length === 1 ? "ok" : "warn",
+      detail: ytDlp
+        ? `${ytDlp.version} in ${ytDlp.path}${facts.ytDlp.length > 1 ? `; there are ${facts.ytDlp.length} copies, remove the old ones` : ""}`
+        : "not in PATH; only needed to ingest from a URL",
     },
     {
       id: "disk",

@@ -18,6 +18,14 @@ SAMPLE_RATE = 16_000
 SPEECH_LOGPROB = -0.66
 # Subtitle credits Whisper learned from its training data and repeats over plain music, sometimes confidently.
 MADE_UP_CREDIT = "amara.org"
+# Whisper skips whole sentences of long recordings. Measured in S2-03: 5 of 111. All of them left more than
+# this without a word, and no pause between words did.
+SKIPPED_SEC = 1.5
+MARGIN_SEC = 0.2
+TOLERANCE_SEC = 0.1
+
+Word = dict[str, Any]
+Span = tuple[float, float]
 
 
 def whisper_class() -> Any:
@@ -41,21 +49,75 @@ def decode(audio: Path) -> np.ndarray:
     return np.frombuffer(pcm, dtype=np.float32)
 
 
-def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
-    """Return the text, the words with their start and end in seconds, and if it sounds like real speech."""
+def speech_spans(audio: np.ndarray) -> list[Span]:
+    """Seconds in which there is a voice, according to the Silero detector that comes with faster-whisper."""
+    whisper_class()
+    from faster_whisper.vad import VadOptions, get_speech_timestamps  # noqa: PLC0415
+
+    options = VadOptions(min_silence_duration_ms=500, speech_pad_ms=150)
+    found = get_speech_timestamps(audio, options)
+    return [(span["start"] / SAMPLE_RATE, span["end"] / SAMPLE_RATE) for span in found]
+
+
+def listen(model: Any, audio: np.ndarray, language: str, offset: float = 0) -> tuple[list[Any], list[Word]]:
+    """Return the segments and their words, with the spaces Whisper gives them."""
     segments, _ = model.transcribe(
-        decode(audio),
+        audio,
         language=language,
         word_timestamps=True,
         condition_on_previous_text=False,
     )
     found = list(segments)
+    words = [
+        {"word": w.word, "start": float(w.start) + offset, "end": float(w.end) + offset}
+        for s in found
+        for w in s.words
+    ]
+    return found, words
+
+
+def start_with_voice(words: list[Word], spans: list[Span]) -> list[Word]:
+    """Whisper stretches the first word back over the pause: it cannot start before the voice it ends in."""
+    settled = []
+    for w in words:
+        voice = next((start for start, end in spans if start < w["end"] <= end + TOLERANCE_SEC), w["start"])
+        settled.append({**w, "start": max(w["start"], voice)})
+    return settled
+
+
+def skipped(words: list[Word], spans: list[Span]) -> list[Span]:
+    """Stretches of voice without words."""
+    gaps = []
+    for start, end in spans:
+        reached = start
+        for w in words:
+            if w["end"] <= start or w["start"] >= end:
+                continue
+            gaps.append((reached, w["start"]))
+            reached = max(reached, w["end"])
+        gaps.append((reached, end))
+    return [(start, end) for start, end in gaps if end - start > SKIPPED_SEC]
+
+
+def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
+    """Return the text, the words with their start and end in seconds, and if it sounds like real speech."""
+    samples = decode(audio)
+    found, words = listen(model, samples, language)
+    spans = speech_spans(samples)
+    words = start_with_voice(words, spans)
+    for start, end in skipped(words, spans):
+        first = max(0, start - MARGIN_SEC)
+        piece = samples[int(first * SAMPLE_RATE) : int((end + MARGIN_SEC) * SAMPLE_RATE)]
+        _, again = listen(model, piece, language, first)
+        words += [
+            w for w in again if start - TOLERANCE_SEC <= (w["start"] + w["end"]) / 2 <= end + TOLERANCE_SEC
+        ]
+    words.sort(key=lambda w: w["start"])
     return {
-        "text": " ".join(s.text.strip() for s in found),
+        "text": "".join(w["word"] for w in words).strip(),
         "words": [
-            {"word": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3)}
-            for s in found
-            for w in s.words
+            {"word": w["word"].strip(), "start": round(w["start"], 3), "end": round(w["end"], 3)}
+            for w in words
         ],
         "speech": any(s.avg_logprob > SPEECH_LOGPROB and MADE_UP_CREDIT not in s.text.lower() for s in found),
     }

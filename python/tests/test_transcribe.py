@@ -6,6 +6,7 @@ import sys
 import wave
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from vs_media import transcribe
 
@@ -71,6 +72,39 @@ def test_returns_text_and_word_timings(tone):
     }
     assert model.options["language"] == "es"
     assert model.options["word_timestamps"] is True
+
+
+class ForgetfulModel:
+    """Skips the sentence of seconds 4 to 7 when it hears everything, and hears it on its own."""
+
+    def __init__(self):
+        self.heard = []
+
+    def transcribe(self, audio, **_):
+        self.heard.append(len(audio) / transcribe.SAMPLE_RATE)
+        whole = [word(" Uno.", 0.2, 3.8), word(" tres.", 5.5, 9)]
+        alone = [word(" uno", 0, 0.05), word(" dos", 0.5, 2.8)]
+        words = whole if len(self.heard) == 1 else alone
+        return iter([SimpleNamespace(avg_logprob=-0.3, text="", words=words)]), None
+
+
+def test_a_skipped_sentence_is_listened_to_again(monkeypatch):
+    monkeypatch.setattr(transcribe, "decode", lambda _: np.zeros(160_000, dtype=np.float32))
+    monkeypatch.setattr(transcribe, "speech_spans", lambda _: [(0, 3.8), (4, 7), (8, 9)])
+    model = ForgetfulModel()
+    result = transcribe.transcribe(model, "audio", "es")
+    assert model.heard == pytest.approx([10, 3.4])
+    assert result["words"] == [
+        {"word": "Uno.", "start": 0.2, "end": 3.8},
+        {"word": "dos", "start": 4.3, "end": 6.6},
+        # It started in the pause: it is moved to where the voice is heard.
+        {"word": "tres.", "start": 8, "end": 9},
+    ]
+    assert result["text"] == "Uno. dos tres."
+
+
+def test_the_voice_detector_finds_nothing_in_a_tone(tone):
+    assert transcribe.speech_spans(transcribe.decode(tone)) == []
 
 
 def test_silence_gives_an_empty_list(tone):

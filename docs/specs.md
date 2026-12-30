@@ -30,6 +30,7 @@ Status: proposal of 2026-12-30, pending your review. Starting research: [RESEARC
 | `sns-auto-uploader` as an MIT reference  | Discarded                                   | We have not found a `LICENSE` file in the repository.                                                                                                                                                     |
 | `pycaps` for captions                    | Out of v1                                   | HyperFrames already renders captions with CSS, and maintaining two engines duplicates work. If it is taken up again: install from GitHub by SHA, because the `pycaps` on PyPI is **a different package**. |
 | WhisperX                                 | `faster-whisper` 1.2.1                      | It is already installed on the PC and returns timings per word. Needs `av<19`.                                                                                                                            |
+| PySceneDetect and OpenCV                 | FFmpeg's scene filter and `onnxruntime`     | PySceneDetect needs OpenCV, whose PyPI package bundles the FFmpeg libraries (LGPL). `onnxruntime` already comes with faster-whisper.                                                                      |
 | LR-ASD from day one                      | Conditional task (S2-08)                    | It only helps with several speakers. The channel's recordings are of one person with screen and camera.                                                                                                   |
 | One-pass loudnorm, H.264 level 4.1       | Two passes, level 4.2, without _edit lists_ | Instagram [requires MP4 without _edit lists_](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media) and 1080×1920 at 60 fps exceeds level 4.1.             |
 | Docker for HyperFrames                   | Local render                                | D12.                                                                                                                                                                                                      |
@@ -77,10 +78,10 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 ### 3.1 Mode A · `source_clip`
 
-1. `vs ingest <path|url> --rights own|licensed|permission`. Without `--rights` there is no ingest. A local path is read in read-only mode. A URL is downloaded with `yt-dlp` and cached by hash.
-2. `faster-whisper` produces `transcript.json` with timings per word. Videos over 30 min: 1200 s chunks with 60 s of overlap, deduplicated if more than 50% matches.
-3. PySceneDetect marks the shot changes. YuNet (OpenCV, MIT) locates the face at 2 fps.
-4. The agent reads **only the transcript** and proposes three sections with different angles. If a cut is ambiguous, it requests `vs sheet --at 12.5`, which returns a PNG contact sheet.
+1. `vs ingest <path|url> --rights own|licensed|permission`. Without `--rights` there is no ingest. A local path is read in read-only mode and is not copied, so moving or editing the original forces another ingest. A URL is downloaded once with `yt-dlp`. Everything is stored in `workspace/sources/<sha256>`.
+2. `faster-whisper` times every word. Videos over 30 min: 1200 s chunks with 60 s of overlap, joined at the longest pause of the overlap, where a small timing difference cannot repeat or lose a word. Whisper `small` skips whole sentences of long recordings (5 of 111 in the test) and stretches words back over pauses. Silero, which comes with faster-whisper, says where there is a voice: any stretch of more than 1.5 s without words is transcribed again, and no word starts before its voice. **Measured** on the PC with a clean synthetic voice; with noise or several people the threshold may need another value.
+3. FFmpeg marks the shot changes. YuNet (MIT) locates the faces at 2 fps, on `onnxruntime`.
+4. The agent reads **only the transcript**, in the `outline-N.json` files: one line per sentence with its time, up to 40 KB per file. It proposes three sections with different angles. If a cut is ambiguous, it requests `vs sheet --at 12.5`, which returns a PNG contact sheet.
 5. `vs render` cuts, reframes and adds captions.
 
 Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_cam` (screen on top, camera below) and `blur_fit`. For dual 3840×1080 recordings the origin of each area is set with `crop`, without detection.
