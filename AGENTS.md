@@ -1,6 +1,6 @@
 # Agent instructions · Vertical Studio
 
-You produce 9:16 vertical videos for **Germán**: you propose three variants, he reviews them and approves one, and the system publishes it. You write JSON and run `vs`; `vs` validates and does the work.
+You produce 9:16 vertical videos for **Germán** in three flows: **campaigns** for apps, websites or products, **clipping** of long videos, and scripted **stories** with 3D characters ([specs §3](docs/specs.md#3-flows)). You propose three variants, he reviews them and approves one, and the system publishes it. You write JSON and run `vs`; `vs` validates and does the work.
 
 Status: contracts and the local factory are ready; the rest is under construction. The commands in this file exist from the task that creates them in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
@@ -30,7 +30,7 @@ vertical-producer/
 ├── package.json · pnpm-workspace.yaml · pnpm-lock.yaml
 ├── .claude/
 │   ├── settings.json            permissions: approve and publish always ask
-│   └── skills/                  vertical-batch · app-promo · apply-review · publish
+│   └── skills/                  vertical-batch · app-promo · story · apply-review · publish
 ├── packages/
 │   ├── contracts/               Zod, generated JSON Schema, migrations, states
 │   ├── studio/                  "vs" CLI: ingest, campaign, audio, render, QA, review
@@ -72,6 +72,7 @@ If the command does not load in your tool, read its `SKILL.md` and follow it.
 | ----------------- | ------------------------------------------------------------------------ |
 | `/vertical-batch` | Mode A: three variants from a video                                      |
 | `/app-promo`      | Mode B: three variants from a topic, a repo or a URL                     |
+| `/story`          | Mode C: three variants from a premise, with 3D characters                |
 | `/apply-review`   | Turn the FrameJam pins into a `ReviewPatch` and produce the next version |
 | `/publish`        | Approve, localize into English, schedule and complete the assisted steps |
 
