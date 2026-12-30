@@ -43,7 +43,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Incluye:** `config/license-policy.json` y `pnpm licenses:check`: licencias instaladas, nombres bloqueados en `pnpm-lock.yaml`, GSAP en composiciones y recursos sin entrada o con otro hash.
 - **Pendiente en otras tareas:** PyPI con `uv.lock` (S1-09), `gitleaks` y vulnerabilidades (S4-03), y `THIRD_PARTY_NOTICES.md` cuando se copie el primer código ajeno.
 
-### S1-05 · Máster y medición · Falta el PC
+### S1-05 · Máster y medición · Hecho
 
 - **Depende de:** S1-03.
 - **Archivos:** `packages/studio/src/master/{measure,encode}.ts`, `packages/studio/src/lock.ts` y rutas seguras en `paths.ts`.
