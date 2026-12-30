@@ -256,7 +256,7 @@ test("the three templates respect the safe area with long texts", async () => {
 }, 60_000);
 
 test("a word that pops stays inside the safe area", async () => {
-  ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=600x1300", "-frames:v", "1", at("app.png")]);
+  ffmpeg(["-y", "-f", "lavfi", "-i", "testsrc2=s=600x1300", "-frames:v", "1", at("app.png")]);
   const m = manifest();
   const [intro, long] = ["Hola.", "Supercalifragilisticoespialidoso."];
   // The check looks every 0.25 s: this duration puts the biggest size of the long word at that moment.
