@@ -75,14 +75,10 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Incluye:** `vs say "…"` devuelve el WAV y los tiempos por palabra, con caché, hasta tres tomas y comprobación por transcripción. Python entra con `uv`, `ruff`, `pytest` y control de licencias.
 - **Cambio:** faster-whisper se instala sin PyAV, que incluye código GPL.
 
-### S1-10 · ⚗️ Banco de música y efectos · [PC]
+### S1-10 · Banco de música y efectos · Hecho
 
-- **Depende de:** S1-04, S1-05.
-- **Archivos:** `packages/studio/src/audio/vault.ts`, `assets/licenses.json`.
-- **Referencia:** [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), 2B turbo INT8 con descarga a CPU. Efectos de Kenney y Freesound, solo CC0.
-- **Prueba:** cinco pistas instrumentales de 30 s midiendo tiempo, VRAM y disco. Si funciona, generar 30 durante la noche.
-- **Antes:** una pista sin licencia, con otro hash o con voz detectada no entra.
-- **Hecho:** `vs vault list --mood upbeat --bpm 110-125` devuelve pistas válidas; escuchas y descartas las malas.
+- **Incluye:** `vs vault list --mood upbeat --bpm 110-125`, `vs vault add` y las pistas que Germán ha aceptado, en `assets/music`.
+- **Cambio:** el generador es acestep.cpp en lugar de la versión con PyTorch. Los efectos de sonido no entran todavía: se añaden con la primera plantilla que los use.
 
 ### S1-11 · QA previo · Hecho
 

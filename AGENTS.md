@@ -40,7 +40,7 @@ vertical-producer/
 ├── assets/                      sfx/, music/ y licenses.json
 ├── config/license-policy.json   listas blanca y negra que aplica la CI
 ├── scripts/                     controles de CI
-├── tools/zonos3/                cómo instalar el motor de voz
+├── tools/                       cómo instalar los motores de voz (zonos3) y música (acestep)
 ├── tests/{unit,contract,integration,fixtures}/
 ├── docs/
 └── workspace/                   fuera de Git: studio.db, caché, renders, modelos
