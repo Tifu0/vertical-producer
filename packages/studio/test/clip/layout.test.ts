@@ -30,14 +30,22 @@ const source = { width: 3840, height: 1080, shots: [], faces };
 const SCREEN = { x: 0, y: 0, w: 1920, h: 1080 };
 const CAMERA = { x: 1920, y: 0, w: 1920, h: 1080 };
 
-/** Colour of a pixel of the finished frame at one second of the clip. */
-function pixels(scene: Parameters<typeof layoutFilter>[0], at: number) {
-  const filter = `${layoutFilter(scene, source, 30)};[v]select='gte(t,${at})'[out]`;
+type Scene = Parameters<typeof layoutFilter>[0];
+/** Colour of a pixel of the finished frames at some seconds of the clip, in order. One FFmpeg run for all of them. */
+function frames(scene: Scene, seconds: readonly number[]) {
+  const chosen = seconds.map((at) => `eq(n,${Math.ceil(at * 30)})`).join("+");
+  const filter = `${layoutFilter(scene, source, 30)};[v]select='${chosen}'[out]`;
   const input = ["-ss", String(scene.in_sec), "-i", dual, "-filter_complex", filter, "-map", "[out]"];
-  const raw = ffmpegBytes([...input, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]);
-  expect(raw).toHaveLength(W * 1920 * 3);
-  return (x: number, y: number) => [...raw.subarray((y * W + x) * 3, (y * W + x) * 3 + 3)];
+  const output = ["-fps_mode", "passthrough", "-frames:v", String(seconds.length), "-f", "rawvideo"];
+  const raw = ffmpegBytes([...input, ...output, "-pix_fmt", "rgb24", "pipe:1"]);
+  const size = W * 1920 * 3;
+  expect(raw).toHaveLength(size * seconds.length);
+  return seconds.map((_, i) => (x: number, y: number) => {
+    const at = i * size + (y * W + x) * 3;
+    return [...raw.subarray(at, at + 3)];
+  });
 }
+const pixels = (scene: Scene, at: number) => frames(scene, [at])[0] as (x: number, y: number) => number[];
 const near = (color: number[], expected: number[]) =>
   color.forEach((c, i) => {
     expect(Math.abs(c - (expected[i] ?? 0))).toBeLessThan(40);
@@ -45,8 +53,7 @@ const near = (color: number[], expected: number[]) =>
 const clip = { in_sec: 0.5, out_sec: 3.5, zooms: [] };
 
 test("face_track follows the face inside the chosen area", () => {
-  for (const at of [0, 1.25, 2.9]) {
-    const pixel = pixels({ ...clip, layout: "face_track", crops: [CAMERA] }, at);
+  for (const pixel of frames({ ...clip, layout: "face_track", crops: [CAMERA] }, [0, 1.25, 2.9])) {
     const row = Array.from({ length: W / 20 }, (_, i) => pixel(i * 20, 890));
     // The whole face is there: 200 px of the source are 355 in the frame.
     expect(row.filter(([r = 0, g = 0]) => g > 200 && r < 60).length).toBeGreaterThanOrEqual(17);
