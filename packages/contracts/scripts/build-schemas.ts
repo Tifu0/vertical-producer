@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import {
   CampaignBrief,
+  CaptureFlow,
   ProductFacts,
   PublishJob,
   QAReport,
@@ -9,7 +10,15 @@ import {
   VariantManifest,
 } from "../src/index.js";
 
-const contracts = { CampaignBrief, VariantManifest, QAReport, ReviewPatch, PublishJob, ProductFacts };
+const contracts = {
+  CampaignBrief,
+  VariantManifest,
+  QAReport,
+  ReviewPatch,
+  PublishJob,
+  ProductFacts,
+  CaptureFlow,
+};
 const outDir = new URL("../schemas/", import.meta.url);
 
 mkdirSync(outDir, { recursive: true });

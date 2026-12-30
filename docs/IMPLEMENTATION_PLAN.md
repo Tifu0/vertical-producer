@@ -124,7 +124,7 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 
 - **Includes:** `vs inspect <folder>` writes `workspace/products/<app>/product_facts.json` and copies up to eight images. `sanitize.ts` holds the cleaning and the detection of orders and credentials, shared with S2-03.
 - **Reference:** method from [brag](https://github.com/latent-spaces/brag) (MIT): extract colours, texts and value proposition from the project itself. No code or assets are copied.
-- **Known limit:** it reads local folders. Apps that build their texts with JavaScript, and URLs, need the browser of S2-06.
+- **Known limit:** in a folder, the texts that the app builds with JavaScript are not seen. `vs inspect <url>`, added in S2-06, reads the running app.
 
 ### S2-05 · Cutting and reframing
 
@@ -134,13 +134,11 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 - **Before:** the face does not leave the frame; tracking restarts at each shot change; no cut splits a word; 30 ms micro-fade.
 - **Done:** the four layouts on test videos, including a dual 3840×1080.
 
-### S2-06 · App capture
+### S2-06 · App capture · Done
 
-- **Depends on:** S2-04.
-- **Files:** `packages/studio/src/campaign/capture.ts`, `compositions/app_mockup/`.
-- **Reference:** 390×844 format from [claude-remotion-editor](https://github.com/ytrofr/claude-remotion-editor) (MIT). The gestures are our own CSS, because that project depends on Remotion.
-- **Before:** local test server: going to another origin, downloading or accessing a private IP is blocked.
-- **Done:** a three-step flow recorded in light and dark, readable at 1080×1920.
+- **Includes:** `vs capture <flow> --brief <json>`, `vs inspect <url>` and the gestures of `app_mockup`. `tests/fixtures/app` has a demo app and its three-step flow, checked in light and dark at 1080×1920.
+- **Reference:** 390×844 format from [claude-remotion-editor](https://github.com/ytrofr/claude-remotion-editor) (MIT). The gestures are our own, because that project depends on Remotion.
+- **Known limit:** dark mode follows `prefers-color-scheme`; an app with its own switch needs a flow that taps it. Apps that need to sign in are not supported.
 
 ### S2-07 · Batches and skills
 
