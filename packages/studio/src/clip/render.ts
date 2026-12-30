@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { ffmpeg } from "../ffmpeg.js";
 import type { openSource } from "../ingest/index.js";
 import { workspaceDir } from "../paths.js";
-import { compileCaptions } from "../render/compile.js";
+import { compileCaptions, compileInsert } from "../render/compile.js";
 import { sceneKey } from "../render/scene-cache.js";
-import { CAPTION_AREA, captureCaptions } from "./captions.js";
+import { CAPTION_AREA, photograph } from "./captions.js";
 import { cutProblems, wordsBetween } from "./cut.js";
-import { kept, keptSeconds, popupTimes, TITLE_SEC } from "./edits.js";
+import { insertTimes, kept, keptSeconds, popupTimes, TITLE_SEC } from "./edits.js";
 import { type ClipScene, layoutFilter } from "./layout.js";
 
 type Opened = ReturnType<typeof openSource>;
@@ -36,6 +36,9 @@ export function clipProblems(scene: ClipScene, opened: Opened, fps: number): str
 
 /** So short that it is not heard: it only avoids a click at each join. */
 const JOIN_FADE_SEC = 0.01;
+
+/** An insert comes in from below in this many frames. */
+const SLIDE_FRAMES = 6;
 
 /** The same stretches out of the picture and of the sound. */
 function removePauses(scene: ClipScene, fps: number): { picture: string; sound: string } {
@@ -68,9 +71,28 @@ export async function renderClip(
   const { picture, sound } = removePauses(scene, fps);
   const project = compileCaptions(root, scene, words, fps);
   const { x, y } = CAPTION_AREA;
-  const graph = `${layoutFilter(scene, pictureOf(opened), fps)};[v]${picture}[cut];[1:v]fps=${fps},format=rgba[text];[cut][text]overlay=${x}:${y}:format=auto,format=yuv420p[out]`;
+  const inserts = insertTimes(scene, fps).map(({ insert, first, frames }) => ({
+    ...{ first, frames, project: compileInsert(root, insert, frames / fps) },
+  }));
+  // Over the picture and under the captions.
+  const covers = inserts.map(
+    ({ first }, i) =>
+      `[${i + 2}:v]fps=${fps},setpts=PTS+${first}/${fps}/TB[i${i}];[c${i}][i${i}]overlay=y='H*pow(max(0,1-(n-${first}+1)/${SLIDE_FRAMES}),3)':eof_action=pass[c${i + 1}]`,
+  );
+  const base = [`${layoutFilter(scene, pictureOf(opened), fps)};[v]${picture}[c0]`, ...covers].join(";");
+  const graph = `${base};[1:v]fps=${fps},format=rgba[text];[c${inserts.length}][text]overlay=${x}:${y}:format=auto,format=yuv420p[out]`;
   const key = createHash("sha256")
-    .update(JSON.stringify([sha256, scene.in_sec, scene.out_sec, graph, sound, sceneKey(project)]))
+    .update(
+      JSON.stringify([
+        sha256,
+        scene.in_sec,
+        scene.out_sec,
+        graph,
+        sound,
+        sceneKey(project),
+        inserts.map((i) => sceneKey(i.project)),
+      ]),
+    )
     .digest("hex");
   const cache = join(workspaceDir(root), "cache", "clips");
   const [video, audio] = [join(cache, `${key}.mp4`), join(cache, `${key}.wav`)];
@@ -79,12 +101,14 @@ export async function renderClip(
   const temporary = join(cache, randomUUID());
   try {
     mkdirSync(temporary, { recursive: true });
-    const list = await captureCaptions(project, fps, duration, temporary);
+    const lists = [await photograph(project, fps, duration, temporary, CAPTION_AREA)];
+    for (const [i, insert] of inserts.entries())
+      lists.push(await photograph(insert.project, fps, insert.frames / fps, join(temporary, `insert-${i}`)));
     const section = ["-ss", String(scene.in_sec), "-t", String(scene.out_sec - scene.in_sec), "-i", file];
     const frames = String(Math.round(duration * fps));
     const partial = join(temporary, "out.mp4");
     ffmpeg([
-      ...["-y", ...section, "-f", "concat", "-safe", "0", "-i", list],
+      ...["-y", ...section, ...lists.flatMap((list) => ["-f", "concat", "-safe", "0", "-i", list])],
       ...["-filter_complex", graph, "-map", "[out]", "-an", "-frames:v", frames],
       // Nearly lossless and quick: the master compresses it again.
       ...["-c:v", "libx264", "-preset", "veryfast", "-crf", "12", partial],

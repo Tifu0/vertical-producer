@@ -59,6 +59,42 @@ const Popup = z
   })
   .refine((p) => p.text !== null || p.emoji !== null, "needs a text or an emoji");
 
+/** Full screen for a moment, in place of the picture. The voice and the captions go on. */
+const InsertBase = z.strictObject({ from_sec: z.number().min(0), to_sec: z.number().positive() });
+const Insert = z.discriminatedUnion("kind", [
+  InsertBase.extend({ kind: z.literal("image"), asset: AssetPath }),
+  InsertBase.extend({
+    kind: z.literal("figure"),
+    text: z.string().min(1).max(12),
+    label: z.string().min(1).max(40),
+    /** Draws a line that goes up or down behind the figure. */
+    trend: z.enum(["up", "down"]).nullable().default(null),
+  }),
+  InsertBase.extend({
+    kind: z.literal("bars"),
+    label: z.string().min(1).max(40),
+    bars: z
+      .array(
+        z.strictObject({
+          label: z.string().min(1).max(14),
+          text: z.string().min(1).max(12),
+          value: z.number().positive(),
+        }),
+      )
+      .min(2)
+      .max(4),
+  }),
+]);
+export type Insert = z.infer<typeof Insert>;
+
+/** The texts of an insert, all of them written by the agent. */
+export const insertTexts = (insert: Insert): string[] => {
+  if (insert.kind === "image") return [];
+  if (insert.kind === "figure") return [insert.text, insert.label];
+  return [insert.label, ...insert.bars.flatMap((bar) => [bar.label, bar.text])];
+};
+const numbersIn = (text: string): string[] => text.match(/\d+([.,]\d+)*/g) ?? [];
+
 /** A word without its punctuation or capitals: "€17.400," and "17.400" are the same. */
 export const bareWord = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 
@@ -74,6 +110,7 @@ const ClipScene = SceneBase.extend({
   cuts: z.array(Stretch).max(40).default([]),
   /** Stretches seen closer, around the face. */
   zooms: z.array(Zoom).max(20).default([]),
+  inserts: z.array(Insert).max(8).default([]),
   /** They take turns at the top, above the face. */
   popups: z.array(Popup).max(12).default([]),
   /** Words of the caption that carry the idea and stand out. The longest word seldom does. */
@@ -157,10 +194,23 @@ export const VariantManifest = z
         const removed = s.cuts.reduce((sum, c) => sum + c.to_sec - c.from_sec, 0);
         if (Math.abs(s.out_sec - s.in_sec - removed - s.duration_sec) > 0.05)
           fail(["scenes", i, "duration_sec"], "does not match out_sec - in_sec - cuts");
-        for (const name of ["cuts", "zooms"] as const) {
+        for (const name of ["cuts", "zooms", "inserts"] as const) {
           const edges = [s.in_sec, ...s[name].flatMap((x) => [x.from_sec, x.to_sec]), s.out_sec];
           if (edges.some((at, n) => at < (edges[n - 1] ?? 0)))
             fail(["scenes", i, name], "must be in order, inside the section and without overlapping");
+        }
+        for (const insert of s.inserts) {
+          const length = insert.to_sec - insert.from_sec;
+          if (length < 0.8 || length > 3) fail(["scenes", i, "inserts"], "must last between 0.8 and 3 s");
+          if (s.popups.some((p) => p.at_sec >= insert.from_sec && p.at_sec < insert.to_sec))
+            fail(["scenes", i, "inserts"], "a popup cannot come in during an insert");
+          // A graph looks like a fact, so it can only show what is said.
+          const said = numbersIn(s.caption_text);
+          const invented = insertTexts(insert)
+            .flatMap(numbersIn)
+            .filter((n) => !said.includes(n));
+          if (invented.length > 0)
+            fail(["scenes", i, "inserts"], `not in the caption: ${invented.join(", ")}`);
         }
         const times = [s.in_sec, ...s.popups.map((p) => p.at_sec), s.out_sec];
         if (times.some((at, n) => at < (times[n - 1] ?? 0)))

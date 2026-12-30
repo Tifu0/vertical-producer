@@ -100,12 +100,12 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 
 **Goal:** a long video, a campaign brief and a story premise each produce three different variants with QA passed.
 
-| Flow ([specs §3](specs.md#3-flows)) | Tasks                                | Already works                           |
-| ----------------------------------- | ------------------------------------ | --------------------------------------- |
-| **1 · Campaigns**                   | S2-04, S2-06, S2-10                  | Demo of an app without sign-in          |
-| **2 · Clipping**                    | S2-03, S2-05, S2-09, S2-08 if needed | See each task                           |
-| **3 · Stories**                     | S2-11 to S2-14                       | Voice, captions and music from a script |
-| **Shared**                          | S2-01, S2-02, S2-07                  | Quota calculation                       |
+| Flow ([specs §3](specs.md#3-flows)) | Tasks                                       | Already works                           |
+| ----------------------------------- | ------------------------------------------- | --------------------------------------- |
+| **1 · Campaigns**                   | S2-04, S2-06, S2-10                         | Demo of an app without sign-in          |
+| **2 · Clipping**                    | S2-03, S2-05, S2-09, S2-15, S2-08 if needed | See each task                           |
+| **3 · Stories**                     | S2-11 to S2-14                              | Voice, captions and music from a script |
+| **Shared**                          | S2-01, S2-02, S2-07                         | Quota calculation                       |
 
 Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go ahead at any time, because it depends on nothing.
 
@@ -169,6 +169,13 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Files:** `packages/contracts/src/manifest.ts`, `packages/studio/src/clip/{edits,zoom,cut}.ts`, `packages/studio/src/commands/pauses.ts`, `packages/studio/src/qa/pace.ts`, `compositions/clip_captions/`.
 - **Before:** removing a pause does not cut a word or desynchronize the captions; a zoom does not take the face out of the frame; more than 4 s without a visual change gives a warning; with `rights` other than `own`, a clip without added context is rejected.
 - **Done:** Germán preferred the edited clip and chose the level with more effects: in a 54 s clip, 14 zooms (3 hits) and 10 popups, 2.6 s at most without a change. Full-screen pictures come in S2-15. Gameplay below the video is left for a later PR, if he asks for it.
+
+### S2-15 · Full-screen inserts (Clipping)
+
+- **Depends on:** S2-09.
+- **Files:** `compositions/clip_insert/`, `packages/studio/src/clip/{edits,render}.ts`, `packages/contracts/src/manifest.ts`.
+- **Before:** a number that is not in the caption is rejected; an insert covers exactly its frames, also after a removed pause; an image without its license record fails QA.
+- **Done:** **[PC] [You]** the same clip with images and charts, and you prefer it.
 
 ### S2-10 · General advertising (Campaigns)
 

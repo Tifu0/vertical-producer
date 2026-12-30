@@ -5,7 +5,7 @@ import { VariantManifest } from "@vs/contracts";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type { ClipScene } from "../../src/clip/layout.js";
 import { clipProblems, renderClip } from "../../src/clip/render.js";
-import { ffmpeg, mediaDuration } from "../../src/ffmpeg.js";
+import { ffmpeg, ffmpegBytes, mediaDuration } from "../../src/ffmpeg.js";
 import type { Source } from "../../src/ingest/index.js";
 
 const REPO = join(import.meta.dirname, "../../../..");
@@ -25,7 +25,7 @@ test("after two removed pauses the picture and the sound are still together", as
   const scene: ClipScene = {
     ...{ id: "sc_test", renderer: "clip", caption_text: "a", claim_ids: [], sfx: [], tts_spoken_text: null },
     ...{ source_sha256: "0".repeat(64), in_sec: 0.5, out_sec: 6.5, layout: "face_track", crops: [] },
-    ...{ zooms: [], popups: [], key_words: [], hook_title: null, duration_sec: 3.32 },
+    ...{ zooms: [], inserts: [], popups: [], key_words: [], hook_title: null, duration_sec: 3.32 },
     cuts: [
       { from_sec: 1.01, to_sec: 2.03 },
       { from_sec: 3, to_sec: 4.66 },
@@ -64,3 +64,31 @@ test("a popup cannot share its place with the title", () => {
   const source = { ...{ duration_sec: 7, width: 320, height: 568, shots: [] } } as unknown as Source;
   expect(clipProblems(scene, { source, words: [], voice: [], faces: [] }, 30)[0]).toContain("popups");
 });
+
+test("an insert covers the picture only during its frames", async () => {
+  const file = join(root, "white.mp4");
+  const sound = ["-f", "lavfi", "-i", "anoisesrc=c=pink"];
+  const picture = ["-f", "lavfi", "-i", "color=white:s=320x568:r=30"];
+  ffmpeg([...picture, ...sound, "-t", "4", "-pix_fmt", "yuv420p", file]);
+  const scene = VariantManifest.shape.scenes.element.parse({
+    ...{ id: "sc_test", renderer: "clip", caption_text: "a", tts_spoken_text: null, duration_sec: 3 },
+    ...{ source_sha256: "0".repeat(64), in_sec: 0, out_sec: 4, layout: "face_track" },
+    cuts: [{ from_sec: 0.5, to_sec: 1.5 }],
+    inserts: [{ kind: "figure", from_sec: 2, to_sec: 3, text: "Sí", label: "Un dato" }],
+  }) as ClipScene;
+  const source = { sha256: scene.source_sha256, file, duration_sec: 4, width: 320, height: 568, shots: [] };
+  const opened = { source: source as unknown as Source, words: [], voice: [], faces: [] };
+  const { video } = await renderClip(root, scene, 30, opened);
+  // The bottom of the frame, where there is never any text: white is the video and blue, the insert.
+  const input = [
+    "-i",
+    video,
+    "-vf",
+    "crop=100:100:900:1800,scale=1:1,format=gray",
+    "-f",
+    "rawvideo",
+    "pipe:1",
+  ];
+  const covered = [...ffmpegBytes(input)].flatMap((light, frame) => (light < 128 ? [frame] : []));
+  expect([covered[0], covered.at(-1), covered.length]).toEqual([30, 59, 30]);
+}, 60_000);

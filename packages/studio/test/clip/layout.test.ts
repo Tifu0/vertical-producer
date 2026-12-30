@@ -44,14 +44,13 @@ const near = (color: number[], expected: number[]) =>
   });
 const clip = { in_sec: 0.5, out_sec: 3.5, zooms: [] };
 
-test("face_track follows the face inside the chosen area", () => {
-  for (const at of [0, 1.25, 2.9]) {
-    const pixel = pixels({ ...clip, layout: "face_track", crops: [CAMERA] }, at);
-    const row = Array.from({ length: W / 20 }, (_, i) => pixel(i * 20, 890));
-    // The whole face is there: 200 px of the source are 355 in the frame.
-    expect(row.filter(([r = 0, g = 0]) => g > 200 && r < 60).length).toBeGreaterThanOrEqual(17);
-    near(pixel(540, 100), RED);
-  }
+// One test for each moment: each one renders the video up to it.
+test.each([0, 1.25, 2.9])("face_track follows the face inside the chosen area, at %d s", (at) => {
+  const pixel = pixels({ ...clip, layout: "face_track", crops: [CAMERA] }, at);
+  const row = Array.from({ length: W / 20 }, (_, i) => pixel(i * 20, 890));
+  // The whole face is there: 200 px of the source are 355 in the frame.
+  expect(row.filter(([r = 0, g = 0]) => g > 200 && r < 60).length).toBeGreaterThanOrEqual(17);
+  near(pixel(540, 100), RED);
 });
 
 test("split_v gives each area half of the frame", () => {

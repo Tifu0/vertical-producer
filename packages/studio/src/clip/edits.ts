@@ -42,8 +42,19 @@ export function popupTimes(scene: Section & Pick<ClipScene, "popups">, fps: numb
   });
 }
 
+/** The inserts with their stretch of the finished clip, in whole frames. */
+export function insertTimes(scene: Section & Pick<ClipScene, "inserts">, fps: number) {
+  const place = toClip(scene, fps);
+  const frame = (at: number) => Math.round(place(at) * fps);
+  return scene.inserts.map((insert) => ({
+    insert,
+    first: frame(insert.from_sec),
+    frames: frame(insert.to_sec) - frame(insert.from_sec),
+  }));
+}
+
 /** What is seen is also heard. A slow zoom makes no sound. */
-export function editSounds(scene: Section & Pick<ClipScene, "zooms" | "popups">, fps: number) {
+export function editSounds(scene: Section & Pick<ClipScene, "zooms" | "inserts" | "popups">, fps: number) {
   const place = toClip(scene, fps);
   const zooms = scene.zooms.flatMap(({ from_sec, style }) => {
     if (style === "push") return [];
@@ -54,12 +65,13 @@ export function editSounds(scene: Section & Pick<ClipScene, "zooms" | "popups">,
   const popups = popupTimes(scene, fps).map(({ start }) => ({
     ...{ asset: "assets/sfx/pop.wav", gainDb: -12, at: start },
   }));
-  return [...zooms, ...popups];
+  const inserts = scene.inserts.map(({ from_sec }) => ({ asset: WHOOSH, gainDb: -10, at: place(from_sec) }));
+  return [...zooms, ...inserts, ...popups];
 }
 
 /** The longest time without a visual change. The captions do not count: they always change. */
 export function longestStill(
-  scene: Section & Pick<ClipScene, "zooms" | "popups" | "hook_title">,
+  scene: Section & Pick<ClipScene, "zooms" | "inserts" | "popups" | "hook_title">,
   shots: readonly number[],
   fps: number,
 ): { length: number; at: number } {
@@ -71,6 +83,7 @@ export function longestStill(
       const seconds = z.style === "push" ? Math.floor(z.to_sec - z.from_sec) : 0;
       return [z.from_sec, ...Array.from({ length: seconds }, (_, i) => z.from_sec + i + 1), z.to_sec];
     }),
+    ...scene.inserts.flatMap((s) => [s.from_sec, s.to_sec]),
     ...scene.popups.map((p) => p.at_sec),
     ...shots.filter((s) => s > scene.in_sec && s < scene.out_sec),
   ];
