@@ -128,7 +128,10 @@
         if (text) shrinkToFit(popup, 140, 175);
         else {
           // Alone it can be big, because it goes beside the head: on one side and then on the other.
-          popup.style.fontSize = "230px";
+          // Bigger or lower, it covers the eyes when the face fills the frame.
+          popup.style.fontSize = "190px";
+          popup.style.paddingTop = "6px";
+          popup.style.lineHeight = "1";
           popup.style.textAlign = i % 2 === 0 ? "left" : "right";
         }
         const hidden = { visibility: "hidden" };
