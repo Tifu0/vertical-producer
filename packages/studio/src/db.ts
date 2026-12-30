@@ -1,0 +1,41 @@
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
+
+export function openDatabase(path: string): DatabaseSync {
+  mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  // SQLite desactiva las claves foráneas en cada conexión nueva.
+  db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
+  return db;
+}
+
+export function localMigrations(): string[] {
+  const dir = dirname(fileURLToPath(import.meta.resolve("@vs/contracts/migrations/local/0001_init.sql")));
+  return readdirSync(dir)
+    .filter((f) => /^\d{4}_.+\.sql$/.test(f))
+    .sort()
+    .map((f) => join(dir, f));
+}
+
+export function schemaVersion(db: DatabaseSync): number {
+  return Number(db.prepare("PRAGMA user_version").get()?.user_version);
+}
+
+/** Aplica las migraciones pendientes en una sola transacción. Devuelve cuántas. */
+export function migrate(db: DatabaseSync, files: readonly string[]): number {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const current = schemaVersion(db);
+    if (current > files.length) throw new Error("la base de datos es de una versión más nueva de vs");
+    const pending = files.slice(current);
+    for (const file of pending) db.exec(readFileSync(file, "utf8"));
+    db.exec(`PRAGMA user_version = ${files.length}`);
+    db.exec("COMMIT");
+    return pending.length;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}

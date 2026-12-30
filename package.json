@@ -7,6 +7,7 @@
     "node": ">=22.19"
   },
   "scripts": {
+    "vs": "tsx packages/studio/src/cli.ts",
     "typecheck": "tsc -p .",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
@@ -21,6 +22,7 @@
     "@types/node": "26.6.12",
     "jscpd": "5.5.0",
     "knip": "6.59.0",
+    "tsx": "4.23.18",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
