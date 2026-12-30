@@ -1,8 +1,15 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { z } from "zod";
-import { CampaignBrief, PublishJob, QAReport, ReviewPatch, VariantManifest } from "../src/index.js";
+import {
+  CampaignBrief,
+  ProductFacts,
+  PublishJob,
+  QAReport,
+  ReviewPatch,
+  VariantManifest,
+} from "../src/index.js";
 
-const contracts = { CampaignBrief, VariantManifest, QAReport, ReviewPatch, PublishJob };
+const contracts = { CampaignBrief, VariantManifest, QAReport, ReviewPatch, PublishJob, ProductFacts };
 const outDir = new URL("../schemas/", import.meta.url);
 
 mkdirSync(outDir, { recursive: true });

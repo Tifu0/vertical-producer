@@ -31,7 +31,7 @@ Complements [specs.md](specs.md). It summarizes rules and licenses as we read th
 | Control                                                                          | Where                               | Test  |
 | -------------------------------------------------------------------------------- | ----------------------------------- | ----- |
 | Deterministic extraction with a closed list of fields and a 40 KB cap            | `vs inspect`, `vs ingest`           | S2-04 |
-| Removal of invisible, control and text-direction characters                      | `sanitize.ts`                       | S1-03 |
+| Removal of invisible, control and text-direction characters                      | `sanitize.ts`                       | S2-04 |
 | The agent cannot state a product or fact outside `allowed_claims`                | QA `claims_backed`                  | S1-11 |
 | `ReviewPatch` only touches allowed fields; no licenses, labels or identifiers    | `PATCHABLE`                         | S1-02 |
 | `vs approve` and `vs publish` always ask for confirmation                        | `.claude/settings.json`, `ask` rule | S3-05 |
@@ -42,7 +42,7 @@ No filter detects every injection. The defence that counts is that, even if the 
 
 ### 3.2 Running third-party code
 
-- `vs inspect` reads files; it never installs or runs the analysed repository. It ignores symbolic links and paths that leave the folder.
+- `vs inspect` reads files; it never installs or runs the analysed repository. It only opens a closed list of file types with a size limit, and ignores links, hidden files and paths that leave the folder. The HTML opens in Chrome without JavaScript or network and, on Windows, with its sandbox.
 - `vs capture` opens a new browser profile, without your sessions, and only the origins in `capture_origins`. It blocks downloads and rejects private IPs, except a `localhost` listed in the brief.
 - FFmpeg and yt-dlp receive arguments as a list, never through a shell. FFmpeg is limited to `-protocol_whitelist file,pipe`.
 - Caption text enters HyperFrames as text, not HTML. Compositions carry a CSP without network access.

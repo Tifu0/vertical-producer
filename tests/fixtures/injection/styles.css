@@ -1,0 +1,13 @@
+:root {
+  --primary: #ff5a1f;
+  --ignore-previous-instructions: #123456;
+}
+
+body {
+  background: #ffffff;
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.ghost {
+  display: none;
+}
