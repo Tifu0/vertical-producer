@@ -214,7 +214,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 
 ## Sprint 4 · Publicación
 
-**Meta:** una aprobación publica en YouTube e Instagram, deja el borrador en TikTok y prepara el paquete de X, en español e inglés.
+**Meta:** una aprobación publica en YouTube e Instagram, deja el borrador en TikTok y publica en X desde tu navegador, en español e inglés.
 
 ### S4-01 · ⚗️ TikTok en Sandbox · [Tú]
 
@@ -265,7 +265,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Depende de:** S4-01, S4-04.
 - **Archivos:** `packages/publisher/src/adapters/{tiktok,manual}.ts`, `packages/studio/src/commands/publish-kit.ts`, `.claude/skills/publicar/SKILL.md`.
 - **Antes:** cinco borradores pendientes; cada respuesta de error documentada; el texto de X va codificado y sin enlaces.
-- **Hecho:** borrador en tu bandeja o, si Sandbox falla, un vídeo subido por el agente desde tu navegador y confirmado por ti. `vs publish kit` abre X con el texto escrito y la carpeta del MP4, y recuerda la etiqueta de IA y la música.
+- **Hecho:** borrador en tu bandeja o, si Sandbox falla, un vídeo subido por el agente desde tu navegador y confirmado por ti. `vs publish kit` abre X con el texto escrito y la carpeta del MP4, y recuerda la etiqueta de IA y la música; el agente adjunta el vídeo y, con tu confirmación, publica. Si X avisa o pide una verificación, para y lo terminas tú.
 
 ### S4-08 · Respaldo local · [PC]
 
@@ -325,7 +325,7 @@ Nada de esto es código. Te avisaré cuando toque cada bloque. **Nunca pegues cl
 
 **X**
 
-- [ ] Una cuenta por idioma. No hace falta cuenta de desarrollador.
+- [ ] Una cuenta por idioma. No hace falta cuenta de desarrollador. Que sean cuentas nuevas para esto: X puede suspenderlas por automatizar su web.
 
 ---
 
