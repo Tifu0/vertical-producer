@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { VariantManifest } from "@vs/contracts";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type { ClipScene } from "../../src/clip/layout.js";
-import { clipProblems, renderClip } from "../../src/clip/render.js";
+import { blurBehind, clipProblems, renderClip } from "../../src/clip/render.js";
 import { ffmpeg, ffmpegBytes, mediaDuration } from "../../src/ffmpeg.js";
 import type { Source } from "../../src/ingest/index.js";
 
@@ -88,4 +88,12 @@ test("an insert covers the picture only during its frames", async () => {
   // Behind a figure the video goes on, blurred and darker.
   const [r = 0, , b = 0] = bytes.slice(45 * 3);
   expect(r).toBeGreaterThan(b * 2);
+}, 60_000);
+
+test("the blurred video of a late insert does not fill the memory", () => {
+  const graph = `[0:v]null[a];${blurBehind("a", "b", 600, 30)}`;
+  const video = ["-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=30:d=21"];
+  const log = ffmpeg(["-benchmark", ...video, "-filter_complex", graph, "-map", "[b]", "-f", "null", "-"]);
+  // Keeping the 600 frames before it would take about 1.9 GB.
+  expect(Number(/maxrss=(\d+)/.exec(log)?.[1])).toBeLessThan(1_000_000);
 }, 60_000);

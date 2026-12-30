@@ -65,7 +65,7 @@ export function editSounds(scene: Section & Pick<ClipScene, "zooms" | "inserts" 
   const popups = popupTimes(scene, fps).map(({ start }) => ({
     ...{ asset: "assets/sfx/pop.wav", gainDb: -12, at: start },
   }));
-  const inserts = scene.inserts.map(({ from_sec }) => ({ asset: WHOOSH, gainDb: -10, at: place(from_sec) }));
+  const inserts = scene.inserts.map(({ from_sec }) => ({ asset: WHOOSH, gainDb: -13, at: place(from_sec) }));
   return [...zooms, ...inserts, ...popups];
 }
 

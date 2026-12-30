@@ -40,8 +40,21 @@ const JOIN_FADE_SEC = 0.01;
 /** An insert comes in from below in this many frames. */
 const SLIDE_FRAMES = 6;
 
-/** Behind a figure or some bars, the video goes on out of focus. An image brings its own background. */
-const BEHIND = "gblur=sigma=36,colorlevels=romax=0.42:gomax=0.42:bomax=0.42";
+const slide = (first: number) => `y='H*pow(max(0,1-(n-${first}+1)/${SLIDE_FRAMES}),3)'`;
+
+/**
+ * Behind a figure or some bars, the video goes on out of focus. An image brings its own background.
+ * Not with `trim`: FFmpeg would keep every frame before the insert in memory, 3 MB each.
+ */
+export function blurBehind(from: string, to: string, first: number, frames: number): string {
+  const during = `enable='between(n,${first},${first + frames - 1})'`;
+  const [sharp, soft, blurred] = [`${to}_sharp`, `${to}_soft`, `${to}_blurred`];
+  return [
+    `[${from}]split[${sharp}][${soft}]`,
+    `[${soft}]gblur=sigma=36:${during},colorlevels=romax=0.52:gomax=0.52:bomax=0.52:${during}[${blurred}]`,
+    `[${sharp}][${blurred}]overlay=${slide(first)}:${during}[${to}]`,
+  ].join(";");
+}
 
 /** The same stretches out of the picture and of the sound. */
 function removePauses(scene: ClipScene, fps: number): { picture: string; sound: string } {
@@ -79,14 +92,11 @@ export async function renderClip(
   }));
   // Over the picture and under the captions.
   const covers = inserts.map(({ insert, first, frames }, i) => {
-    const slide = `y='H*pow(max(0,1-(n-${first}+1)/${SLIDE_FRAMES}),3)':eof_action=pass`;
-    const shown = `trim=start_frame=${first}:end_frame=${first + frames}`;
-    const back = `[c${i}]split[k${i}][l${i}];[l${i}]${shown},${BEHIND}[m${i}];[k${i}][m${i}]overlay=${slide}[n${i}]`;
-    const [under, behind] = insert.kind === "image" ? [`c${i}`, []] : [`n${i}`, [back]];
+    const image = insert.kind === "image";
     return [
-      ...behind,
+      ...(image ? [] : [blurBehind(`c${i}`, `n${i}`, first, frames)]),
       `[${i + 2}:v]fps=${fps},format=rgba,setpts=PTS+${first}/${fps}/TB[i${i}]`,
-      `[${under}][i${i}]overlay=${slide}[c${i + 1}]`,
+      `[${image ? "c" : "n"}${i}][i${i}]overlay=${slide(first)}:eof_action=pass[c${i + 1}]`,
     ].join(";");
   });
   const base = [`${layoutFilter(scene, pictureOf(opened), fps)};[v]${picture}[c0]`, ...covers].join(";");
