@@ -16,8 +16,9 @@ import {
   URL_LIKE,
   VARIANT,
   VariantManifest,
+  voiceOf,
 } from "../src/index.js";
-import { brief, clipManifest, HASH, instagramJob, manifest } from "./fixtures.js";
+import { brief, clipManifest, HASH, instagramJob, manifest, storyManifest } from "./fixtures.js";
 
 const valid = (schema: { safeParse(v: unknown): { success: boolean } }, v: unknown) =>
   schema.safeParse(v).success;
@@ -125,6 +126,108 @@ describe("VariantManifest", () => {
         }),
       ),
     ).toBe(true);
+  });
+});
+
+describe("stories", () => {
+  test("each line uses the voice of its character, in any style", () => {
+    for (const style of ["soft_blocks", "paper_cutout"]) {
+      const story = VariantManifest.parse(
+        changed(storyManifest, (m) => {
+          m.story.style = style;
+        }),
+      );
+      expect(story.scenes.map((scene) => voiceOf(story, scene))).toEqual(["voice_b", "voice_l"]);
+    }
+  });
+
+  test("outside a story there is a single voice", () => {
+    const m = VariantManifest.parse(manifest());
+    expect(m.scenes.map((scene) => voiceOf(m, scene))).toEqual(["v"]);
+  });
+
+  test("a narrator speaks without being in the shot", () => {
+    const m = changed(storyManifest, (m) => {
+      m.story.cast.push({ id: "narrator", name: "Narrador", personality: "Neutro", voice_id: "voice_n" });
+      m.scenes[0].shot.speaker = "narrator";
+    });
+    expect(VariantManifest.safeParse(m).error).toBeUndefined();
+  });
+
+  test.each<[string, (m: any) => void]>([
+    [
+      "a line by a character outside the cast",
+      (m) => {
+        m.scenes[0].shot.speaker = "pepe";
+      },
+    ],
+    [
+      "an actor outside the cast",
+      (m) => {
+        m.scenes[0].shot.actors[0].id = "pepe";
+      },
+    ],
+    [
+      "the same actor twice in a shot",
+      (m) => {
+        m.scenes[0].shot.actors[1].id = "bruno";
+      },
+    ],
+    [
+      "a camera on someone who is not in the shot",
+      (m) => {
+        m.scenes[0].shot.actors.pop();
+      },
+    ],
+    [
+      "an unknown action",
+      (m) => {
+        m.scenes[0].shot.actors[0].action = "moonwalk";
+      },
+    ],
+    [
+      "two characters with the same voice",
+      (m) => {
+        m.story.cast[1].voice_id = "voice_b";
+      },
+    ],
+    [
+      "a repeated character",
+      (m) => {
+        m.story.cast[1].id = "bruno";
+      },
+    ],
+    [
+      "a scene without a shot",
+      (m) => {
+        delete m.scenes[0].shot;
+      },
+    ],
+    [
+      "a story without its cast",
+      (m) => {
+        delete m.story;
+      },
+    ],
+    [
+      "a cast outside a story",
+      (m) => {
+        m.mode = "zero_source";
+      },
+    ],
+  ])("rejects %s", (_name, edit) => {
+    expect(valid(VariantManifest, changed(storyManifest, edit))).toBe(false);
+  });
+
+  test("the brief gives a premise, a tone and a style", () => {
+    const story = changed(brief, (b) => {
+      b.mode = "story";
+      delete b.source;
+      b.story = { premise: "Alguien se come la pizza de Bruno", tone: "humor absurdo" };
+    });
+    expect(CampaignBrief.parse(story)).toMatchObject({ story: { style: "soft_blocks" } });
+    delete story.story.tone;
+    expect(valid(CampaignBrief, story)).toBe(false);
   });
 });
 

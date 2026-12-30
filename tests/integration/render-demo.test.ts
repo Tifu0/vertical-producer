@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { storyManifest } from "../../packages/contracts/test/fixtures.js";
 import type { narrate } from "../../packages/studio/src/audio/tts/narrate.js";
 import { renderVariant } from "../../packages/studio/src/commands/render.js";
 import { ffmpeg, mediaDuration } from "../../packages/studio/src/ffmpeg.js";
@@ -60,3 +61,13 @@ test("fails before rendering if the voice does not fit or the content is not val
   unbacked.scenes[0].claim_ids = ["claim_inventado"];
   await expect(renderVariant(root, unbacked, null, fakeVoice(0.05))).rejects.toThrow("claims_backed");
 }, 60_000);
+
+test("each line of a story is voiced by its character", async () => {
+  const asked: string[] = [];
+  const voice: typeof narrate = async (_root, _engine, lines) => {
+    asked.push(...lines.map((line) => line.voiceId));
+    throw new Error("enough");
+  };
+  await expect(renderVariant(root, storyManifest(), null, voice)).rejects.toThrow("enough");
+  expect(asked).toEqual(["voice_b", "voice_l"]);
+});

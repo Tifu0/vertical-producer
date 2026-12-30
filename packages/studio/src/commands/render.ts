@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { CampaignBrief, type QAReport, VariantManifest } from "@vs/contracts";
+import { CampaignBrief, type QAReport, VariantManifest, voiceOf } from "@vs/contracts";
 import { narrate } from "../audio/tts/narrate.js";
 import { clipProblems, renderClip } from "../clip/render.js";
 import { mediaDuration } from "../ffmpeg.js";
@@ -13,6 +13,7 @@ import { safePath } from "../paths.js";
 import { contentChecks, readManifest } from "../qa/content.js";
 import { qualityReport } from "../qa/index.js";
 import { renderScene } from "../render/scene-cache.js";
+import { repeatedPlot } from "../story/plots.js";
 
 /** Minimum gap after the last word, so the cut does not clip it. */
 const TAIL_SEC = 0.15;
@@ -21,6 +22,8 @@ const TAIL_SEC = 0.15;
 function preflight(root: string, manifest: VariantManifest, brief: CampaignBrief | null): void {
   const failed = contentChecks(root, manifest, brief).filter((c) => c.status === "fail");
   if (failed.length > 0) throw new Error(failed.map((c) => `${c.id}: ${c.measured}`).join("\n"));
+  const repeated = repeatedPlot(root, manifest);
+  if (repeated) throw new Error(`the story repeats the premise and the ending of ${repeated}`);
 }
 
 /** From the manifest to the master with its QA report. */
@@ -53,7 +56,7 @@ export async function renderVariant(
   if (narrated.length > 0 && !tts) throw new Error("audio.tts is missing the voice");
   const lines = narrated.map((s) => ({
     text: s.tts_spoken_text,
-    voiceId: tts?.voice_id ?? "",
+    voiceId: voiceOf(manifest, s),
     locale: manifest.locale,
   }));
   const takes = tts && lines.length > 0 ? await voice(root, tts.engine, lines) : [];

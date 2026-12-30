@@ -3,9 +3,11 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, test } from "vitest";
 import { CLAIM_JOB_SQL } from "../src/index.js";
 
+const migrate = (db: DatabaseSync, name: "local" | "cloud", file: string) =>
+  db.exec(readFileSync(new URL(`../migrations/${name}/${file}.sql`, import.meta.url), "utf8"));
 const open = (name: "local" | "cloud") => {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL(`../migrations/${name}/0001_init.sql`, import.meta.url), "utf8"));
+  migrate(db, name, "0001_init");
   return db;
 };
 
@@ -34,6 +36,21 @@ describe("local database", () => {
     expect(() => db.exec("UPDATE content_batches SET status='approved'")).toThrow(/CHECK/);
     addVariant("v1", 1, "winner");
     db.exec("UPDATE content_batches SET status='approved', winner_variant_id='v1'");
+  });
+
+  test("stories are accepted without losing the campaigns or batches already there", () => {
+    const story = `INSERT INTO campaigns(id,profile_id,mode,objective,title,brief_json)
+      VALUES('s','p','story','organic_growth','t','{}')`;
+    expect(() => db.exec(story)).toThrow(/CHECK/);
+    db.exec("BEGIN");
+    migrate(db, "local", "0002_story_mode");
+    db.exec("COMMIT");
+    db.exec(story);
+    expect(db.prepare("SELECT id FROM campaigns ORDER BY id").all()).toEqual([{ id: "c" }, { id: "s" }]);
+    expect(db.prepare("SELECT campaign_id FROM content_batches").all()).toEqual([{ campaign_id: "c" }]);
+    expect(() => db.exec("INSERT INTO content_batches(id,campaign_id) VALUES('x','nobody')")).toThrow(
+      /FOREIGN KEY/,
+    );
   });
 
   test("nothing reaches review without QA", () => {

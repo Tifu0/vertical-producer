@@ -74,6 +74,44 @@ export const clipManifest = (): any => {
   return m;
 };
 
+const line = (id: string, speaker: string, action: string, text: string) => ({
+  id,
+  duration_sec: 3,
+  renderer: "hyperframes",
+  template: "captions",
+  caption_text: text,
+  tts_spoken_text: text,
+  shot: {
+    speaker,
+    set: "kitchen",
+    camera: { framing: "close_up", on: "luna" },
+    actors: [
+      { id: "bruno", action, mood: "angry" },
+      { id: "luna", action: "shrug", mood: "smug" },
+    ],
+  },
+});
+
+export const storyManifest = (): any => ({
+  ...manifest(),
+  mode: "story",
+  visual_archetype: "story_3d",
+  audio: { ...manifest().audio, music_track: null },
+  story: {
+    premise: "Bruno descubre que alguien se ha comido su pizza y Luna culpa a un gato que no existe.",
+    ending: "La última porción cae del pelo de Luna y la delata.",
+    style: "soft_blocks",
+    cast: [
+      { id: "bruno", name: "Bruno", personality: "Gruñón y dramático", voice_id: "voice_b" },
+      { id: "luna", name: "Luna", personality: "Miente fatal", voice_id: "voice_l" },
+    ],
+  },
+  scenes: [
+    line("sc_uno", "bruno", "point", "¿Quién se ha comido mi pizza?"),
+    line("sc_dos", "luna", "idle", "Habrá sido el gato."),
+  ],
+});
+
 export const brief = (): any => ({
   schema_version: "1.0",
   campaign_id: "camp_a11",

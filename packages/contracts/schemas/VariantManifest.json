@@ -44,15 +44,66 @@
     },
     "mode": {
       "type": "string",
-      "enum": ["source_clip", "zero_source"]
+      "enum": ["source_clip", "zero_source", "story"]
     },
     "visual_archetype": {
       "type": "string",
-      "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid"]
+      "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]
     },
     "hook_strategy": {
       "type": "string",
       "enum": ["pain_point", "paradox", "number_first", "demo_first", "question", "mistake", "before_after"]
+    },
+    "story": {
+      "type": "object",
+      "properties": {
+        "premise": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "ending": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "style": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,40}$"
+        },
+        "cast": {
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,30}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "personality": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 300
+              },
+              "voice_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["id", "name", "personality", "voice_id"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["premise", "ending", "style", "cast"],
+      "additionalProperties": false
     },
     "compliance": {
       "type": "object",
@@ -415,6 +466,77 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 600
+              },
+              "shot": {
+                "type": "object",
+                "properties": {
+                  "speaker": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{1,30}$"
+                  },
+                  "set": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{2,40}$"
+                  },
+                  "camera": {
+                    "type": "object",
+                    "properties": {
+                      "framing": {
+                        "type": "string",
+                        "enum": ["wide", "medium", "close_up"]
+                      },
+                      "on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{1,30}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": ["framing", "on"],
+                    "additionalProperties": false
+                  },
+                  "actors": {
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{1,30}$"
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "idle",
+                            "point",
+                            "shrug",
+                            "wave",
+                            "think",
+                            "cheer",
+                            "jump",
+                            "walk_in",
+                            "walk_out"
+                          ]
+                        },
+                        "mood": {
+                          "type": "string",
+                          "enum": ["neutral", "happy", "angry", "sad", "scared", "surprised", "smug"]
+                        }
+                      },
+                      "required": ["id", "action", "mood"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["speaker", "set", "camera", "actors"],
+                "additionalProperties": false
               }
             },
             "required": ["id", "duration_sec", "caption_text", "renderer", "template", "tts_spoken_text"],
