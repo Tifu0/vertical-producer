@@ -121,6 +121,37 @@ test("only the key of the changed scene changes, and only if it affects the pict
   expect(key({ ...mockup, media_assets: ["workspace/app2.png"] })).not.toBe(before);
 });
 
+test("each gesture happens when the voice says its cue", () => {
+  const caption_text = "Abre el menú y mira el mapa. Ya está.";
+  const words = [
+    { word: "Abre", start: 0, end: 0.4 },
+    { word: "el", start: 0.4, end: 0.5 },
+    { word: "menú", start: 0.5, end: 1 },
+    { word: "y", start: 3, end: 3.1 },
+    { word: "mira", start: 3.1, end: 3.4 },
+    { word: "el", start: 3.4, end: 3.5 },
+    { word: "mapa.", start: 3.5, end: 4 },
+    { word: "Ya", start: 5, end: 5.2 },
+    { word: "está.", start: 5.2, end: 5.6 },
+  ];
+  const times = (cues?: string) => {
+    const template_vars = { ...journey.template_vars, ...(cues ? { cues } : {}) };
+    const timed = { ...journey, caption_text, duration_sec: 6, template_vars };
+    const data =
+      compileScene(root, timed, 30, words)
+        .find((f) => f.name === "data.js")
+        ?.data.toString() ?? "";
+    return JSON.parse(data.slice(data.indexOf("{"), data.lastIndexOf("}") + 1)).tapTimes;
+  };
+  const [menu, map] = times("menú | mapa");
+  expect(menu).toBeCloseTo(1000, -1);
+  expect(map).toBeGreaterThan(3800);
+  expect(map).toBeLessThanOrEqual(4000);
+  expect(times()).toEqual([2000, 4000]);
+  expect(() => times("mapa | menú")).toThrow('"menú"');
+  expect(() => times("menú")).toThrow("2 cues");
+});
+
 test.each([
   ["captions", scene("captions", { caption_text: HOSTILE })],
   ["kinetic_hook", scene("kinetic_hook")],
