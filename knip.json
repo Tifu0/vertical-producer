@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "ignoreBinaries": ["ffmpeg"],
+  "workspaces": {
+    "packages/studio": { "entry": ["test/hold-lock.ts"] }
+  }
+}

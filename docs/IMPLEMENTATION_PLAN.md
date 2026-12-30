@@ -43,10 +43,11 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Incluye:** `config/license-policy.json` y `pnpm licenses:check`: licencias instaladas, nombres bloqueados en `pnpm-lock.yaml`, GSAP en composiciones y recursos sin entrada o con otro hash.
 - **Pendiente en otras tareas:** PyPI con `uv.lock` (S1-09), `gitleaks` y vulnerabilidades (S4-03), y `THIRD_PARTY_NOTICES.md` cuando se copie el primer código ajeno.
 
-### S1-05 · Máster y medición
+### S1-05 · Máster y medición · Hecho
 
 - **Depende de:** S1-03.
-- **Archivos:** `packages/studio/src/master/{measure,encode,mix}.ts`, `packages/studio/src/lock.ts` y rutas seguras en `paths.ts`.
+- **Archivos:** `packages/studio/src/master/{measure,encode}.ts`, `packages/studio/src/lock.ts` y rutas seguras en `paths.ts`.
+- **Cambio:** `mix.ts` pasa a S1-12, donde por primera vez hay voz y música que mezclar.
 - **Referencia:** receta de `specs.md` §8.6. Ideas de mezcla de [FableCut](https://github.com/ronak-create/FableCut) (MIT) y [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (MIT), sin copiar código.
 - **Antes:** dos procesos no obtienen el bloqueo a la vez; una ruta con `..` o un enlace simbólico se rechaza; clips creados con `lavfi`: audio muy bajo, muy alto, mono y a 44,1 kHz; vídeo 16:9 y 4:3; analizador de cajas MP4 con `moov` al final y con `elst`.
 - **Hecho:** todos salen a -16 ± 1 LUFS, 1080×1920, `moov` primero y sin _edit lists_. **[PC]** repetido con FFmpeg 9.1.
@@ -102,7 +103,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 ### S1-12 · Cierre del sprint
 
 - **Depende de:** S1-09, S1-10, S1-11.
-- **Archivos:** `packages/studio/src/commands/render.ts`, `tests/integration/render-demo.test.ts`, `tests/fixtures/manifests/demo-es.json`.
+- **Archivos:** `packages/studio/src/commands/render.ts`, `packages/studio/src/master/mix.ts` (con la referencia de mezcla de S1-05), `tests/integration/render-demo.test.ts`, `tests/fixtures/manifests/demo-es.json`.
 - **Hecho:** **[PC]** la meta del sprint, en un comando y sin tocar nada. Anotar tiempo total y disco usado.
 
 ---

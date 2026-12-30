@@ -289,13 +289,15 @@ ffmpeg -i mix.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null -
 
 ffmpeg -y -i mix.mp4 \
   -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p" \
-  -c:v libx264 -profile:v high -level:v 4.2 -crf 18 -maxrate 14M -bufsize 28M -g 60 -flags +cgop \
+  -c:v libx264 -profile:v high -level:v 4.2 -crf 18 -maxrate 14M -bufsize 28M -g 60 -bf 0 -flags +cgop \
   -c:a aac -b:a 128k -ar 48000 -ac 2 \
   -af "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=$I:measured_TP=$TP:measured_LRA=$LRA:measured_thresh=$TH:offset=$OFF:linear=true" \
   -use_editlist 0 -movflags +faststart master.mp4
 ```
 
-**Comprobado** con FFmpeg 6.1 y una señal de prueba: -16,0 LUFS, `moov` antes de `mdat` y cero _edit lists_. Se repetirá en el PC con FFmpeg 9.1. NVENC se usa solo en borradores; el máster sale siempre de `libx264`.
+**Comprobado** con FFmpeg 6.1 y una señal de prueba: -16,0 LUFS, `moov` antes de `mdat` y cero _edit lists_. Repetido en el PC con FFmpeg 9.1. NVENC se usa solo en borradores; el máster sale siempre de `libx264`.
+
+`-bf 0` es necesario: sin _edit lists_, los fotogramas B retrasan el vídeo 67 ms respecto al audio a 30 fps.
 
 ### 8.7 Umbrales del QA
 

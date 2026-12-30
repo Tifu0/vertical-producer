@@ -10,21 +10,24 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-const call = (...args: string[]) => {
+const call = async (...args: string[]) => {
   const lines: string[] = [];
-  return { code: run(args, dir, (line) => lines.push(line)), out: lines.join("\n") };
+  return { code: await run(args, dir, (line) => lines.push(line)), out: lines.join("\n") };
 };
 
-test("doctor no crea nada y detecta la base sin migrar", () => {
-  const before = JSON.parse(call("doctor", "--json").out);
+test("doctor no crea nada y detecta la base sin migrar", async () => {
+  const before = JSON.parse((await call("doctor", "--json")).out);
   expect(before.checks.find((c: { id: string }) => c.id === "database").status).toBe("fail");
-  expect(call("db", "migrate").code).toBe(0);
-  const after = JSON.parse(call("doctor", "--json").out);
+  expect((await call("db", "migrate")).code).toBe(0);
+  const after = JSON.parse((await call("doctor", "--json")).out);
   expect(after.checks.find((c: { id: string }) => c.id === "database").status).toBe("ok");
 });
 
-test.each([[["inventado"]], [["db"]], [["doctor", "--nope"]], [[]]])("uso incorrecto: %j", (args) => {
-  const { code, out } = call(...args);
-  expect(code).toBe(2);
-  expect(out).toContain("Uso:");
-});
+test.each([[["inventado"]], [["db"]], [["doctor", "--nope"]], [["master", "workspace/a.mp4"]], [[]]])(
+  "uso incorrecto: %j",
+  async (args) => {
+    const { code, out } = await call(...args);
+    expect(code).toBe(2);
+    expect(out).toContain("Uso:");
+  },
+);
