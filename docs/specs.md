@@ -338,7 +338,6 @@ Cada punto tiene una tarea que lo resuelve antes de construir encima.
 
 | Incógnita                                                    | Tarea | Si falla                                             |
 | ------------------------------------------------------------ | ----- | ---------------------------------------------------- |
-| ZONOS3-Mini: español, velocidad y Windows                    | S1-08 | Compilar en WSL2; después Qwen3-TTS 0.6B             |
 | ACE-Step en 4 GB                                             | S1-10 | Generar en CPU de noche, o banco CC0                 |
 | Coste de cuota por batch y fallo de `--agent` en `agy` 1.6.4 | S2-01 | Agente por defecto y roles en la skill               |
 | TikTok Sandbox + Inbox + prefijo `workers.dev`               | S4-01 | `FILE_UPLOAD` desde el PC; después, navegador (§7.6) |

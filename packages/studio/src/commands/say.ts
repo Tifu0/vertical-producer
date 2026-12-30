@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { normalize } from "../audio/normalize/index.js";
 import { transcribe } from "../audio/transcribe.js";
 import { speak } from "../audio/tts/engine.js";
-import { startZonos, zonosCommand } from "../audio/tts/zonos3.js";
+import { zonosCommand, zonosEngine } from "../audio/tts/zonos3.js";
 import { withHeavyLock } from "../lock.js";
 
 /** Voces que eligió Germán en S1-08. */
@@ -36,7 +36,7 @@ export async function say(
     return 0;
   }
   const take = await withHeavyLock(root, async () => {
-    const engine = await startZonos(zonosCommand(root));
+    const engine = zonosEngine(zonosCommand(root));
     try {
       const line = { text: spoken, voiceId: VOICES[locale], locale };
       return await speak(root, line, engine, (wav, lang) => transcribe(root, wav, lang));

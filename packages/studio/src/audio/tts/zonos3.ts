@@ -34,10 +34,28 @@ async function freePort(): Promise<number> {
   return address.port;
 }
 
-/** Carga el modelo una vez y sirve todas las frases hasta `close()`. */
-export async function startZonos(
-  command: readonly string[],
-): Promise<TtsEngine & { close: () => Promise<void> }> {
+type Server = Pick<TtsEngine, "synthesize"> & { close: () => Promise<void> };
+
+/** Carga el modelo con la primera frase y lo mantiene hasta `close()`. */
+export function zonosEngine(command: readonly string[]): TtsEngine & Pick<Server, "close"> {
+  let server: Promise<Server> | null = null;
+  return {
+    id: ID,
+    synthesize: async (line) => {
+      server ??= startServer(command);
+      return (await server).synthesize(line);
+    },
+    close: async () => {
+      // Si no llegó a arrancar, `synthesize` ya ha dado el error.
+      await server?.then(
+        (s) => s.close(),
+        () => undefined,
+      );
+    },
+  };
+}
+
+async function startServer(command: readonly string[]): Promise<Server> {
   const [program = "", ...args] = command;
   const port = await freePort();
   const server = spawn(program, [...args, "--host", "127.0.0.1", "--port", String(port)], {
@@ -81,7 +99,6 @@ export async function startZonos(
   }
 
   return {
-    id: ID,
     close,
     synthesize: async ({ text, voiceId, locale, seed }) => {
       const body = {
