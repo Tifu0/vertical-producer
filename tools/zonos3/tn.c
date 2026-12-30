@@ -1,4 +1,4 @@
-/* Sustituye a zyphra-textnorm, que necesita Rust. Devuelve el texto tal cual: `vs` ya lo envía en palabras. */
+/* Replaces zyphra-textnorm, which needs Rust. Returns the text as is: `vs` already sends it as words. */
 #include <stdlib.h>
 #include <string.h>
 #include "zyphra_textnorm.h"

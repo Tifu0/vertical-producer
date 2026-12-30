@@ -10,7 +10,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-test("migra una base nueva y repetirlo no cambia nada", () => {
+test("migrates a new database and repeating it changes nothing", () => {
   const db = openDatabase(join(dir, "studio.db"));
   expect(migrate(db, localMigrations())).toBe(1);
   expect(migrate(db, localMigrations())).toBe(0);
@@ -19,7 +19,7 @@ test("migra una base nueva y repetirlo no cambia nada", () => {
   db.close();
 });
 
-test("las claves foráneas están activas en cada conexión", () => {
+test("foreign keys are active on every connection", () => {
   const path = join(dir, "studio.db");
   const first = openDatabase(path);
   migrate(first, localMigrations());
@@ -27,13 +27,13 @@ test("las claves foráneas están activas en cada conexión", () => {
   const db = openDatabase(path);
   expect(() =>
     db.exec(
-      "INSERT INTO campaigns(id,profile_id,mode,objective,title,brief_json) VALUES('c','nadie','zero_source','app_promo','t','{}')",
+      "INSERT INTO campaigns(id,profile_id,mode,objective,title,brief_json) VALUES('c','nobody','zero_source','app_promo','t','{}')",
     ),
   ).toThrow(/FOREIGN KEY/);
   db.close();
 });
 
-test("una migración que falla no deja cambios a medias", () => {
+test("a failing migration leaves no partial changes", () => {
   const bad = join(dir, "0001_bad.sql");
   writeFileSync(bad, "CREATE TABLE a(x) STRICT; CREATE TABLE b(x INTEGER) STRICT;");
   const db = openDatabase(join(dir, "studio.db"));
@@ -43,9 +43,9 @@ test("una migración que falla no deja cambios a medias", () => {
   db.close();
 });
 
-test("rechaza una base creada por una versión más nueva", () => {
+test("rejects a database created by a newer version", () => {
   const db = openDatabase(join(dir, "studio.db"));
   db.exec("PRAGMA user_version = 99");
-  expect(() => migrate(db, localMigrations())).toThrow(/más nueva/);
+  expect(() => migrate(db, localMigrations())).toThrow(/newer/);
   db.close();
 });

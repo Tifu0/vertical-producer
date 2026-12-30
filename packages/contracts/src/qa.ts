@@ -49,9 +49,9 @@ export const QAReport = z
     const seen = new Set(r.checks.map((c) => c.id));
     const missing = QA_CHECKS.filter((c) => !seen.has(c));
     if (missing.length)
-      ctx.addIssue({ code: "custom", path: ["checks"], message: `faltan: ${missing.join(", ")}` });
+      ctx.addIssue({ code: "custom", path: ["checks"], message: `missing: ${missing.join(", ")}` });
     const shouldFail = r.checks.some((c) => c.status === "fail");
     if (shouldFail !== (r.verdict === "fail"))
-      ctx.addIssue({ code: "custom", path: ["verdict"], message: "no concuerda con los controles" });
+      ctx.addIssue({ code: "custom", path: ["verdict"], message: "does not agree with the checks" });
   });
 export type QAReport = z.infer<typeof QAReport>;

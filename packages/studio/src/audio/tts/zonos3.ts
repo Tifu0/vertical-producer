@@ -6,13 +6,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { workspaceDir } from "../../paths.js";
 import type { TtsEngine } from "./engine.js";
 
-/** Commits del código y de los pesos con los que se midió en S1-08. */
+/** Commits of the code and the weights measured in S1-08. */
 const ID = "zonos3_mini@9d9dfaa+8843977";
 const START_TIMEOUT_MS = 60_000;
 const LINE_TIMEOUT_MS = 180_000;
 const LANGUAGE = { es: "es", en: "en_us" } as const;
 
-/** Orden que arranca el servidor instalado con tools/zonos3/README.md. */
+/** Command that starts the server installed with tools/zonos3/README.md. */
 export function zonosCommand(root: string): string[] {
   const home = join(workspaceDir(root), "models", "zonos3");
   return [
@@ -30,13 +30,13 @@ async function freePort(): Promise<number> {
   const address = probe.address();
   probe.close();
   await once(probe, "close");
-  if (!address || typeof address === "string") throw new Error("no hay ningún puerto libre");
+  if (!address || typeof address === "string") throw new Error("there is no free port");
   return address.port;
 }
 
 type Server = Pick<TtsEngine, "synthesize"> & { close: () => Promise<void> };
 
-/** Carga el modelo con la primera frase y lo mantiene hasta `close()`. */
+/** Loads the model with the first line and keeps it until `close()`. */
 export function zonosEngine(command: readonly string[]): TtsEngine & Pick<Server, "close"> {
   let server: Promise<Server> | null = null;
   return {
@@ -46,7 +46,7 @@ export function zonosEngine(command: readonly string[]): TtsEngine & Pick<Server
       return (await server).synthesize(line);
     },
     close: async () => {
-      // Si no llegó a arrancar, `synthesize` ya ha dado el error.
+      // If it never started, `synthesize` has already reported the error.
       await server?.then(
         (s) => s.close(),
         () => undefined,
@@ -69,11 +69,11 @@ async function startServer(command: readonly string[]): Promise<Server> {
   let failure: Error | null = null;
   const closed = new Promise<void>((resolve) => {
     server.once("error", (error) => {
-      failure = new Error(`no se puede abrir ZONOS3-Mini (${error.message}); sigue tools/zonos3/README.md`);
+      failure = new Error(`cannot open ZONOS3-Mini (${error.message}); follow tools/zonos3/README.md`);
       resolve();
     });
     server.once("close", (code) => {
-      failure ??= new Error(`el servidor de voz se ha cerrado (código ${code}): ${log.trim()}`);
+      failure ??= new Error(`the voice server has closed (code ${code}): ${log.trim()}`);
       resolve();
     });
   });
@@ -93,7 +93,7 @@ async function startServer(command: readonly string[]): Promise<Server> {
     if (failure) throw failure;
     if (Date.now() > deadline) {
       await close();
-      throw new Error("el servidor de voz no ha arrancado en un minuto");
+      throw new Error("the voice server did not start within a minute");
     }
     await sleep(100);
   }
@@ -119,14 +119,13 @@ async function startServer(command: readonly string[]): Promise<Server> {
         });
         wav = Buffer.from(await response.arrayBuffer());
         if (!response.ok)
-          throw new Error(`el servidor de voz responde ${response.status}: ${wav.toString("utf8", 0, 300)}`);
+          throw new Error(`the voice server responded ${response.status}: ${wav.toString("utf8", 0, 300)}`);
       } catch (error) {
-        // Si el proceso ha muerto, fetch solo dice «fetch failed»: el motivo está en su cierre.
+        // If the process has died, fetch only says "fetch failed": the reason is in its exit.
         await Promise.race([closed, sleep(500)]);
         throw failure ?? error;
       }
-      if (wav.toString("latin1", 0, 4) !== "RIFF")
-        throw new Error("el servidor de voz no ha devuelto un WAV");
+      if (wav.toString("latin1", 0, 4) !== "RIFF") throw new Error("the voice server did not return a WAV");
       return wav;
     },
   };

@@ -11,13 +11,13 @@ import {
   VARIANT,
 } from "../src/index.js";
 
-const machines = { batch: BATCH, variante: VARIANT, trabajo: JOB } as const;
-const FINAL = { batch: ["approved", "discarded"], variante: ["winner"], trabajo: ["published", "cancelled"] };
+const machines = { batch: BATCH, variant: VARIANT, job: JOB } as const;
+const FINAL = { batch: ["approved", "discarded"], variant: ["winner"], job: ["published", "cancelled"] };
 
 describe.each(Object.entries(machines))("%s", (name, machine) => {
   const states = Object.keys(machine);
 
-  test("ninguna secuencia de eventos sale de un estado final", () => {
+  test("no sequence of events leaves a final state", () => {
     fc.assert(
       fc.property(fc.array(fc.constantFrom(...states), { maxLength: 30 }), (events) => {
         let state = states[0] as string;
@@ -27,7 +27,7 @@ describe.each(Object.entries(machines))("%s", (name, machine) => {
             assertTransition(machine, state, next);
             state = next;
           } catch {
-            // Un evento no permitido no cambia el estado.
+            // An event that is not allowed does not change the state.
           }
           if (FINAL[name as keyof typeof FINAL].includes(state)) finished ??= state;
           if (finished) expect(state).toBe(finished);
@@ -36,7 +36,7 @@ describe.each(Object.entries(machines))("%s", (name, machine) => {
     );
   });
 
-  test("todo estado es alcanzable desde el inicial", () => {
+  test("every state is reachable from the initial one", () => {
     const seen = new Set([states[0]]);
     for (const s of seen)
       for (const t of machine[s as keyof typeof machine] as readonly string[]) seen.add(t);
@@ -44,7 +44,7 @@ describe.each(Object.entries(machines))("%s", (name, machine) => {
   });
 });
 
-test("ampliar los hechos de IA nunca quita una etiqueta", () => {
+test("adding AI facts never removes a label", () => {
   const facts = fc.subarray([...AiFact.options]);
   fc.assert(
     fc.property(facts, facts, (a, b) => {
@@ -56,7 +56,7 @@ test("ampliar los hechos de IA nunca quita una etiqueta", () => {
   );
 });
 
-test("la espera entre intentos queda entre 48 s y 72 min", () => {
+test("the wait between attempts stays between 48 s and 72 min", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 1, max: MAX_ATTEMPTS }),

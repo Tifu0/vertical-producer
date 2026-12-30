@@ -27,10 +27,10 @@ export function measureLoudness(file: string): Loudness {
   };
 }
 
-/** Segunda pasada: normaliza con lo medido en la primera. */
+/** Second pass: normalizes with what the first one measured. */
 export function loudnormFilter(file: string): string {
   const m = measureLoudness(file);
-  if (!Number.isFinite(m.lufs)) throw new Error("el audio está en silencio y no se puede normalizar");
+  if (!Number.isFinite(m.lufs)) throw new Error("the audio is silent and cannot be normalized");
   const measured = `measured_I=${m.lufs}:measured_TP=${m.truePeak}:measured_LRA=${m.range}`;
   return `${LOUDNORM}:${measured}:measured_thresh=${m.threshold}:offset=${m.offset}:linear=true`;
 }
@@ -43,16 +43,16 @@ function* boxes(fd: number, from: number, to: number): Generator<Box> {
     header.fill(0);
     readSync(fd, header, 0, 16, at);
     const short = header.readUInt32BE(0);
-    // ISO 14496-12: 1 indica tamaño de 64 bits a continuación; 0, hasta el final del archivo.
+    // ISO 14496-12: 1 means a 64-bit size follows; 0, up to the end of the file.
     const headerSize = short === 1 ? 16 : 8;
     const size = short === 1 ? Number(header.readBigUInt64BE(8)) : short === 0 ? to - at : short;
-    if (size < headerSize || at + size > to) throw new Error(`MP4 dañado en el byte ${at}`);
+    if (size < headerSize || at + size > to) throw new Error(`MP4 damaged at byte ${at}`);
     yield { type: header.toString("latin1", 4, 8), start: at + headerSize, end: at + size };
     at += size;
   }
 }
 
-/** FFprobe no informa del orden de las cajas ni de las edit lists, así que se leen del archivo. */
+/** FFprobe reports neither the box order nor the edit lists, so they are read from the file. */
 export function inspectContainer(file: string): { moovFirst: boolean; editLists: number } {
   const fd = openSync(file, "r");
   try {

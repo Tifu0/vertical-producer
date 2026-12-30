@@ -6,7 +6,7 @@ import { workspaceDir } from "../paths.js";
 import { compileScene, type HyperframesScene, type ProjectFile } from "./compile.js";
 import { HYPERFRAMES_VERSION, renderProject } from "./hyperframes.js";
 
-/** Hash de todo lo que llega al render. Lo que no cambia la imagen, como la locución, no cuenta. */
+/** Hash of everything that reaches the render. What does not change the picture, such as the voiceover, does not count. */
 export function sceneKey(files: readonly ProjectFile[]): string {
   const hash = createHash("sha256").update(HYPERFRAMES_VERSION);
   for (const { name, data } of files) hash.update(`\0${name}\0${data.length}\0`).update(data);

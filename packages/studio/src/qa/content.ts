@@ -8,16 +8,16 @@ import { BANK, readBank } from "../audio/vault.js";
 import { safePath } from "../paths.js";
 import { type Check, check } from "./check.js";
 
-// Los mismos campos sin las reglas cruzadas: así un fallo de coherencia da un informe, no un error de lectura.
+// The same fields without the cross-field rules: a consistency failure then gives a report, not a read error.
 const Shape = z.strictObject(VariantManifest.shape);
 
 export function readManifest(raw: unknown): VariantManifest {
   const parsed = Shape.safeParse(raw);
-  if (!parsed.success) throw new Error(`manifiesto ilegible\n${z.prettifyError(parsed.error)}`);
+  if (!parsed.success) throw new Error(`unreadable manifest\n${z.prettifyError(parsed.error)}`);
   return parsed.data;
 }
 
-/** Reparte los fallos del contrato entre los tres controles que los representan. */
+/** Splits the contract failures among the three checks that represent them. */
 function contractChecks(manifest: VariantManifest): Check[] {
   const issues = VariantManifest.safeParse(manifest).error?.issues ?? [];
   const owner = (path: PropertyKey[]): Check["id"] => {
@@ -25,9 +25,9 @@ function contractChecks(manifest: VariantManifest): Check[] {
     return path[0] === "compliance" && path[1] === "disclosure" ? "disclosure" : "manifest_valid";
   };
   const expected = {
-    manifest_valid: "cumple el contrato",
-    no_url_in_x: "sin enlaces en X",
-    disclosure: "etiqueta coherente con ai_facts",
+    manifest_valid: "meets the contract",
+    no_url_in_x: "no links on X",
+    disclosure: "label consistent with ai_facts",
   };
   return (["manifest_valid", "no_url_in_x", "disclosure"] as const).map((id) => {
     const own = issues.filter((issue) => owner(issue.path) === id);
@@ -54,7 +54,7 @@ function bannedWords(manifest: VariantManifest, banned: readonly string[]): stri
       copy.x.text,
     ],
   ];
-  // Por palabras completas: «ano» no debe saltar con «verano».
+  // By whole words: «ano» must not be triggered by «verano».
   const words = ` ${plain(texts.join(" | ")).replace(/[^\p{L}\p{N}|]+/gu, " ")} `;
   return banned.filter((word) =>
     words.includes(
@@ -70,12 +70,12 @@ function licenseProblems(root: string, manifest: VariantManifest): string[] {
   const images = manifest.scenes.flatMap((s) => (s.renderer === "hyperframes" ? s.media_assets : []));
   const used = [...new Set([...sounds, ...images].filter((path) => path !== null))];
 
-  // Las capturas propias viven en workspace/ y las cubren los derechos del brief. El sonido necesita ficha.
+  // Our own captures live in workspace/ and are covered by the rights in the brief. Sound needs a registry entry.
   const problems = sounds
     .filter((path) => path?.startsWith("workspace/") && !path.startsWith(BANK))
-    .map((path) => `${path}: la música y los efectos salen de assets/ o del banco`);
+    .map((path) => `${path}: music and effects come from assets/ or the bank`);
   problems.push(
-    ...used.filter((path) => !existsSync(safePath(root, path))).map((path) => `${path}: no existe`),
+    ...used.filter((path) => !existsSync(safePath(root, path))).map((path) => `${path}: does not exist`),
   );
 
   const registry = {
@@ -105,19 +105,19 @@ export function contentChecks(root: string, manifest: VariantManifest, brief: Ca
   const unknown = [...new Set(manifest.scenes.flatMap((s) => s.claim_ids))].filter((id) => !known.has(id));
   const licenses = licenseProblems(root, manifest);
   const words = check("banned_words", banned.length === 0, {
-    measured: brief ? banned.join(", ") || true : "sin brief",
-    expected: "ninguna palabra prohibida del brief",
+    measured: brief ? banned.join(", ") || true : "no brief",
+    expected: "no banned words from the brief",
   });
   return [
     ...contractChecks(manifest),
     brief ? words : { ...words, status: "warn" },
     check("claims_backed", unknown.length === 0, {
       measured: unknown.join(", ") || true,
-      expected: "afirmaciones de allowed_claims",
+      expected: "claims from allowed_claims",
     }),
     check("asset_licenses", licenses.length === 0, {
       measured: licenses.join("; ") || true,
-      expected: "recursos con licencia y hash",
+      expected: "assets with license and hash",
     }),
   ];
 }

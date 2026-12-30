@@ -15,7 +15,7 @@ const call = async (...args: string[]) => {
   return { code: await run(args, dir, (line) => lines.push(line)), out: lines.join("\n") };
 };
 
-test("doctor no crea nada y detecta la base sin migrar", async () => {
+test("doctor creates nothing and detects an unmigrated database", async () => {
   const before = JSON.parse((await call("doctor", "--json")).out);
   expect(before.checks.find((c: { id: string }) => c.id === "database").status).toBe("fail");
   expect((await call("db", "migrate")).code).toBe(0);
@@ -24,21 +24,21 @@ test("doctor no crea nada y detecta la base sin migrar", async () => {
 });
 
 test.each([
-  [["inventado"]],
+  [["made-up"]],
   [["db"]],
   [["doctor", "--nope"]],
   [["master", "workspace/a.mp4"]],
-  [["say", "hola", "sobra"]],
+  [["say", "hola", "extra"]],
   [["say", "--lang", "fr", "hola"]],
   [["say", "--dry-run"]],
   [[]],
-])("uso incorrecto: %j", async (args) => {
+])("incorrect usage: %j", async (args) => {
   const { code, out } = await call(...args);
   expect(code).toBe(2);
-  expect(out).toContain("Uso:");
+  expect(out).toContain("Usage:");
 });
 
-test("say --dry-run enseña el texto normalizado", async () => {
+test("say --dry-run shows the normalized text", async () => {
   expect(await call("say", "--dry-run", "30/12/2026, 49 €")).toEqual({
     code: 0,
     out: "treinta de diciembre de dos mil veintiséis, cuarenta y nueve euros",
@@ -49,11 +49,11 @@ test("say --dry-run enseña el texto normalizado", async () => {
   });
   expect(await call("say", "--dry-run", "🎉")).toEqual({
     code: 1,
-    out: "Error: No hay nada que decir en «🎉»",
+    out: 'Error: There is nothing to say in "🎉"',
   });
 });
 
-test("say avisa si el motor de voz no está instalado", async () => {
+test("say reports when the voice engine is not installed", async () => {
   const { code, out } = await call("say", "hola");
   expect(code).toBe(1);
   expect(out).toContain("tools/zonos3/README.md");

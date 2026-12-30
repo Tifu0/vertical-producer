@@ -1,7 +1,7 @@
 @echo off
-rem CMake lo llama en lugar de cargo: copia la biblioteca de tn.c a --target-dir.
+rem CMake calls it instead of cargo: it copies the tn.c library to --target-dir.
 setlocal
-rem Se guarda antes del bucle porque shift tambien desplaza %0.
+rem Saved before the loop because shift also moves %0.
 set "HERE=%~dp0"
 set "OUT="
 :next

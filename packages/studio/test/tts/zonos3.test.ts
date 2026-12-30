@@ -11,8 +11,8 @@ const fake = (mode: string) => [
 ];
 const line = { text: "hola", voiceId: "default_1", locale: "en", seed: 2 } as const;
 
-test("pide la voz, el idioma y la semilla, y devuelve el WAV", async () => {
-  const engine = zonosEngine(fake("bien"));
+test("requests the voice, language and seed, and returns the WAV", async () => {
+  const engine = zonosEngine(fake("ok"));
   try {
     const wav = await engine.synthesize(line);
     expect(JSON.parse(wav.subarray(12).toString())).toEqual({
@@ -28,28 +28,28 @@ test("pide la voz, el idioma y la semilla, y devuelve el WAV", async () => {
   }
 }, 30_000);
 
-test("si el servidor se cae a mitad, el error lo dice", async () => {
+test("if the server crashes midway, the error says so", async () => {
   const engine = zonosEngine(fake("cae"));
-  await expect(engine.synthesize(line)).rejects.toThrow("se ha cerrado (código 9)");
+  await expect(engine.synthesize(line)).rejects.toThrow("has closed (code 9)");
   await engine.close();
 }, 30_000);
 
-test("una respuesta que no es WAV se rechaza", async () => {
+test("a response that is not WAV is rejected", async () => {
   const engine = zonosEngine(fake("no-wav"));
-  await expect(engine.synthesize(line)).rejects.toThrow("no ha devuelto un WAV");
+  await expect(engine.synthesize(line)).rejects.toThrow("did not return a WAV");
   await engine.close();
 }, 30_000);
 
-test("si no arranca, enseña el motivo", async () => {
-  await expect(zonosEngine(fake("no-arranca")).synthesize(line)).rejects.toThrow("falta backbone.gguf");
+test("if it does not start, it shows the reason", async () => {
+  await expect(zonosEngine(fake("no-start")).synthesize(line)).rejects.toThrow("missing backbone.gguf");
 }, 30_000);
 
-test("si no está instalado, dice cómo instalarlo", async () => {
-  await expect(zonosEngine([join(import.meta.dirname, "no-existe")]).synthesize(line)).rejects.toThrow(
+test("if it is not installed, it says how to install it", async () => {
+  await expect(zonosEngine([join(import.meta.dirname, "missing")]).synthesize(line)).rejects.toThrow(
     "tools/zonos3/README.md",
   );
 });
 
-test("el servidor no arranca hasta la primera frase: con todo en caché no se carga el modelo", async () => {
-  await zonosEngine([join(import.meta.dirname, "no-existe")]).close();
+test("the server does not start until the first line: with everything cached the model is not loaded", async () => {
+  await zonosEngine([join(import.meta.dirname, "missing")]).close();
 });

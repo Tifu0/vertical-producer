@@ -4,7 +4,7 @@ CREATE TABLE profiles (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   brand_kit_json TEXT NOT NULL CHECK (json_valid(brand_kit_json)),
-  voice_config_json TEXT NOT NULL CHECK (json_valid(voice_config_json)),   -- por idioma
+  voice_config_json TEXT NOT NULL CHECK (json_valid(voice_config_json)),   -- per language
   audio_policy_json TEXT NOT NULL CHECK (json_valid(audio_policy_json)),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 ) STRICT;
@@ -29,7 +29,7 @@ CREATE TABLE content_batches (
   status TEXT NOT NULL DEFAULT 'generating'
     CHECK (status IN ('generating','in_review','approved','discarded')),
   winner_variant_id TEXT REFERENCES variants(id),
-  quota_json TEXT CHECK (quota_json IS NULL OR json_valid(quota_json)),    -- cuota antes y después
+  quota_json TEXT CHECK (quota_json IS NULL OR json_valid(quota_json)),    -- quota before and after
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
   CHECK ((status = 'approved') = (winner_variant_id IS NOT NULL))
 ) STRICT;

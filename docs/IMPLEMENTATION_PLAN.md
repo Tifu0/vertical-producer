@@ -1,94 +1,94 @@
-# Plan de implementación · Vertical Studio
+# Implementation plan · Vertical Studio
 
-Cuatro sprints para la v1. Los contratos y umbrales están en [specs.md](specs.md); las reglas de trabajo, en [AGENTS.md](../AGENTS.md).
+Four sprints for v1. The contracts and thresholds are in [specs.md](specs.md); the working rules, in [AGENTS.md](../AGENTS.md).
 
-**Cómo leerlo.** Cada tarea es una PR que el agente fusiona al pasar los tests, y después borra la rama ([reglas](../AGENTS.md#commits-y-pr)). «Antes» son los tests que se escriben en rojo primero. «Hecho» es la comprobación objetiva. **[PC]** significa que hay que ejecutarla en tu portátil. **[Tú]** significa que necesita una acción tuya, detallada en [Configuración externa](#configuración-externa).
+**How to read it.** Each task is a PR that the agent merges once the tests pass, deleting the branch afterwards ([rules](../AGENTS.md#commits-and-prs)). "Before" lists the tests written first, in red. "Done" is the objective check. **[PC]** means it must be run on your laptop. **[You]** means it needs an action from you, detailed in [External setup](#external-setup).
 
-**Orden de riesgo.** Las tareas marcadas con ⚗️ son pruebas cortas que resuelven una incógnita. Su entregable es una nota en `docs/spikes/` con la medición y la decisión, no código de producción.
+**Order of risk.** Tasks marked ⚗️ are short experiments that resolve an unknown. Their deliverable is a note in `docs/spikes/` with the measurement and the decision, not production code.
 
 ```mermaid
 flowchart LR
-  S1[Sprint 1: un manifiesto produce un MP4 válido] --> S2[Sprint 2: un brief produce 3 variantes]
-  S2 --> S3[Sprint 3: revisión y aprobación]
-  S3 --> S4[Sprint 4: publicación]
-  S4 --> V2[v2: analítica]
-  T[Alta en TikTok y Meta] -.-> S4
+  S1[Sprint 1: a manifest produces a valid MP4] --> S2[Sprint 2: a brief produces 3 variants]
+  S2 --> S3[Sprint 3: review and approval]
+  S3 --> S4[Sprint 4: publishing]
+  S4 --> V2[v2: analytics]
+  T[TikTok and Meta sign-up] -.-> S4
 ```
 
-Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen del código.
+It is best to start the account sign-ups during sprint 2, because they do not depend on the code.
 
 ---
 
-## Sprint 1 · Contratos y fábrica local
+## Sprint 1 · Contracts and local factory
 
-**Meta:** `vs render tests/fixtures/manifests/demo-es.json` genera un MP4 que supera los 21 controles.
+**Goal:** `vs render tests/fixtures/manifests/demo-es.json` generates an MP4 that passes the 21 checks.
 
-### S1-01 · Base del monorepo · Hecho
+### S1-01 · Monorepo base · Done
 
-- **Incluye:** pnpm, TypeScript estricto, Vitest, Biome, `knip`, `jscpd`, reglas propias (`scripts/repo-rules.ts`) y CI en Windows y Linux.
-- **Cambio:** `pyproject.toml` y sus controles se crean en S1-09, con el primer módulo de Python. Antes solo habría configuración sin código.
+- **Includes:** pnpm, strict TypeScript, Vitest, Biome, `knip`, `jscpd`, our own rules (`scripts/repo-rules.ts`) and CI on Windows and Linux.
+- **Change:** `pyproject.toml` and its checks are created in S1-09, with the first Python module. Before that it would only be configuration without code.
 
-### S1-02 · Contratos y estados · Hecho
+### S1-02 · Contracts and states · Done
 
-- **Incluye:** esquemas Zod, máquinas de estado, JSON Schema generados y pruebas de propiedades con `fast-check`.
-- **Comprobación:** la CI regenera los JSON Schema y falla si no coinciden con los guardados.
+- **Includes:** Zod schemas, state machines, generated JSON Schemas and property tests with `fast-check`.
+- **Check:** CI regenerates the JSON Schemas and fails if they do not match the stored ones.
 
-### S1-03 · Base local y CLI mínima · Hecho
+### S1-03 · Local database and minimal CLI · Done
 
-- **Incluye:** `vs db migrate` y `vs doctor [--json]`, con las migraciones en una transacción y la base protegida frente a versiones más nuevas.
-- **Cambio:** cada pieza se crea con su primer uso real. El bloqueo de trabajos pesados y las rutas seguras pasan a S1-05; la limpieza de texto externo, a S2-03.
+- **Includes:** `vs db migrate` and `vs doctor [--json]`, with migrations in one transaction and the database protected against newer versions.
+- **Change:** each piece is created with its first real use. The heavy job lock and safe paths move to S1-05; cleaning external text, to S2-03.
 
-### S1-04 · Política de licencias en la CI · Hecho
+### S1-04 · License policy in CI · Done
 
-- **Incluye:** `config/license-policy.json` y `pnpm licenses:check`: licencias instaladas, nombres bloqueados en `pnpm-lock.yaml`, GSAP en composiciones y recursos sin entrada o con otro hash.
-- **Pendiente en otras tareas:** PyPI con `uv.lock` (S1-09), `gitleaks` y vulnerabilidades (S4-03), y `THIRD_PARTY_NOTICES.md` cuando se copie el primer código ajeno.
+- **Includes:** `config/license-policy.json` and `pnpm licenses:check`: installed licenses, blocked names in `pnpm-lock.yaml`, GSAP in compositions, and assets without an entry or with another hash.
+- **Pending in other tasks:** PyPI with `uv.lock` (S1-09), `gitleaks` and vulnerabilities (S4-03), and `THIRD_PARTY_NOTICES.md` when the first third-party code is copied.
 
-### S1-05 · Máster y medición · Hecho
+### S1-05 · Master and measurement · Done
 
-- **Depende de:** S1-03.
-- **Archivos:** `packages/studio/src/master/{measure,encode}.ts`, `packages/studio/src/lock.ts` y rutas seguras en `paths.ts`.
-- **Cambio:** `mix.ts` pasa a S1-12, donde por primera vez hay voz y música que mezclar.
-- **Referencia:** receta de `specs.md` §8.6. Ideas de mezcla de [FableCut](https://github.com/ronak-create/FableCut) (MIT) y [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (MIT), sin copiar código.
-- **Antes:** dos procesos no obtienen el bloqueo a la vez; una ruta con `..` o un enlace simbólico se rechaza; clips creados con `lavfi`: audio muy bajo, muy alto, mono y a 44,1 kHz; vídeo 16:9 y 4:3; analizador de cajas MP4 con `moov` al final y con `elst`.
-- **Hecho:** todos salen a -16 ± 1 LUFS, 1080×1920, `moov` primero y sin _edit lists_. **[PC]** repetido con FFmpeg 9.1.
+- **Depends on:** S1-03.
+- **Files:** `packages/studio/src/master/{measure,encode}.ts`, `packages/studio/src/lock.ts` and safe paths in `paths.ts`.
+- **Change:** `mix.ts` moves to S1-12, the first time there is voice and music to mix.
+- **Reference:** recipe in `specs.md` §8.6. Mixing ideas from [FableCut](https://github.com/ronak-create/FableCut) (MIT) and [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (MIT), without copying code.
+- **Before:** two processes cannot hold the lock at once; a path with `..` or a symbolic link is rejected; clips created with `lavfi`: very quiet, very loud, mono and 44.1 kHz audio; 16:9 and 4:3 video; MP4 box parser with `moov` at the end and with `elst`.
+- **Done:** all come out at -16 ± 1 LUFS, 1080×1920, `moov` first and without _edit lists_. **[PC]** repeated with FFmpeg 9.1.
 
-### S1-06 · Render con HyperFrames sin GSAP · Hecho
+### S1-06 · Rendering with HyperFrames without GSAP · Done
 
-- **Depende de:** S1-02, S1-04.
-- **Archivos:** `packages/studio/src/render/{compile,scene-cache,hyperframes}.ts`, `compositions/{captions,kinetic_hook,app_mockup}/index.html`, `compositions/shared/`, `assets/fonts/`.
-- **Cambio:** las fuentes van en `assets/` para que la CI compruebe su licencia y su hash.
-- **Referencia:** [hyperframes](https://github.com/heygen-com/hyperframes) 0.10.82 (Apache-2.0): `lint` y `render`, raíz con `data-no-timeline`. Anime.js y lottie-web (MIT) solo si una plantilla los necesita.
-- **Antes:** el texto `<img onerror=…>` aparece como texto; ninguna petición de red ni a GSAP; cambiar una escena solo invalida esa escena; dos renders iguales producen los mismos fotogramas.
-- **Hecho:** `hyperframes lint` sin avisos y tres plantillas renderizadas. **[PC]** medir segundos de render por segundo de vídeo y anotarlo. En la nube, 2,1–2,5 s; en el PC, 6,4–7,3 s con Chrome abierto.
+- **Depends on:** S1-02, S1-04.
+- **Files:** `packages/studio/src/render/{compile,scene-cache,hyperframes}.ts`, `compositions/{captions,kinetic_hook,app_mockup}/index.html`, `compositions/shared/`, `assets/fonts/`.
+- **Change:** fonts live in `assets/` so CI checks their license and hash.
+- **Reference:** [hyperframes](https://github.com/heygen-com/hyperframes) 0.10.82 (Apache-2.0): `lint` and `render`, root with `data-no-timeline`. Anime.js and lottie-web (MIT) only if a template needs them.
+- **Before:** the text `<img onerror=…>` appears as text; no network or GSAP requests; changing a scene only invalidates that scene; two identical renders produce the same frames.
+- **Done:** `hyperframes lint` without warnings and three templates rendered. **[PC]** measure render seconds per second of video and write it down. In the cloud, 2.1–2.5 s; on the PC, 6.4–7.3 s with Chrome open.
 
-### S1-07 · Normalizador de texto hablado · Hecho
+### S1-07 · Spoken text normalizer · Done
 
-- **Incluye:** `vs say --dry-run [--lang en] "<texto>"`, reglas para español e inglés y pruebas de propiedades: la salida siempre cumple `SpokenText` o hay un error claro.
-- **Límite conocido:** el género se deduce de la palabra siguiente («21 fotos» → «veintiuna fotos») con reglas de terminación y una lista corta. Si falla con una palabra, se añade a la lista con su caso.
+- **Includes:** `vs say --dry-run [--lang en] "<text>"`, rules for Spanish and English, and property tests: the output always satisfies `SpokenText` or there is a clear error.
+- **Known limit:** gender is inferred from the next word («21 fotos» → «veintiuna fotos») with ending rules and a short list. If it fails on a word, it is added to the list with its case.
 
-### S1-08 · Elegir la voz · Hecho
+### S1-08 · Choosing the voice · Done
 
-- **Resultado:** ZONOS3-Mini en CPU. Medidas y descartes en `specs.md` §8.4.
+- **Result:** ZONOS3-Mini on CPU. Measurements and rejected options in `specs.md` §8.4.
 
-### S1-09 · Adaptador de TTS · Hecho
+### S1-09 · TTS adapter · Done
 
-- **Incluye:** `vs say "…"` devuelve el WAV y los tiempos por palabra, con caché, hasta tres tomas y comprobación por transcripción. Python entra con `uv`, `ruff`, `pytest` y control de licencias.
-- **Cambio:** faster-whisper se instala sin PyAV, que incluye código GPL.
+- **Includes:** `vs say "…"` returns the WAV and the timings per word, with cache, up to three takes and a transcription check. Python comes in with `uv`, `ruff`, `pytest` and license control.
+- **Change:** faster-whisper is installed without PyAV, which includes GPL code.
 
-### S1-10 · Banco de música y efectos · Hecho
+### S1-10 · Music and effects bank · Done
 
-- **Incluye:** `vs vault list --mood upbeat --bpm 110-125` y `vs vault add`. Cada usuario tiene su banco en `workspace/music`, fuera de Git; el de Germán empieza con las 17 pistas que ha aceptado.
-- **Cambio:** el generador es acestep.cpp en lugar de la versión con PyTorch. Los efectos de sonido no entran todavía: se añaden con la primera plantilla que los use.
+- **Includes:** `vs vault list --mood upbeat --bpm 110-125` and `vs vault add`. Each user has their bank in `workspace/music`, outside Git; Germán's starts with the 17 tracks he accepted.
+- **Change:** the generator is acestep.cpp instead of the PyTorch version. Sound effects are not included yet: they are added with the first template that uses them.
 
-### S1-11 · QA previo · Hecho
+### S1-11 · Preliminary QA · Done
 
-- **Depende de:** S1-05, S1-06.
-- **Archivos:** `packages/studio/src/qa/{index,check,container,loudness,frames,safe-zone,content,sheet}.ts`, `packages/studio/src/commands/qa.ts`.
-- **Referencia:** lista de comprobaciones de [ai-clipper](https://github.com/Mocdew/ai-clipper) (MIT). Filtros `blackdetect`, `freezedetect`, `silencedetect` y `ebur128` de FFmpeg.
-- **Antes:** un vídeo defectuoso por cada uno de los 21 controles, que debe fallar **solo** por ese, y uno correcto.
-- **Hecho:** `vs qa <mp4> --manifest <json> [--brief <json>]` devuelve un `QAReport` válido y código de salida 1 si falla.
+- **Depends on:** S1-05, S1-06.
+- **Files:** `packages/studio/src/qa/{index,check,container,loudness,frames,safe-zone,content,sheet}.ts`, `packages/studio/src/commands/qa.ts`.
+- **Reference:** checklist from [ai-clipper](https://github.com/Mocdew/ai-clipper) (MIT). FFmpeg filters `blackdetect`, `freezedetect`, `silencedetect` and `ebur128`.
+- **Before:** one defective video for each of the 21 checks, which must fail **only** on that one, and one correct video.
+- **Done:** `vs qa <mp4> --manifest <json> [--brief <json>]` returns a valid `QAReport` and exit code 1 if it fails.
 
-### S1-12 · Cierre del sprint · Hecho
+### S1-12 · Sprint close · Done
 
 - **Includes:** `vs render <manifest> [--brief <json>]`, from the manifest to the master and its `qa.json` in `workspace/renders/<variant>/v<version>/`.
 - **Measured on the reference PC:** 107–111 s for an 18.5 s video with real voice and no cache; 13 s with voice and scenes cached. The cache of that video takes 7 MB and its master 5.8 MB.
@@ -96,258 +96,258 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 
 ---
 
-## Sprint 2 · Los dos modos
+## Sprint 2 · The two modes
 
-**Meta:** una grabación tuya y un brief de app producen cada uno tres variantes distintas con el QA aprobado.
+**Goal:** a recording of yours and an app brief each produce three different variants with QA passed.
 
-### S2-01 · ⚗️ Cuotas de `agy` · [PC]
+### S2-01 · ⚗️ `agy` quotas · [PC]
 
-- **Prueba:** guardar la salida real de `agy usage --json` como caso de test; medir `remaining_fraction` antes y después del mismo encargo con el agente por defecto y con `--agent`, en la versión 1.6.4.
-- **Hecho:** nota con el coste de cada uno y la decisión sobre `--agent`.
+- **Experiment:** store the real output of `agy usage --json` as a test case; measure `remaining_fraction` before and after the same job with the default agent and with `--agent`, on version 1.6.4.
+- **Done:** note with the cost of each and the decision on `--agent`.
 
 ### S2-02 · `vs quota`
 
-- **Depende de:** S2-01.
-- **Archivos:** `packages/studio/src/quota.ts`.
-- **Antes:** formato inesperado, `agy` ausente, reserva del 25 %, mediana con menos de cinco batches.
-- **Hecho:** `vs quota --plan` responde cuántos batches caben. Ante la duda responde cero.
+- **Depends on:** S2-01.
+- **Files:** `packages/studio/src/quota.ts`.
+- **Before:** unexpected format, `agy` missing, 25% reserve, median with fewer than five batches.
+- **Done:** `vs quota --plan` answers how many batches fit. When in doubt it answers zero.
 
-### S2-03 · Ingesta (Modo A)
+### S2-03 · Ingest (Mode A)
 
-- **Depende de:** S1-09.
-- **Archivos:** `packages/studio/src/ingest/{index,download,chunks}.ts`, `python/vs_media/{scenes,faces}.py`.
-- **Referencia:** troceo de [AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) (MIT: 1200 s con 60 s de solape); [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) (BSD-3); YuNet de [opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT).
-- **Antes:** `sanitize` elimina caracteres invisibles, de control y de dirección; sin `--rights` no arranca; el original conserva su hash; la segunda ingesta usa la caché; una palabra en el solape no se duplica.
-- **Hecho:** **[PC]** un vídeo de 20 min transcrito, con tiempo anotado. En el PC hay dos copias de yt-dlp: `vs doctor` debe usar la más reciente y avisar.
+- **Depends on:** S1-09.
+- **Files:** `packages/studio/src/ingest/{index,download,chunks}.ts`, `python/vs_media/{scenes,faces}.py`.
+- **Reference:** chunking from [AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) (MIT: 1200 s with 60 s of overlap); [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) (BSD-3); YuNet from [opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT).
+- **Before:** `sanitize` removes invisible, control and direction characters; without `--rights` it does not start; the original keeps its hash; the second ingest uses the cache; a word in the overlap is not duplicated.
+- **Done:** **[PC]** a 20 min video transcribed, with the time written down. There are two copies of yt-dlp on the PC: `vs doctor` must use the most recent one and warn.
 
-### S2-04 · Inspección segura de productos (Modo B)
+### S2-04 · Safe product inspection (Mode B)
 
-- **Depende de:** S1-03.
-- **Archivos:** `packages/studio/src/campaign/inspect.ts`, `tests/fixtures/injection/*`.
-- **Referencia:** método de [brag](https://github.com/latent-spaces/brag) (MIT): extraer colores, textos y propuesta desde el propio proyecto. No se usan sus recursos incluidos.
-- **Antes:** README con órdenes ocultas, HTML con texto invisible, enlace simbólico a `~/.ssh`, archivo de 200 MB y `.env` presente. Ninguno llega a la salida.
-- **Hecho:** `vs inspect <repo>` genera `product_facts.json` de menos de 40 KB y sin ejecutar nada.
+- **Depends on:** S1-03.
+- **Files:** `packages/studio/src/campaign/inspect.ts`, `tests/fixtures/injection/*`.
+- **Reference:** method from [brag](https://github.com/latent-spaces/brag) (MIT): extract colours, texts and value proposition from the project itself. Its bundled assets are not used.
+- **Before:** README with hidden orders, HTML with invisible text, symbolic link to `~/.ssh`, a 200 MB file and a `.env` present. None reaches the output.
+- **Done:** `vs inspect <repo>` generates a `product_facts.json` of less than 40 KB without running anything.
 
-### S2-05 · Recorte y reencuadre
+### S2-05 · Cutting and reframing
 
-- **Depende de:** S2-03, S1-06.
-- **Archivos:** `packages/studio/src/clip/{layout,smooth,cut}.ts`.
-- **Referencia:** ideas de [AutoClip](https://github.com/zhouxiaoka/autoclip) (MIT): reglas de encuadre por plano y límites de subtítulo por frase. De [OpenShorts](https://github.com/mutonby/openshorts) (MIT), solo el concepto de las disposiciones; su módulo depende de `ultralytics`.
-- **Antes:** la cara no se sale del encuadre; el seguimiento se reinicia en cada cambio de plano; ningún corte parte una palabra; micro-fade de 30 ms.
-- **Hecho:** las cuatro disposiciones sobre vídeos de prueba, incluido un 3840×1080 dual.
+- **Depends on:** S2-03, S1-06.
+- **Files:** `packages/studio/src/clip/{layout,smooth,cut}.ts`.
+- **Reference:** ideas from [AutoClip](https://github.com/zhouxiaoka/autoclip) (MIT): framing rules per shot and caption limits per sentence. From [OpenShorts](https://github.com/mutonby/openshorts) (MIT), only the concept of the layouts; its module depends on `ultralytics`.
+- **Before:** the face does not leave the frame; tracking restarts at each shot change; no cut splits a word; 30 ms micro-fade.
+- **Done:** the four layouts on test videos, including a dual 3840×1080.
 
-### S2-06 · Captura de apps
+### S2-06 · App capture
 
-- **Depende de:** S2-04.
-- **Archivos:** `packages/studio/src/campaign/capture.ts`, `compositions/app_mockup/`.
-- **Referencia:** formato 390×844 de [claude-remotion-editor](https://github.com/ytrofr/claude-remotion-editor) (MIT). Los gestos son CSS propio, porque ese proyecto depende de Remotion.
-- **Antes:** servidor local de prueba: salir a otro origen, descargar o acceder a una IP privada se bloquea.
-- **Hecho:** un flujo de tres pasos grabado en claro y oscuro, legible en 1080×1920.
+- **Depends on:** S2-04.
+- **Files:** `packages/studio/src/campaign/capture.ts`, `compositions/app_mockup/`.
+- **Reference:** 390×844 format from [claude-remotion-editor](https://github.com/ytrofr/claude-remotion-editor) (MIT). The gestures are our own CSS, because that project depends on Remotion.
+- **Before:** local test server: going to another origin, downloading or accessing a private IP is blocked.
+- **Done:** a three-step flow recorded in light and dark, readable at 1080×1920.
 
-### S2-07 · Batches y skills
+### S2-07 · Batches and skills
 
-- **Depende de:** S2-02, S2-05, S2-06.
-- **Archivos:** `packages/studio/src/commands/batch.ts`, `.claude/skills/{vertical-batch,app-promo}/SKILL.md`, `compositions/{broll_kinetic,comparison}/`, `packages/studio/src/campaign/stock.ts`.
-- **Referencia:** ahorro de tokens de [video-use](https://github.com/browser-use/video-use) (MIT). Pexels y Pixabay con sus condiciones y caché de 24 h.
-- **Antes:** tres variantes iguales se rechazan; un tercer fallo de QA detiene el batch; una afirmación sin respaldo se rechaza.
-- **Hecho:** **[PC] [Tú]** la meta del sprint con tus dos primeros casos reales. Registrar cuota consumida por batch.
+- **Depends on:** S2-02, S2-05, S2-06.
+- **Files:** `packages/studio/src/commands/batch.ts`, `.claude/skills/{vertical-batch,app-promo}/SKILL.md`, `compositions/{broll_kinetic,comparison}/`, `packages/studio/src/campaign/stock.ts`.
+- **Reference:** token savings from [video-use](https://github.com/browser-use/video-use) (MIT). Pexels and Pixabay under their terms, with a 24 h cache.
+- **Before:** three identical variants are rejected; a third QA failure stops the batch; an unbacked claim is rejected.
+- **Done:** **[PC] [You]** the sprint goal with your first two real cases. Record the quota used per batch.
 
-### S2-08 · Hablante activo (solo si hace falta)
+### S2-08 · Active speaker (only if needed)
 
-- **Condición:** existe un vídeo real con dos o más personas y el seguimiento de cara elige mal en más del 5 % del tiempo.
-- **Referencia:** [LR-ASD](https://github.com/Junhua-Liao/LR-ASD) (MIT). Antes, comprobar la licencia de los pesos y de su detector de caras.
-- **Hecho:** baja del 5 % en ese vídeo. Si no se da la condición, se cierra sin hacer.
-
----
-
-## Sprint 3 · Revisión y aprobación
-
-**Meta:** tres variantes, dos pines tuyos, una v2 corregida y una ganadora con versión inglesa, con menos de 5 minutos de tu tiempo.
-
-### S3-01 · Comparativa
-
-- **Depende de:** S2-07.
-- **Archivos:** `packages/studio/src/review/compare.ts`.
-- **Antes:** el HTML no hace peticiones externas; un título con HTML se muestra como texto; solo suena un vídeo a la vez.
-- **Hecho:** `vs review <batch>` abre tres columnas con gancho, duración, avisos del QA y etiqueta de IA por red.
-
-### S3-02 · Conexión con FrameJam · [PC]
-
-- **Archivos:** `.mcp.json`, `.claude/skills/apply-review/SKILL.md`.
-- **Referencia:** [FrameJam](https://github.com/moritzkremb/framejam) 0.7.0 (MIT). Herramientas `open_review`, `wait_for_feedback`, `get_feedback` y `add_version`.
-- **Antes:** respuesta grabada de una revisión real como caso de test.
-- **Hecho:** un pin llega al agente con su segundo y su fotograma, en Claude Code y en Antigravity.
-
-### S3-03 · Aplicar parches
-
-- **Depende de:** S3-02.
-- **Archivos:** `packages/studio/src/review/{patch,affected}.ts`.
-- **Antes:** hash antiguo, campo prohibido, parche que rompe la duración, dos parches a la vez y comentario ambiguo que acaba en `unresolved`.
-- **Hecho:** cambiar un texto vuelve a renderizar solo su escena; los fotogramas de las demás son idénticos.
-
-### S3-04 · Localización al inglés
-
-- **Depende de:** S3-03.
-- **Archivos:** `packages/studio/src/localize.ts`, `compositions/captions/`.
-- **Antes:** el inglés más largo no se sale de la zona segura; la escena se ajusta al nuevo audio; en Modo A se conserva el audio; sin cuenta inglesa no se genera nada.
-- **Hecho:** la ganadora de cada modo tiene derivada con QA aprobado.
-
-### S3-05 · Aprobación
-
-- **Depende de:** S3-01, S3-04.
-- **Archivos:** `packages/studio/src/commands/approve.ts`, `.claude/settings.json`, `.claude/skills/publicar/SKILL.md`.
-- **Antes:** aprobar una versión sustituida, sin QA o con otro hash falla; aprobar dos veces no duplica; bajar una etiqueta obligatoria falla.
-- **Hecho:** **[PC] [Tú]** la meta del sprint, cronometrada. `vs approve` pide confirmación en Claude Code, `agy` y Codex.
+- **Condition:** there is a real video with two or more people and face tracking chooses wrongly for more than 5% of the time.
+- **Reference:** [LR-ASD](https://github.com/Junhua-Liao/LR-ASD) (MIT). First, check the license of the weights and of its face detector.
+- **Done:** it drops below 5% on that video. If the condition is not met, it is closed without doing it.
 
 ---
 
-## Sprint 4 · Publicación
+## Sprint 3 · Review and approval
 
-**Meta:** una aprobación publica en YouTube e Instagram, deja el borrador en TikTok y publica en X desde tu navegador, en español e inglés.
+**Goal:** three variants, two pins from you, a corrected v2 and a winner with an English version, with less than 5 minutes of your time.
 
-### S4-01 · ⚗️ TikTok en Sandbox · [Tú]
+### S3-01 · Comparison
 
-- **Prueba:** app en Sandbox con tu cuenta como usuario de prueba. Comprobar por orden: verificación del prefijo `https://<worker>.workers.dev/m/`, `PULL_FROM_URL`, `FILE_UPLOAD`, aparición del borrador, publicación en público desde el móvil y permisos `video.list` y `user.info.stats`.
-- **Hecho:** nota con respuestas reales y decisión: `tiktok_inbox` o subida con el navegador (`specs.md` §7.6).
+- **Depends on:** S2-07.
+- **Files:** `packages/studio/src/review/compare.ts`.
+- **Before:** the HTML makes no external requests; a title with HTML is shown as text; only one video plays sound at a time.
+- **Done:** `vs review <batch>` opens three columns with hook, duration, QA warnings and AI label per network.
 
-### S4-02 · Worker y almacenamiento · [Tú]
+### S3-02 · FrameJam connection · [PC]
 
-- **Depende de:** S1-02.
-- **Archivos:** `workers/publisher/{wrangler.jsonc,src/index.ts,src/media.ts,src/pages.ts}`, `packages/studio/src/cloud.ts`.
-- **Referencia:** Wrangler (MIT o Apache-2.0). Límites gratuitos: 100 000 peticiones al día, 10 ms de CPU y 50 subpeticiones.
-- **Antes:** `Range` parcial, final y no válido; `HEAD`; ruta inexistente; tope de 5 GB; nunca hay redirección.
-- **Hecho:** un MP4 de 100 MB se descarga entero y por tramos desde fuera. CPU medida por debajo de 10 ms.
+- **Files:** `.mcp.json`, `.claude/skills/apply-review/SKILL.md`.
+- **Reference:** [FrameJam](https://github.com/moritzkremb/framejam) 0.7.0 (MIT). Tools `open_review`, `wait_for_feedback`, `get_feedback` and `add_version`.
+- **Before:** recorded response of a real review as a test case.
+- **Done:** a pin reaches the agent with its second and its frame, in Claude Code and in Antigravity.
+
+### S3-03 · Applying patches
+
+- **Depends on:** S3-02.
+- **Files:** `packages/studio/src/review/{patch,affected}.ts`.
+- **Before:** old hash, forbidden field, patch that breaks the duration, two patches at once, and an ambiguous comment that ends up in `unresolved`.
+- **Done:** changing a text re-renders only its scene; the frames of the others are identical.
+
+### S3-04 · Localization into English
+
+- **Depends on:** S3-03.
+- **Files:** `packages/studio/src/localize.ts`, `compositions/captions/`.
+- **Before:** the longest English does not leave the safe area; the scene adjusts to the new audio; in Mode A the audio is kept; without an English account nothing is generated.
+- **Done:** the winner of each mode has a derived version with QA passed.
+
+### S3-05 · Approval
+
+- **Depends on:** S3-01, S3-04.
+- **Files:** `packages/studio/src/commands/approve.ts`, `.claude/settings.json`, `.claude/skills/publish/SKILL.md`.
+- **Before:** approving a superseded version, one without QA or one with another hash fails; approving twice does not duplicate; downgrading a required label fails.
+- **Done:** **[PC] [You]** the sprint goal, timed. `vs approve` asks for confirmation in Claude Code, `agy` and Codex.
+
+---
+
+## Sprint 4 · Publishing
+
+**Goal:** one approval publishes on YouTube and Instagram, leaves the draft on TikTok and publishes on X from your browser, in Spanish and English.
+
+### S4-01 · ⚗️ TikTok in Sandbox · [You]
+
+- **Experiment:** app in Sandbox with your account as a test user. Check in order: verification of the prefix `https://<worker>.workers.dev/m/`, `PULL_FROM_URL`, `FILE_UPLOAD`, the draft appearing, publishing publicly from the phone, and the `video.list` and `user.info.stats` permissions.
+- **Done:** note with real responses and a decision: `tiktok_inbox` or upload with the browser (`specs.md` §7.6).
+
+### S4-02 · Worker and storage · [You]
+
+- **Depends on:** S1-02.
+- **Files:** `workers/publisher/{wrangler.jsonc,src/index.ts,src/media.ts,src/pages.ts}`, `packages/studio/src/cloud.ts`.
+- **Reference:** Wrangler (MIT or Apache-2.0). Free limits: 100,000 requests a day, 10 ms of CPU and 50 subrequests.
+- **Before:** partial, final and invalid `Range`; `HEAD`; nonexistent path; 5 GB cap; there is never a redirect.
+- **Done:** a 100 MB MP4 downloads whole and in ranges from outside. CPU measured below 10 ms.
 
 ### S4-03 · Tokens
 
-- **Depende de:** S4-02.
-- **Archivos:** `packages/publisher/src/{crypto,tokens,oauth}.ts`, `packages/studio/src/commands/accounts.ts`.
-- **Referencia:** patrón de guardar ambos tokens en cada rotación de [tiktok-direct-post](https://github.com/luandv92/tiktok-direct-post) (MIT).
-- **Antes:** dos procesos renuevan a la vez; caída antes de guardar; token movido de fila; `state` repetido; token señuelo buscado en todas las salidas.
-- **Hecho:** `vs accounts connect <plataforma> --locale es` y `vs accounts status`.
+- **Depends on:** S4-02.
+- **Files:** `packages/publisher/src/{crypto,tokens,oauth}.ts`, `packages/studio/src/commands/accounts.ts`.
+- **Reference:** the pattern of storing both tokens on each rotation from [tiktok-direct-post](https://github.com/luandv92/tiktok-direct-post) (MIT).
+- **Before:** two processes renew at once; crash before saving; token moved to another row; repeated `state`; decoy token searched for in every output.
+- **Done:** `vs accounts connect <platform> --locale es` and `vs accounts status`.
 
-### S4-04 · Cola
+### S4-04 · Queue
 
-- **Depende de:** S4-02.
-- **Archivos:** `packages/publisher/src/{queue,store-d1-binding,store-d1-rest,errors}.ts`, `packages/studio/src/commands/publish.ts`.
-- **Antes:** con reloj falso: dos ejecutores y un trabajo, bloqueo caducado, `Retry-After`, seis fallos, resultado ambiguo, cancelar a tiempo y tarde. Prueba de caos: matar el proceso en cada paso nunca publica dos veces.
-- **Hecho:** los tests pasan contra las dos conexiones a D1 y `vs publish list` muestra el estado.
+- **Depends on:** S4-02.
+- **Files:** `packages/publisher/src/{queue,store-d1-binding,store-d1-rest,errors}.ts`, `packages/studio/src/commands/publish.ts`.
+- **Before:** with a fake clock: two runners and one job, expired lease, `Retry-After`, six failures, ambiguous result, cancelling in time and too late. Chaos test: killing the process at each step never publishes twice.
+- **Done:** the tests pass against both D1 connections and `vs publish list` shows the status.
 
-### S4-05 · YouTube · [Tú]
+### S4-05 · YouTube · [You]
 
-- **Depende de:** S4-03, S4-04.
-- **Archivos:** `packages/publisher/src/adapters/youtube.ts`.
-- **Referencia:** [guía de subida reanudable](https://developers.google.com/youtube/v3/guides/using_resumable_upload_protocol). `fetch`, sin SDK.
-- **Antes:** corte a mitad y reanudación, sesión caducada, cuota agotada, `publishAt` pasado, etiqueta correcta para locución y para escena realista.
-- **Hecho:** un vídeo privado programado aparece en Studio como Short, con hora y etiqueta correctas.
+- **Depends on:** S4-03, S4-04.
+- **Files:** `packages/publisher/src/adapters/youtube.ts`.
+- **Reference:** [resumable upload guide](https://developers.google.com/youtube/v3/guides/using_resumable_upload_protocol). `fetch`, no SDK.
+- **Before:** interruption midway and resume, expired session, quota exhausted, `publishAt` in the past, correct label for a voiceover and for a realistic scene.
+- **Done:** a scheduled private video appears in Studio as a Short, with the correct time and label.
 
-### S4-06 · Instagram · [Tú]
+### S4-06 · Instagram · [You]
 
-- **Depende de:** S4-03, S4-04.
-- **Archivos:** `packages/publisher/src/adapters/instagram.ts`.
-- **Referencia:** [Content Publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/) en `graph.instagram.com`.
-- **Antes:** contenedor en `ERROR` y `EXPIRED`, respuesta perdida al publicar, límite de 50, renovación a los 14 días.
-- **Hecho:** un Reel publicado a su hora con el PC apagado.
+- **Depends on:** S4-03, S4-04.
+- **Files:** `packages/publisher/src/adapters/instagram.ts`.
+- **Reference:** [Content Publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/) on `graph.instagram.com`.
+- **Before:** container in `ERROR` and `EXPIRED`, response lost when publishing, limit of 50, renewal at 14 days.
+- **Done:** a Reel published on time with the PC off.
 
-### S4-07 · TikTok y paquete asistido
+### S4-07 · TikTok and assisted kit
 
-- **Depende de:** S4-01, S4-04.
-- **Archivos:** `packages/publisher/src/adapters/{tiktok,manual}.ts`, `packages/studio/src/commands/publish-kit.ts`, `.claude/skills/publicar/SKILL.md`.
-- **Antes:** cinco borradores pendientes; cada respuesta de error documentada; el texto de X va codificado y sin enlaces.
-- **Hecho:** borrador en tu bandeja o, si Sandbox falla, un vídeo subido por el agente desde tu navegador y confirmado por ti. `vs publish kit` abre X con el texto escrito y la carpeta del MP4, y recuerda la etiqueta de IA y la música; el agente adjunta el vídeo y, con tu confirmación, publica. Si X avisa o pide una verificación, para y lo terminas tú.
+- **Depends on:** S4-01, S4-04.
+- **Files:** `packages/publisher/src/adapters/{tiktok,manual}.ts`, `packages/studio/src/commands/publish-kit.ts`, `.claude/skills/publish/SKILL.md`.
+- **Before:** five pending drafts; every documented error response; the X text is encoded and has no links.
+- **Done:** a draft in your inbox or, if Sandbox fails, a video uploaded by the agent from your browser and confirmed by you. `vs publish kit` opens X with the text written and the MP4 folder, and reminds you of the AI label and the music; the agent attaches the video and, with your confirmation, publishes. If X warns or asks for verification, it stops and you finish it.
 
-### S4-08 · Respaldo local · [PC]
+### S4-08 · Local fallback · [PC]
 
-- **Depende de:** S4-05, S4-06, S4-07.
-- **Archivos:** `packages/studio/src/commands/publish-local.ts`.
-- **Referencia:** `cloudflared` (Apache-2.0), instalado aparte.
-- **Antes:** la tabla de `specs.md` §7.4, un test por fila.
-- **Hecho:** con el Worker desactivado, `vs publish run --local` publica sin duplicar.
+- **Depends on:** S4-05, S4-06, S4-07.
+- **Files:** `packages/studio/src/commands/publish-local.ts`.
+- **Reference:** `cloudflared` (Apache-2.0), installed separately.
+- **Before:** the table in `specs.md` §7.4, one test per row.
+- **Done:** with the Worker disabled, `vs publish run --local` publishes without duplicating.
 
-### S4-09 · Prueba de extremo a extremo · [PC] [Tú]
+### S4-09 · End-to-end test · [PC] [You]
 
-- **Depende de:** todo lo anterior.
-- **Hecho:** un vídeo de cada modo recorre todo el camino en ambos idiomas. Cada trabajo tiene su `remote_post_id`, el gasto es 0 € y los cuatro documentos se corrigen con lo aprendido.
+- **Depends on:** everything above.
+- **Done:** one video of each mode goes all the way in both languages. Each job has its `remote_post_id`, spending is €0 and the four documents are corrected with what was learned.
 
 ---
 
-## Configuración externa
+## External setup
 
-Nada de esto es código. Te avisaré cuando toque cada bloque. **Nunca pegues claves en el chat:** las introduces tú en `vs accounts` o en la web de la plataforma.
+None of this is code. I will tell you when each block is due. **Never paste keys in the chat:** you enter them yourself in `vs accounts` or on the platform's website.
 
-### Durante el sprint 1
+### During sprint 1
 
-- [ ] Liberar espacio hasta tener unos 80 GB libres. Con 60 se puede empezar.
-- [ ] Instalar pnpm. Wrangler se instala con el proyecto.
+- [ ] Free up space until there are about 80 GB free. 60 is enough to start.
+- [ ] Install pnpm. Wrangler is installed with the project.
 
-### Durante el sprint 2 (para la primera prueba real)
+### During sprint 2 (for the first real test)
 
-- [ ] Elegir un vídeo propio para el Modo A y una app con una sección de demostración para el Modo B.
-- [ ] Claves gratuitas de Pexels y Pixabay, si se usa vídeo de archivo.
+- [ ] Choose a video of your own for Mode A and an app with a demo section for Mode B.
+- [ ] Free Pexels and Pixabay keys, if stock video is used.
 
-### Antes del sprint 4
+### Before sprint 4
 
 **Cloudflare**
 
-- [ ] Cuenta gratuita y subdominio `workers.dev`. Elige un nombre neutro, porque será público.
-- [ ] Activar R2. Suele pedir tarjeta o PayPal aunque no cobre dentro del nivel gratuito. **Si prefieres no ponerla, el respaldo local cubre Instagram y TikTok con el PC encendido.**
-- [ ] Token de API limitado a la D1 y al bucket.
+- [ ] Free account and `workers.dev` subdomain. Choose a neutral name, because it will be public.
+- [ ] Enable R2. It usually asks for a card or PayPal even though it does not charge within the free tier. **If you prefer not to add one, the local fallback covers Instagram and TikTok with the PC on.**
+- [ ] API token limited to the D1 and the bucket.
 
 **Google / YouTube**
 
-- [ ] Proyecto nuevo en Google Cloud, separado del que uses para tu canal. YouTube Data API v3 y YouTube Analytics API activadas.
-- [ ] Pantalla OAuth externa en **Production**. Saldrá un aviso de app no verificada, normal para uso propio.
-- [ ] Cliente OAuth de tipo escritorio.
-- [ ] Canal español (el tuyo, si quieres) y canal inglés.
+- [ ] New Google Cloud project, separate from the one you use for your channel. YouTube Data API v3 and YouTube Analytics API enabled.
+- [ ] External OAuth screen in **Production**. An unverified app warning will appear, which is normal for personal use.
+- [ ] Desktop-type OAuth client.
+- [ ] Spanish channel (yours, if you like) and English channel.
 
 **Instagram**
 
-- [ ] Una cuenta por idioma, convertida a Creator o Business (gratis).
-- [ ] App en Meta for Developers con «Instagram API with Instagram Login». Añadir tus cuentas con rol en la app.
-- [ ] Dirección de retorno `https://<worker>.workers.dev/oauth/instagram/callback`.
+- [ ] One account per language, converted to Creator or Business (free).
+- [ ] App in Meta for Developers with "Instagram API with Instagram Login". Add your accounts with a role in the app.
+- [ ] Callback address `https://<worker>.workers.dev/oauth/instagram/callback`.
 
 **TikTok**
 
-- [ ] Una cuenta por idioma.
-- [ ] App en TikTok for Developers con Login Kit y Content Posting API, en **Sandbox**, con tus cuentas como usuarios de prueba.
-- [ ] Verificar el prefijo de URL del Worker.
+- [ ] One account per language.
+- [ ] App in TikTok for Developers with Login Kit and Content Posting API, in **Sandbox**, with your accounts as test users.
+- [ ] Verify the Worker's URL prefix.
 
 **X**
 
-- [ ] Una cuenta por idioma. No hace falta cuenta de desarrollador. Que sean cuentas nuevas para esto: X puede suspenderlas por automatizar su web.
+- [ ] One account per language. No developer account is needed. They should be new accounts for this purpose: X may suspend them for automating its website.
 
 ---
 
-## Mantenimiento
+## Maintenance
 
-| Cuándo     | Qué                                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------- |
-| Semanal    | `vs doctor` y `vs accounts status`                                                          |
-| Mensual    | Actualizar yt-dlp y dependencias en una PR; repetir la prueba de render                     |
-| Trimestral | Revisar criterios de etiquetado de IA, límites gratuitos de Cloudflare y permisos de TikTok |
+| When      | What                                                                        |
+| --------- | --------------------------------------------------------------------------- |
+| Weekly    | `vs doctor` and `vs accounts status`                                        |
+| Monthly   | Update yt-dlp and dependencies in a PR; repeat the render test              |
+| Quarterly | Review AI labelling criteria, Cloudflare free limits and TikTok permissions |
 
 ---
 
-## Paso a la v2 · Analítica y aprendizaje
+## Moving to v2 · Analytics and learning
 
-### Lo que la v1 deja conectado
+### What v1 leaves connected
 
-| Pieza                                                                | Para qué servirá                                       |
-| -------------------------------------------------------------------- | ------------------------------------------------------ |
-| `hook_strategy`, `visual_archetype`, `locale` y `creative_tags_json` | Comparar decisiones creativas                          |
-| Variantes rechazadas, versiones y parches                            | Aprender también de lo que descartas                   |
-| `remote_post_id` por cuenta                                          | Cruzar métricas con piezas                             |
-| Permisos de lectura pedidos desde el primer día                      | Evitar gráficas vacías y reconexiones                  |
-| `analytics_snapshots` con `metric_schema_version`                    | No mezclar series si una plataforma cambia una métrica |
-| `attribution_code`                                                   | Medir registros o instalaciones                        |
-| `quota_json` por batch                                               | Saber qué formato rinde más por cuota gastada          |
+| Piece                                                                  | What it will be for                                 |
+| ---------------------------------------------------------------------- | --------------------------------------------------- |
+| `hook_strategy`, `visual_archetype`, `locale` and `creative_tags_json` | Comparing creative decisions                        |
+| Rejected variants, versions and patches                                | Learning from what you discard too                  |
+| `remote_post_id` per account                                           | Matching metrics with videos                        |
+| Read permissions requested from day one                                | Avoiding empty charts and reconnections             |
+| `analytics_snapshots` with `metric_schema_version`                     | Not mixing series if a platform changes a metric    |
+| `attribution_code`                                                     | Measuring sign-ups or installs                      |
+| `quota_json` per batch                                                 | Knowing which format gives the most per quota spent |
 
-### Etapas
+### Stages
 
-1. **Captura.** El cron toma métricas a las 1, 6, 24, 72 y 168 horas y luego cada semana, en YouTube, Instagram y, si Sandbox lo permite, TikTok. En X, a mano: leer por API es de pago.
-2. **Informe.** `vs report` compara por plataforma, idioma y duración, con el tamaño de la muestra visible. Nunca compara plataformas entre sí.
-3. **Aprendizajes.** Archivo de hipótesis con estado «a prueba», «confirmada» o «descartada». Los cambios en las skills los apruebas tú.
-4. **Propuesta asistida.** Dos variantes siguen lo que funciona y una explora. No se optimiza con menos de 20 piezas por plataforma.
-5. **Tu voz clonada**, con comparación a ciegas frente a la de catálogo.
+1. **Capture.** The cron takes metrics at 1, 6, 24, 72 and 168 hours and then every week, on YouTube, Instagram and, if Sandbox allows it, TikTok. On X, by hand: reading through the API is paid.
+2. **Report.** `vs report` compares by platform, language and duration, with the sample size visible. It never compares platforms with each other.
+3. **Learnings.** A file of hypotheses with the status "on trial", "confirmed" or "discarded". You approve changes to the skills.
+4. **Assisted proposal.** Two variants follow what works and one explores. No optimization with fewer than 20 videos per platform.
+5. **Your cloned voice**, with a blind comparison against the catalogue one.
 
-**Condición para empezar:** 20 piezas publicadas y cuatro semanas sin duplicados ni fallos de tokens.
+**Condition to start:** 20 published videos and four weeks without duplicates or token failures.

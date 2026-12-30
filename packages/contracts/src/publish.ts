@@ -6,7 +6,7 @@ const Media = z.strictObject({
   bytes: z.int().positive().max(300_000_000),
   duration_sec: z.number().min(3).max(180),
 });
-/** 128 bits aleatorios: la URL pública no se puede adivinar. */
+/** 128 random bits: the public URL cannot be guessed. */
 const R2Key = z.string().regex(/^m\/[a-f0-9]{32}\.mp4$/);
 
 const JobBase = z.strictObject({
@@ -49,6 +49,6 @@ export const PublishJob = z.discriminatedUnion("platform", [
 ]);
 export type PublishJob = z.infer<typeof PublishJob>;
 
-/** Una variante se publica como máximo una vez por cuenta, aunque se reprograme. */
+/** A variant is published at most once per account, even if it is rescheduled. */
 export const idempotencyKey = (j: Pick<PublishJob, "social_account_id" | "variant_id">) =>
   `${j.social_account_id}:${j.variant_id}`;

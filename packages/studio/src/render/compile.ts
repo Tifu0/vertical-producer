@@ -8,7 +8,7 @@ import { safePath } from "../paths.js";
 export type HyperframesScene = Extract<VariantManifest["scenes"][number], { renderer: "hyperframes" }>;
 export type ProjectFile = { name: string; data: Buffer };
 
-// El QA lee `allow_static` para no exigir movimiento; las plantillas lo ignoran.
+// QA reads `allow_static` so as not to require motion; the templates ignore it.
 const Common = z.strictObject({ allow_static: z.boolean().optional() });
 
 const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
@@ -35,7 +35,7 @@ function timeAt(fraction: number, words: Transcript["words"], durationSec: numbe
   return durationSec;
 }
 
-/** Grupos de hasta 5 palabras que no cruzan frases, que aparecen cuando se oyen. */
+/** Groups of up to 5 words that do not cross sentences and appear when they are heard. */
 function chunkCaption(text: string, durationSec: number, words: Transcript["words"]) {
   const groups = text.split(/(?<=[.?!…])\s+/).flatMap((sentence) => {
     const parts = sentence.split(/\s+/).filter(Boolean);
@@ -57,11 +57,11 @@ function chunkCaption(text: string, durationSec: number, words: Transcript["word
   }));
 }
 
-/** `<` cerraría el script si HyperFrames lo incrusta, y busca URL en el proyecto para descargarlas. */
+/** `<` would close the script if HyperFrames inlines it, and it looks for URLs in the project to download them. */
 const toScript = (value: unknown) =>
   `window.SCENE = ${JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("/", "\\/")};\n`;
 
-/** Convierte una escena en un proyecto de HyperFrames autocontenido. No escribe en disco. */
+/** Turns a scene into a self-contained HyperFrames project. Does not write to disk. */
 export function compileScene(
   root: string,
   scene: HyperframesScene,
@@ -69,14 +69,14 @@ export function compileScene(
   words: Transcript["words"] = [],
 ): ProjectFile[] {
   const template = Object.hasOwn(TEMPLATES, scene.template) ? TEMPLATES[scene.template] : undefined;
-  if (!template) throw new Error(`plantilla desconocida: ${scene.template}`);
+  if (!template) throw new Error(`unknown template: ${scene.template}`);
   const vars = template.vars.safeParse(scene.template_vars);
   if (!vars.success) throw new Error(`${scene.id}: ${z.prettifyError(vars.error)}`);
   if (template.needsImage && scene.media_assets.length === 0)
-    throw new Error(`${scene.id}: ${scene.template} necesita una imagen`);
+    throw new Error(`${scene.id}: ${scene.template} needs an image`);
 
   const media = scene.media_assets.map((path, i) => {
-    if (!IMAGE.test(extname(path))) throw new Error(`${scene.id}: ${path} no es una imagen admitida`);
+    if (!IMAGE.test(extname(path))) throw new Error(`${scene.id}: ${path} is not a supported image`);
     return { name: `media-${i}${extname(path)}`, data: readFileSync(safePath(root, path)) };
   });
   const data = {

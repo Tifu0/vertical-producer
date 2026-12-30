@@ -26,14 +26,14 @@ body {
   font-family: "Archivo", sans-serif;
 }
 
-/* El fondo nunca se detiene: una escena quieta más de 2,5 s no pasa el QA. */
+/* The background never stops: a scene that stays still for more than 2.5 s fails QA. */
 .glow {
   position: absolute;
   inset: -400px;
   background: radial-gradient(circle at 35% 40%, var(--deep), transparent 55%);
 }
 
-/* Área segura de specs.md §8.2. */
+/* Safe area from specs.md §8.2. */
 .safe {
   position: absolute;
   left: 65px;

@@ -15,7 +15,7 @@ const Base = z.strictObject({
   allowed_archetypes: z.array(Archetype).min(1),
   duration_sec: z.strictObject({ min: z.number().min(5), max: z.number().max(180) }),
   banned_words: z.array(z.string().min(1)).default([]),
-  /** Únicas afirmaciones que pueden aparecer sobre un producto. */
+  /** The only claims that may be made about a product. */
   allowed_claims: z
     .array(z.strictObject({ id: Id, text: z.string().min(3).max(200), evidence: z.string().min(3) }))
     .default([]),
@@ -48,20 +48,20 @@ export const CampaignBrief = z
   ])
   .superRefine((b, ctx) => {
     if (b.duration_sec.min > b.duration_sec.max)
-      ctx.addIssue({ code: "custom", path: ["duration_sec"], message: "min supera a max" });
+      ctx.addIssue({ code: "custom", path: ["duration_sec"], message: "min exceeds max" });
     if (b.derived_locales.includes(b.primary_locale))
-      ctx.addIssue({ code: "custom", path: ["derived_locales"], message: "repite el idioma principal" });
+      ctx.addIssue({ code: "custom", path: ["derived_locales"], message: "repeats the primary language" });
     if (b.mode === "source_clip" && b.source.rights !== "own" && !b.source.rights_note)
       ctx.addIssue({
         code: "custom",
         path: ["source", "rights_note"],
-        message: "explica la licencia o el permiso",
+        message: "explain the license or permission",
       });
     if (b.objective === "app_promo" && b.allowed_claims.length === 0)
       ctx.addIssue({
         code: "custom",
         path: ["allowed_claims"],
-        message: "una promoción necesita afirmaciones verificadas",
+        message: "a promotion needs verified claims",
       });
   });
 export type CampaignBrief = z.infer<typeof CampaignBrief>;

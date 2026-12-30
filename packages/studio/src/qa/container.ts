@@ -17,12 +17,12 @@ type Stream = {
 };
 type Probe = { streams: Stream[]; format: { duration: string } };
 
-/** Formato, duración y peso. */
+/** Format, duration and size. */
 export function containerChecks(file: string): { duration: number; checks: Check[] } {
   const { streams, format } = JSON.parse(ffprobe(file)) as Probe;
   const video = streams.find((s) => s.codec_type === "video");
   const audio = streams.find((s) => s.codec_type === "audio");
-  if (!video || !audio) throw new Error("el vídeo necesita imagen y sonido");
+  if (!video || !audio) throw new Error("the video needs picture and sound");
 
   const size = `${video.width}x${video.height}`;
   const [frames = 0, seconds = 1] = (video.avg_frame_rate ?? "0/1").split("/").map(Number);
@@ -46,7 +46,7 @@ export function containerChecks(file: string): { duration: number; checks: Check
       check("audio_codec", audioCodec === "aac 48000", { measured: audioCodec, expected: "aac 48000" }),
       check("duration", duration >= 3 && duration <= 180, { measured: duration, expected: "3-180 s" }),
       check("file_size", bytes < MAX_BYTES, { measured: bytes, expected: `< ${MAX_BYTES} bytes` }),
-      check("moov_first", moovFirst, { measured: moovFirst, expected: "moov antes de mdat" }),
+      check("moov_first", moovFirst, { measured: moovFirst, expected: "moov before mdat" }),
       check("no_edit_list", editLists === 0, { measured: editLists, expected: "0" }),
     ],
   };

@@ -7,12 +7,12 @@ import { workspaceDir } from "../paths.js";
 const Transcript = z.strictObject({
   text: z.string(),
   words: z.array(z.strictObject({ word: z.string(), start: z.number(), end: z.number() })),
-  /** Si lo oído parece voz de verdad y no texto inventado sobre música o ruido. */
+  /** Whether what was heard looks like real speech and not text invented over music or noise. */
   speech: z.boolean(),
 });
 export type Transcript = z.infer<typeof Transcript>;
 
-/** La primera vez descarga el modelo a workspace/models. */
+/** The first run downloads the model to workspace/models. */
 export async function transcribe(root: string, audio: string, locale: "es" | "en"): Promise<Transcript> {
   const models = join(workspaceDir(root), "models", "whisper");
   const module = ["-m", "vs_media.transcribe", audio, "--lang", locale, "--models", models];
@@ -26,6 +26,6 @@ export async function transcribe(root: string, audio: string, locale: "es" | "en
     return Transcript.parse(JSON.parse(stdout));
   } catch (error) {
     const { stderr, message } = error as { stderr?: string; message: string };
-    throw new Error(`no se ha podido transcribir: ${stderr?.trim().split("\n").at(-1) || message}`);
+    throw new Error(`could not transcribe: ${stderr?.trim().split("\n").at(-1) || message}`);
   }
 }

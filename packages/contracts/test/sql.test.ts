@@ -9,7 +9,7 @@ const open = (name: "local" | "cloud") => {
   return db;
 };
 
-describe("base local", () => {
+describe("local database", () => {
   let db: DatabaseSync;
   const addVariant = (id: string, slot: number, status: string, qa = "'{}'") =>
     db.exec(
@@ -25,23 +25,23 @@ describe("base local", () => {
       INSERT INTO content_batches(id,campaign_id) VALUES('b','c');`);
   });
 
-  test("solo hay una ganadora por idioma", () => {
+  test("there is only one winner per language", () => {
     addVariant("v1", 1, "winner");
     expect(() => addVariant("v2", 2, "winner")).toThrow(/UNIQUE/);
   });
 
-  test("aprobar exige ganadora", () => {
+  test("approving requires a winner", () => {
     expect(() => db.exec("UPDATE content_batches SET status='approved'")).toThrow(/CHECK/);
     addVariant("v1", 1, "winner");
     db.exec("UPDATE content_batches SET status='approved', winner_variant_id='v1'");
   });
 
-  test("nada llega a revisión sin QA", () => {
+  test("nothing reaches review without QA", () => {
     expect(() => addVariant("v1", 1, "ready_review", "NULL")).toThrow(/CHECK/);
   });
 });
 
-describe("cola en la nube", () => {
+describe("cloud queue", () => {
   let db: DatabaseSync;
   const claim = (owner: string, now: string) =>
     db
@@ -56,18 +56,18 @@ describe("cola en la nube", () => {
       VALUES('j','v1','a','a:v1','cloud','2026-01-02T00:00:00Z','{}','{}','2026-01-02T00:00:00Z');`);
   });
 
-  test("dos ejecutores no reclaman el mismo trabajo", () => {
+  test("two runners do not claim the same job", () => {
     expect(claim("w1", "2026-01-02T00:00:00Z")).toHaveLength(1);
     expect(claim("w2", "2026-01-02T00:00:00Z")).toHaveLength(0);
   });
 
-  test("un bloqueo caducado se recupera y uno futuro no se adelanta", () => {
+  test("an expired lease is recovered and a future job does not run early", () => {
     expect(claim("w1", "2026-01-01T00:00:00Z")).toHaveLength(0);
     claim("w1", "2026-01-02T00:00:00Z");
     expect(claim("w2", "2026-01-02T01:00:00Z")).toHaveLength(1);
   });
 
-  test("la clave de idempotencia impide duplicados", () => {
+  test("the idempotency key prevents duplicates", () => {
     expect(() =>
       db.exec(`INSERT INTO publish_jobs(id,variant_id,social_account_id,idempotency_key,executor,scheduled_at,payload_json,creative_tags_json,next_attempt_at)
       VALUES('k','v1','a','a:v1','cloud','2026','{}','{}','2026')`),

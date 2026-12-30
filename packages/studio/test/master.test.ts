@@ -31,12 +31,12 @@ function clip(name: string, { size = "640x360", audio = "sine=f=440", flags = []
 }
 
 test.each<[string, Clip]>([
-  ["muy-bajo", { audio: "sine=f=440,volume=-35dB" }],
-  ["muy-alto", { size: "640x480", audio: "anoisesrc=c=pink:a=1,volume=12dB" }],
+  ["very-quiet", { audio: "sine=f=440,volume=-35dB" }],
+  ["very-loud", { size: "640x480", audio: "anoisesrc=c=pink:a=1,volume=12dB" }],
   ["mono-44100", { audio: "anoisesrc=c=pink:r=44100,aformat=channel_layouts=mono" }],
-  ["vertical-estereo", { size: "360x640", audio: "sine=f=440,aformat=channel_layouts=stereo" }],
+  ["vertical-stereo", { size: "360x640", audio: "sine=f=440,aformat=channel_layouts=stereo" }],
 ])(
-  "%s sale con el formato del máster",
+  "%s comes out in the master format",
   (name, options) => {
     const output = join(dir, "workspace", `${name}-master.mp4`);
     encodeMaster(clip(name, options), output);
@@ -57,24 +57,24 @@ test.each<[string, Clip]>([
   60_000,
 );
 
-test("el analizador detecta moov al final y edit lists", () => {
-  const path = clip("sin-preparar", {});
+test("the parser detects moov at the end and edit lists", () => {
+  const path = clip("unprepared", {});
   const container = inspectContainer(path);
   expect(container.moovFirst).toBe(false);
   expect(container.editLists).toBeGreaterThan(0);
 });
 
-test("un clip en silencio se rechaza con un motivo claro", () => {
-  const input = clip("silencio", { audio: "anullsrc" });
-  expect(() => encodeMaster(input, join(dir, "workspace", "no.mp4"))).toThrow("silencio");
+test("a silent clip is rejected with a clear reason", () => {
+  const input = clip("silence", { audio: "anullsrc" });
+  expect(() => encodeMaster(input, join(dir, "workspace", "no.mp4"))).toThrow("silent");
 });
 
-test("vs master trabaja dentro del espacio y rechaza rutas externas", async () => {
+test("vs master works inside the workspace and rejects external paths", async () => {
   clip("cli", {});
   const lines: string[] = [];
   const print = (line: string) => lines.push(line);
   expect(await run(["master", "workspace/cli.mp4", "workspace/out/cli.mp4"], dir, print)).toBe(0);
   expect(inspectContainer(join(dir, "workspace", "out", "cli.mp4")).moovFirst).toBe(true);
   expect(await run(["master", "../cli.mp4", "workspace/x.mp4"], dir, print)).toBe(1);
-  expect(lines.at(-1)).toContain("ruta no permitida");
+  expect(lines.at(-1)).toContain("path not allowed");
 }, 60_000);

@@ -12,7 +12,7 @@ from vs_media import transcribe
 
 @pytest.fixture
 def tone(tmp_path):
-    path = tmp_path / "tono.wav"
+    path = tmp_path / "tone.wav"
     with wave.open(str(path), "wb") as out:
         out.setnchannels(1)
         out.setsampwidth(2)
@@ -36,19 +36,19 @@ def word(text, start, end):
     return SimpleNamespace(word=text, start=start, end=end)
 
 
-def test_decode_remuestrea_a_16_khz(tone):
+def test_decode_resamples_to_16_khz(tone):
     audio = transcribe.decode(tone)
     assert audio.dtype.name == "float32"
     assert audio.shape == (16000,)
     assert 0.2 < audio.max() < 0.3
 
 
-def test_decode_avisa_si_el_archivo_no_vale(tmp_path):
+def test_decode_reports_an_invalid_file(tmp_path):
     with pytest.raises(subprocess.CalledProcessError):
-        transcribe.decode(tmp_path / "no-existe.wav")
+        transcribe.decode(tmp_path / "missing.wav")
 
 
-def test_devuelve_texto_y_tiempos_por_palabra(tone):
+def test_returns_text_and_word_timings(tone):
     model = FakeModel(
         [
             SimpleNamespace(
@@ -73,11 +73,11 @@ def test_devuelve_texto_y_tiempos_por_palabra(tone):
     assert model.options["word_timestamps"] is True
 
 
-def test_silencio_da_una_lista_vacia(tone):
+def test_silence_gives_an_empty_list(tone):
     assert transcribe.transcribe(FakeModel([]), tone, "en") == {"text": "", "words": [], "speech": False}
 
 
-def test_texto_inventado_sobre_musica_no_cuenta_como_voz(tone):
+def test_text_invented_over_music_does_not_count_as_speech(tone):
     made_up = SimpleNamespace(avg_logprob=-0.7, text=" Subtítulos de Amara.org", words=[])
     assert transcribe.transcribe(FakeModel([made_up]), tone, "es")["speech"] is False
 
@@ -89,14 +89,14 @@ def test_known_whisper_credits_are_not_speech_even_when_confident(tone):
     assert transcribe.transcribe(FakeModel([credit]), tone, "es")["speech"] is False
 
 
-def test_main_escribe_json(tone, monkeypatch, capsys):
+def test_main_writes_json(tone, monkeypatch, capsys):
     model = FakeModel([SimpleNamespace(avg_logprob=-0.3, text=" Sí.", words=[word(" Sí.", 0, 1)])])
     monkeypatch.setattr(transcribe, "load_model", lambda _: model)
     transcribe.main([str(tone), "--lang", "es", "--models", "m"])
     assert json.loads(capsys.readouterr().out)["text"] == "Sí."
 
 
-def test_faster_whisper_se_carga_sin_pyav():
+def test_faster_whisper_loads_without_pyav():
     code = (
         "from vs_media.transcribe import whisper_class; whisper_class(); "
         "import av; assert not hasattr(av, 'open')"
