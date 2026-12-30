@@ -66,20 +66,14 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Incluye:** `vs say --dry-run [--lang en] "<texto>"`, reglas para español e inglés y pruebas de propiedades: la salida siempre cumple `SpokenText` o hay un error claro.
 - **Límite conocido:** el género se deduce de la palabra siguiente («21 fotos» → «veintiuna fotos») con reglas de terminación y una lista corta. Si falla con una palabra, se añade a la lista con su caso.
 
-### S1-08 · ⚗️ Elegir la voz · [PC] [Tú]
+### S1-08 · Elegir la voz · Hecho
 
-- **Depende de:** S1-07.
-- **Prueba:** ZONOS3-Mini con su servidor ggml. Primero en Windows; si no compila, en WSL2. Medir disco, memoria, segundos de cómputo por segundo de audio en CPU y CUDA, y error de transcripción en 20 frases. Descargar solo los archivos GGUF necesarios: la carpeta completa ocupa 9,3 GB.
-- **Alternativa:** Qwen3-TTS 0.6B con las mismas 20 frases.
-- **Hecho:** nota con la tabla y ocho muestras para que elijas una voz en español y otra en inglés. **Se descarta un motor** si tarda más de 4 s por segundo de audio o falla más del 10 % de las palabras.
+- **Resultado:** ZONOS3-Mini en CPU. Medidas y descartes en `specs.md` §8.4.
 
-### S1-09 · Adaptador de TTS
+### S1-09 · Adaptador de TTS · Hecho
 
-- **Depende de:** S1-08.
-- **Archivos:** `packages/studio/src/audio/tts/{engine,<motor elegido>}.ts`, `python/vs_media/transcribe.py`, `pyproject.toml`, `uv.lock` (y `ruff` y `pytest` en `pnpm verify`).
-- **Referencia:** API local `POST /v2/generate` de [ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini) (MIT; pesos Apache-2.0). [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT) 1.2.1 con `av<19`.
-- **Antes:** servidor falso: caída a mitad, toma incorrecta tres veces, silencio, caché por hash de texto + voz + motor. El servidor real solo escucha en `127.0.0.1`.
-- **Hecho:** `vs say "…"` devuelve un WAV y sus tiempos por palabra.
+- **Incluye:** `vs say "…"` devuelve el WAV y los tiempos por palabra, con caché, hasta tres tomas y comprobación por transcripción. Python entra con `uv`, `ruff`, `pytest` y control de licencias.
+- **Cambio:** faster-whisper se instala sin PyAV, que incluye código GPL.
 
 ### S1-10 · ⚗️ Banco de música y efectos · [PC]
 

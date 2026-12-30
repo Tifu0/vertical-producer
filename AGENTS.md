@@ -39,6 +39,7 @@ vertical-producer/
 ├── assets/                      sfx/, music/ y licenses.json
 ├── config/license-policy.json   listas blanca y negra que aplica la CI
 ├── scripts/                     controles de CI
+├── tools/zonos3/                cómo instalar el motor de voz
 ├── tests/{unit,contract,integration,fixtures}/
 ├── docs/
 └── workspace/                   fuera de Git: studio.db, caché, renders, modelos
@@ -93,7 +94,7 @@ La CI aplica `config/license-policy.json` a npm, PyPI, modelos, fuentes, música
 - **Modelos bloqueados:** XTTS-v2, F5-TTS, MusicGen, OmniVoice, Fish S2 Pro, Voxtral TTS, detectores de InsightFace.
 - **FFmpeg:** solo el binario del sistema, como proceso aparte.
 
-**Excepciones.** Una entrada en `license-policy.json` con paquete, versión, licencia, uso, motivo y fecha, aprobada por Germán en la PR. Hoy hay una: `mdn-data` (CC0), que llega con HyperFrames. GSAP puede pedirla si aparece algo demasiado útil para perderlo.
+**Excepciones.** Una entrada en `license-policy.json` con paquete, versión, licencia, uso, motivo y fecha, aprobada por Germán en la PR. Hoy hay cuatro: `mdn-data`, que llega con HyperFrames, y `tqdm`, `typing-extensions` y `numpy`, con faster-whisper. GSAP puede pedirla si aparece algo demasiado útil para perderlo.
 
 Copiar código de un repositorio de referencia exige su aviso de copyright en `THIRD_PARTY_NOTICES.md`.
 
@@ -115,10 +116,11 @@ pnpm verify                  # todo lo que exige la CI
 pnpm test packages/contracts # un solo paquete
 pnpm format                  # formato y arreglos seguros
 pnpm contracts:build         # regenerar los JSON Schema
+pnpm python:check            # ruff y pytest
 pnpm licenses:check          # licencias, nombres bloqueados y recursos
 ```
 
-Se añaden con su tarea: `test:real` (S1-05) y los de Python (S1-09).
+Se añaden con su tarea: `test:real` (S1-05).
 
 ### Contra el código de relleno
 
