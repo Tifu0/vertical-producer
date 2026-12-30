@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Archetype, Id, Locale, Platform, SCHEMA_VERSION } from "./common.js";
+import { Archetype, Id, Locale, Platform, Rights, SCHEMA_VERSION } from "./common.js";
 
 const Base = z.strictObject({
   schema_version: z.literal(SCHEMA_VERSION),
@@ -33,7 +33,7 @@ export const CampaignBrief = z
       source: z.strictObject({
         kind: z.enum(["file", "url"]),
         ref: z.string().min(3),
-        rights: z.enum(["own", "licensed", "permission"]),
+        rights: Rights,
         rights_note: z.string().max(300).nullable(),
       }),
     }),

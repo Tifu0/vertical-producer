@@ -121,13 +121,13 @@ Proposed order: clipping, campaigns, stories. The S2-11 experiment can go ahead 
 - **Before:** unexpected format, `agy` missing, 25% reserve, median with fewer than five batches.
 - **Done:** `vs quota --plan` answers how many batches fit. When in doubt it answers zero. Until there are five real batches, each missing one counts as 5%. S2-07 writes `quota_json` with the limits before and after.
 
-### S2-03 · Ingest (Mode A)
+### S2-03 · Ingest (Mode A) · Done
 
 - **Depends on:** S1-09.
-- **Files:** `packages/studio/src/ingest/{index,download,chunks}.ts`, `python/vs_media/{scenes,faces}.py`.
-- **Reference:** chunking from [AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) (MIT: 1200 s with 60 s of overlap); [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) (BSD-3); YuNet from [opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT).
+- **Files:** `packages/studio/src/ingest/{index,download,chunks,outline,probe,faces}.ts`, `python/vs_media/faces.py`.
+- **Reference:** chunking from [AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) (MIT: 1200 s with 60 s of overlap); YuNet from [opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT).
 - **Before:** `sanitize` removes invisible, control and direction characters; without `--rights` it does not start; the original keeps its hash; the second ingest uses the cache; a word in the overlap is not duplicated.
-- **Done:** **[PC]** a 20 min video transcribed, with the time written down. There are two copies of yt-dlp on the PC: `vs doctor` must use the most recent one and warn.
+- **Done:** **[PC]** a 20 min video transcribed, with the time written down: 3 min 33 s on 2026-12-30, before adding the second listen (about 10 s more), and 1.2 GB of memory. There are two copies of yt-dlp on the PC: `vs doctor` must use the most recent one and warn.
 
 ### S2-04 · Safe product inspection (Mode B) · Done
 

@@ -36,7 +36,7 @@ vertical-producer/
 │   ├── studio/                  "vs" CLI: ingest, campaign, audio, render, QA, review
 │   └── publisher/               queue, tokens and adapters (runs on the PC and in the Worker)
 ├── workers/publisher/           wrangler.jsonc, routes and cron. No logic of its own
-├── python/vs_media/             transcription, shot cuts and face (uv)
+├── python/vs_media/             transcription and faces (uv)
 ├── compositions/                HyperFrames templates and fonts
 ├── assets/                      fonts/, sfx/ and licenses.json
 ├── config/license-policy.json   allow and block lists enforced by CI

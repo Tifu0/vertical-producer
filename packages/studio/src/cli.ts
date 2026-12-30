@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { capture, parseCapture } from "./commands/capture.js";
+import { ingest, parseIngest } from "./commands/ingest.js";
 import { inspect } from "./commands/inspect.js";
 import { parseQa, qa } from "./commands/qa.js";
 import { quota } from "./commands/quota.js";
@@ -22,6 +23,8 @@ const USAGE = `Usage: vs <command>
   capture <flow> --brief <json>
                    photograph a journey through the app in light and dark
   quota [--plan]   what is left of the agy limits; with --plan, how many batches fit
+  ingest <path|url> --rights own|licensed|permission [--note "<basis>"] [--lang en]
+                   transcribe a long video and locate its shots and faces
   say [--dry-run] [--lang en] "<text>"
                    voice the text; with --dry-run only show what the voice will say
   vault list [--mood <mood>] [--bpm 110-125]
@@ -65,6 +68,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (captureOptions) return orError(capture(captureOptions, root, print), print);
   const renderOptions = command === "render" ? parseRender(args.slice(1)) : null;
   if (renderOptions) return orError(render(renderOptions, root, print), print);
+  const ingestOptions = command === "ingest" ? parseIngest(args.slice(1)) : null;
+  if (ingestOptions) return orError(ingest(ingestOptions, root, print), print);
   const vaultOptions = command === "vault" ? parseVault(args.slice(1)) : null;
   if (vaultOptions) return orError(vault(vaultOptions, root, print), print);
   const qaOptions = command === "qa" ? parseQa(args.slice(1)) : null;

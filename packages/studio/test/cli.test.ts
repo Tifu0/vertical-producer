@@ -31,6 +31,8 @@ test.each([
   [["say", "hola", "extra"]],
   [["say", "--lang", "fr", "hola"]],
   [["say", "--dry-run"]],
+  [["ingest", "video.mp4"]],
+  [["ingest", "video.mp4", "--rights", "found-it"]],
   [[]],
 ])("incorrect usage: %j", async (args) => {
   const { code, out } = await call(...args);
