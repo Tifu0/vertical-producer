@@ -81,7 +81,7 @@ Germán uses the system for three flows. Everything after the manifest (render, 
 | Flow              | Starts from                           | Goal                | Mode                     | Section |
 | ----------------- | ------------------------------------- | ------------------- | ------------------------ | ------- |
 | **1 · Campaigns** | An app, a website or a product        | Users for his apps  | B · `zero_source`        | 3.2     |
-| **2 · Clipping**  | A long video of his                   | Monetizing accounts | A · `source_clip`        | 3.1     |
+| **2 · Clipping**  | A long video, his or a creator's      | Monetizing accounts | A · `source_clip`        | 3.1     |
 | **3 · Stories**   | A script with a cast of 3D characters | Monetizing accounts | C · `story` (from S2-12) | 3.6     |
 
 **One profile per flow**, with its own accounts, voice and style: the audiences are different. The code is not split. It starts with **clipping in Spanish** on the four platforms, on a new channel. The other flows and English open their accounts once that works; until then §3.5 generates no English versions.
@@ -104,7 +104,11 @@ A cut that splits a word stops `vs render` before rendering and says which secon
 
 **Retention editing (S2-09).** A clip that is only cut and captioned is not the goal: the edit must hold attention and add something. The agent proposes the edits from the transcript and `vs` applies them: long pauses removed, zooms on the key sentence, highlighted words, sound effects and a hook title. The pace is the one in §8.3. The criterion is views, so until there are metrics (v2) the starting point is zooms, animated captions and sound effects. Gameplay below the video is an option of the brief, off by default.
 
-**Only Germán's own videos**, and not the clips of his current channel, which has its own workflow. `--rights licensed` and `permission` still exist in the contract, but the flow is not designed for them: Instagram [stops recommending accounts](https://creators.instagram.com/blog/rewarding-original-creators-on-instagram) that mostly repost, and YouTube applies its [reused content rule](https://support.google.com/youtube/answer/1311392?hl=en) even with permission.
+**Where the videos come from.** Mainly long videos and streams by popular creators, and also Germán's own. The clips of his current channel stay out: that channel has its own workflow. Three rules follow from using someone else's video:
+
+- **A basis for each source.** `--rights licensed` or `permission` with a note that can be checked: the creator's clipping programme or their written permission. That a video is public, or that the platform has a clip button, is not a basis. The permission only covers what belongs to the creator, so a section with third-party music or someone else's broadcast is avoided.
+- **Permission is not enough to monetize.** YouTube applies its [reused content rule](https://support.google.com/youtube/answer/1311392?hl=en) even with the author's permission and asks for a meaningful difference, such as commentary or substantive editing. Instagram [stops recommending accounts](https://creators.instagram.com/blog/rewarding-original-creators-on-instagram) that mostly repost, and does not count borders, subtitles or a credit. So with `rights` other than `own`, each clip adds context that is not in the original: a card or a voiceover.
+- **Isolated accounts.** With three active copyright strikes YouTube can [terminate the channel and those linked to it](https://support.google.com/youtube/answer/2814000?hl=en). The clipping channel uses a Google account separate from the one of Germán's current channel. That reduces the risk; it does not remove it.
 
 ### 3.2 Campaigns · Mode B · `zero_source`
 
