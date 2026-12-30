@@ -76,7 +76,19 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 ## 3. Flows
 
-### 3.1 Mode A · `source_clip`
+Germán uses the system for three flows. Everything after the manifest (render, QA, review, localization, publishing) is shared, and a flow only adds what the others cannot give it.
+
+| Flow              | Starts from                           | Goal                | Mode                     | Section |
+| ----------------- | ------------------------------------- | ------------------- | ------------------------ | ------- |
+| **1 · Campaigns** | An app, a website or a product        | Users for his apps  | B · `zero_source`        | 3.2     |
+| **2 · Clipping**  | A long video of his                   | Monetizing accounts | A · `source_clip`        | 3.1     |
+| **3 · Stories**   | A script with a cast of 3D characters | Monetizing accounts | C · `story` (from S2-12) | 3.6     |
+
+**One profile per flow**, with its own accounts, voice and style: the audiences are different. The code is not split. It starts with **clipping in Spanish** on the four platforms, on a new channel. The other flows and English open their accounts once that works; until then §3.5 generates no English versions.
+
+**No flow fixes a topic.** Topic, tone, duration and audience arrive in each brief.
+
+### 3.1 Clipping · Mode A · `source_clip`
 
 1. `vs ingest <path|url> --rights own|licensed|permission`. Without `--rights` there is no ingest. A local path is read in read-only mode and is not copied, so moving or editing the original forces another ingest. A URL is downloaded once with `yt-dlp`. Everything is stored in `workspace/sources/<sha256>`.
 2. `faster-whisper` times every word. Videos over 30 min: 1200 s chunks with 60 s of overlap, joined at the longest pause of the overlap, where a small timing difference cannot repeat or lose a word. Whisper `small` skips whole sentences of long recordings (5 of 111 in the test) and stretches words back over pauses. Silero, which comes with faster-whisper, says where there is a voice: any stretch of more than 1.5 s without words is transcribed again, and no word starts before its voice. **Measured** on the PC with a clean synthetic voice; with noise or several people the threshold may need another value.
@@ -86,16 +98,22 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_cam` (screen on top, camera below) and `blur_fit`. For dual 3840×1080 recordings the origin of each area is set with `crop`, without detection.
 
-### 3.2 Mode B · `zero_source`
+**Retention editing (S2-09).** A clip that is only cut and captioned is not the goal: the edit must hold attention and add something. The agent proposes the edits from the transcript and `vs` applies them: long pauses removed, zooms on the key sentence, highlighted words, sound effects and a hook title. The pace is the one in §8.3. The criterion is views, so until there are metrics (v2) the starting point is zooms, animated captions and sound effects. Gameplay below the video is an option of the brief, off by default.
+
+**Only Germán's own videos**, and not the clips of his current channel, which has its own workflow. `--rights licensed` and `permission` still exist in the contract, but the flow is not designed for them: Instagram [stops recommending accounts](https://creators.instagram.com/blog/rewarding-original-creators-on-instagram) that mostly repost, and YouTube applies its [reused content rule](https://support.google.com/youtube/answer/1311392?hl=en) even with permission.
+
+### 3.2 Campaigns · Mode B · `zero_source`
 
 1. `vs inspect <repo|url>` extracts facts with deterministic code to `product_facts.json`: name, description, colours, fonts, screenshots and visible texts. Everything is marked as untrusted. The texts are the ones a person would see: Chrome opens the README and the HTML without scripts or network and discards what the CSS hides. What looks like an order to an agent, a credential or an email is not copied: only its file and the count remain in `dropped`, and the agent must tell Germán. An app that builds its texts with JavaScript only contributes its README and metadata; for that case, `vs inspect <url>` opens it running.
 2. `vs capture <flow> --brief <json>` follows a journey of up to eight steps with Playwright at 390×844 with `deviceScaleFactor: 3`, only on URLs allowed in the brief and with demo data. It takes photos, not video: they stay sharp when zooming in, always render the same and adapt to the voice. `app_mockup` draws the finger, the zoom and the change of screen, so the app's own transitions are not seen. `capture.json` holds the `media_assets` and the `taps` of each theme, ready to copy into the scene.
 3. The agent chooses an archetype and writes three manifests. Each claim about the product must cite an entry in `allowed_claims`.
 4. TTS, music from the local bank, CC0 SFX and render.
 
+**General advertising (S2-10)** is the same flow without an app to open: `product.kind = "topic"`, with images supplied by Germán or stock. The rule about claims does not relax: any brief that sells something needs `allowed_claims`, not only `app_promo`. An app that needs to sign in also enters this way, with screenshots supplied by Germán.
+
 ### 3.3 Minimum difference between variants
 
-The three variants of a batch must differ in `hook_strategy`, and at least two must differ in `visual_archetype` (Mode B) or in the source section (Mode A). `vs batch validate` checks it.
+The three variants of a batch must differ in `hook_strategy`, and at least two must differ in `visual_archetype` (Mode B) or in the source section (Mode A). In Mode C at least two must differ in the plot, not only in the wording. `vs batch validate` checks it.
 
 ### 3.4 Review
 
@@ -112,9 +130,32 @@ When the winner is approved, `vs localize <variant> --to en` creates a derived v
 | Source | What changes in the English version                                                                     |
 | ------ | ------------------------------------------------------------------------------------------------------- |
 | Mode B | On-screen texts, English voice and copy. The duration of each scene is recalculated with the new audio. |
+| Mode C | The same as Mode B, with one English voice per character.                                               |
 | Mode A | Captions and copy in English; **the original Spanish audio is kept**. No dubbing in v1.                 |
 
 The derived version goes through the full QA and is queued without another approval, as Germán asked. It is only generated if there is an active account with `locale = 'en'`, so as not to spend quota on something unpublishable. `--hold` keeps it waiting if you want to see it first. The same MP4 is never uploaded to two accounts on the same platform.
+
+### 3.6 Stories · Mode C · `story`
+
+Designed, not built (S2-11 to S2-14).
+
+1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line says who speaks, what they do and what the camera shows.
+2. Each character has a fixed voice, model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
+3. The scenes are drawn with [Three.js](https://github.com/mrdoob/three.js) (MIT) inside a HyperFrames template. HyperFrames [asks for each frame by its time](https://hyperframes.heygen.com/concepts/frame-adapters) through the `hf-seek` event, so the animation is calculated from the time and never from a clock.
+4. The rest is the common path: voice, captions, music, QA and review.
+
+**Why 3D in the browser and not generated video.** Video models do not fit in 4 GB of VRAM, paid ones are ruled out by D1 and a character changes from one shot to the next. With models the character is always the same, a line can be corrected without redoing the rest and it costs nothing. In exchange, only the actions in the animation library exist.
+
+**Characters are invented, and their look is interchangeable.** A **style** groups models, sets, palette and light. The script and the cast do not know which one is used, so the same story can be drawn in another style if Germán asks for it.
+
+**Imitation and parody are allowed; copying the brand is not.** A style may recall a known aesthetic, and a story may parody a brand with an altered name. What it never uses is the real name, the logo, the original characters or models exported from another product. Example: the [Roblox guidelines](https://en.help.roblox.com/hc/articles/115001708126) do not allow its name, logo or classic avatars in commercial content without a license agreement. A parody can still receive a claim, so the agent points out the ones that resemble the original too closely and Germán decides. This is not legal advice.
+
+**Limits set by the platforms:**
+
+- **Repetition.** YouTube [does not monetize](https://support.google.com/youtube/answer/1311392?hl=en) templated storylines, nor characters "put in the same situation over and over again with the same outcome". The premise and the ending of each published story are stored, and a new one that repeats both is rejected. A series with a different plot in each video is allowed.
+- **Distress as bait.** Since July 2026 it [removes from its partner programme](https://techcrunch.com/2026/07/20/youtube-clarifies-policies-around-ai-slop-and-upsetting-videos/) channels dedicated to upsetting or manipulating the viewer, with or without AI. Drama is fine; animals or children suffering to win views are not.
+- **Children.** Cartoon characters and stories are among the [factors that make a video "made for kids"](https://support.google.com/youtube/answer/9528076?hl=en-GB), although none decides on its own. The contract sets `made_for_kids` to `false`, so stories are written for a general audience. A story really aimed at children cannot be published without changing that field first.
+- **AI label.** The current table (§6) already covers it: unrealistic animation with a generic voice is labelled on Instagram and TikTok, not on YouTube.
 
 ## 4. Contracts
 
@@ -352,3 +393,4 @@ Each point has a task that resolves it before building on top.
 | TikTok Sandbox + Inbox + `workers.dev` prefix             | S4-01 | `FILE_UPLOAD` from the PC; then, browser (§7.6) |
 | Instagram with standard access on own account             | S4-06 | Assisted                                        |
 | 10 ms of Worker CPU                                       | S4-02 | Move that step to the PC                        |
+| Rendering 3D characters without a GPU in reasonable time  | S2-11 | Use the GPU, or fewer lights and 24 fps         |
