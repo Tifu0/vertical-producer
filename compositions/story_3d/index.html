@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Story</title>
+    <link rel="stylesheet" href="base.css" />
+    <script type="importmap">
+      { "imports": { "three": "./three.module.js" } }
+    </script>
+    <style>
+      #stage {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+      }
+
+      /* The camera keeps every head below this strip. */
+      .line {
+        top: 0;
+        color: var(--signal);
+        font-weight: 900;
+        font-stretch: 90%;
+        line-height: 1;
+        word-spacing: 0.08em;
+        text-align: center;
+        -webkit-text-stroke: 18px var(--ink);
+        paint-order: stroke fill;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="root"
+      data-width="1080"
+      data-height="1920"
+      data-start="0"
+      data-duration="{{duration}}"
+      data-fps="{{fps}}"
+      data-no-timeline
+    >
+      <canvas id="stage" width="1080" height="1920"></canvas>
+      <div class="safe" id="captions"></div>
+    </div>
+    <script src="data.js"></script>
+    <script src="scene.js"></script>
+    <script>
+      buildScene(async () => {
+        showChunks(document.querySelector("#captions"), {
+          maxPx: 104,
+          maxHeight: 230,
+          enter: [{ transform: "scale(0.85)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        });
+        const { play } = await import("./story.js");
+        play(document.querySelector("#stage"), scene);
+      });
+    </script>
+  </body>
+</html>

@@ -163,12 +163,12 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Reference:** [LR-ASD](https://github.com/Junhua-Liao/LR-ASD) (MIT). First, check the license of the weights and of its face detector.
 - **Done:** it drops below 5% on that video. If the condition is not met, it is closed without doing it.
 
-### S2-09 · Retention editing (Clipping)
+### S2-09 · Retention editing (Clipping) · Done
 
 - **Depends on:** S2-05.
-- **Files:** `packages/contracts/src/manifest.ts` (edits of a `clip` scene), `packages/studio/src/clip/edits.ts`, `compositions/captions/`.
+- **Files:** `packages/contracts/src/manifest.ts`, `packages/studio/src/clip/{edits,zoom,cut}.ts`, `packages/studio/src/commands/pauses.ts`, `packages/studio/src/qa/pace.ts`, `compositions/clip_captions/`.
 - **Before:** removing a pause does not cut a word or desynchronize the captions; a zoom does not take the face out of the frame; more than 4 s without a visual change gives a warning; with `rights` other than `own`, a clip without added context is rejected.
-- **Done:** **[PC] [You]** the same section with and without editing, side by side, and you prefer the edited one. Gameplay below the video is left for a later PR, if you ask for it.
+- **Done:** Germán preferred the edited clip and chose the level with more effects: in a 54 s clip, 14 zooms (3 hits) and 10 popups, 2.6 s at most without a change. Full-screen pictures come in S2-15. Gameplay below the video is left for a later PR, if he asks for it.
 
 ### S2-10 · General advertising (Campaigns)
 
@@ -192,12 +192,12 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Change to the contract:** today a manifest has a single voice. It becomes one per speaker; the videos already made remain valid.
 - **Done:** a two-character script produces its audio with the right voice on each line.
 
-### S2-13 · 3D scenes (Stories)
+### S2-13 · 3D scenes (Stories) · Done
 
 - **Depends on:** S2-12.
-- **Files:** `compositions/story_3d/`, `packages/studio/src/render/compile.ts`, `assets/models/`, `config/license-policy.json`.
-- **Before:** the same frame is identical in any order; the mouth moves only while its character speaks; captions do not cover the face of the speaker; a model without a license record fails.
-- **Needs your approval in the PR:** allowing CC0 for 3D models. Today the policy only admits it for effects and music.
+- **Files:** `compositions/story_3d/`, `packages/studio/src/render/compile.ts`.
+- **Before:** the same frame is identical in any order; the mouth moves only while its character speaks; captions do not cover the face of the speaker.
+- **Change:** the characters are built in code (S2-11), so there are no model files and no license exception to approve.
 - **Done:** a 45 s story with two characters, two sets and QA passed.
 
 ### S2-14 · Story batches (Stories)

@@ -91,7 +91,7 @@ export async function renderVariant(
       voices.push({ file: audio, at, duration: mediaDuration(audio) });
       addSounds(editSounds(scene, fps));
     } else if (scene.renderer === "hyperframes" && take) {
-      videos.push(await renderScene(root, scene, fps, take.words));
+      videos.push(await renderScene(root, scene, fps, take.words, manifest.story));
       voices.push({ file: take.wav, at, duration: take.duration });
       addSounds(gestureSounds(scene, take.words));
     } else throw new Error(`${scene.id}: its sound is missing`);

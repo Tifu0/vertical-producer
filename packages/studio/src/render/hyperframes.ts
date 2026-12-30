@@ -31,7 +31,11 @@ async function hyperframes(args: readonly string[]): Promise<string> {
 export const chromePath = async () => (await hyperframes(["browser", "path"])).trim();
 
 /** Renders a project. The CSP stops the page from requesting anything outside the local HyperFrames server. */
-export async function renderProject(files: readonly ProjectFile[], output: string): Promise<void> {
+export async function renderProject(
+  files: readonly ProjectFile[],
+  output: string,
+  needsGpu = false,
+): Promise<void> {
   mkdirSync(dirname(output), { recursive: true });
   const project = mkdtempSync(join(dirname(output), "render-"));
   const partial = join(project, "out.mp4");
@@ -41,8 +45,9 @@ export async function renderProject(files: readonly ProjectFile[], output: strin
         join(project, name),
         name === "index.html" ? data.toString("utf8").replace("<head>", `<head>\n${CSP}`) : data,
       );
-    // Without a GPU, the same project gives the same frames on any machine.
-    const strict = ["--strict-all", "--no-best-effort", "--no-browser-gpu"];
+    // Without a GPU, the same project gives the same frames on any machine. 3D is 8 times slower like that, so it
+    // uses the GPU if there is one: its frames only repeat on the same machine, which is where the cache lives.
+    const strict = ["--strict-all", "--no-best-effort", ...(needsGpu ? [] : ["--no-browser-gpu"])];
     const args = ["render", project, "-o", partial, "--quality", "high", ...strict, "--quiet"];
     await hyperframes(args);
     renameSync(partial, output);

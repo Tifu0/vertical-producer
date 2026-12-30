@@ -1,0 +1,181 @@
+import { createHash } from "node:crypto";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { VariantManifest } from "@vs/contracts";
+import type { Page } from "playwright-core";
+import { describe, expect, test } from "vitest";
+import { storyManifest } from "../../../contracts/test/fixtures.js";
+import { ffmpeg } from "../../src/ffmpeg.js";
+import { compileScene, type HyperframesScene } from "../../src/render/compile.js";
+import { openProject, withPage } from "../../src/render/page.js";
+import { renderScene } from "../../src/render/scene-cache.js";
+
+const REPO = join(import.meta.dirname, "../../../..");
+const WORDS = [
+  { word: "Quién", start: 0.5, end: 1 },
+  { word: "pizza", start: 1.6, end: 2.1 },
+];
+type Face = { top: number; bottom: number; mouth: number; inside: number; clash: boolean };
+type Story = { draw: (at: number) => void; measure: (id: string, at: number) => Face };
+
+const compile = (edit: (m: any) => void = () => {}, index = 0) => {
+  const raw = storyManifest();
+  edit(raw);
+  const { scenes, story } = VariantManifest.parse(raw);
+  return compileScene(REPO, scenes[index] as HyperframesScene, 30, WORDS, story);
+};
+const shot = (edit: (shot: any) => void) => (m: any) => edit(m.scenes[0].shot);
+
+test("the data of the page has the shot and the looks, and nothing the viewer should not see", () => {
+  const data = String(compile().find((f) => f.name === "data.js")?.data);
+  expect(data).toContain('"speaker":"bruno"');
+  expect(data).not.toContain("voice_b");
+  expect(data).not.toContain("gato que no existe");
+});
+
+test("an unknown set or style fails and lists the ones there are", () => {
+  expect(() => compile(shot((s) => Object.assign(s, { set: "moon_base" })))).toThrow(/moon_base.*kitchen/);
+  expect(() => compile((m) => Object.assign(m.story, { style: "marble" }))).toThrow(/marble.*soft_blocks/);
+});
+
+test("the template needs a story", () => {
+  const { scenes } = VariantManifest.parse(storyManifest());
+  expect(() => compileScene(REPO, scenes[0] as HyperframesScene, 30, WORDS)).toThrow("cast of a story");
+});
+
+test("the scene passes the lint and renders", async () => {
+  const root = mkdtempSync(join(tmpdir(), "vs-story-"));
+  try {
+    for (const folder of ["compositions", "assets"])
+      cpSync(join(REPO, folder), join(root, folder), { recursive: true });
+    const { scenes, story } = VariantManifest.parse(storyManifest());
+    const scene = { ...(scenes[0] as HyperframesScene), duration_sec: 0.5 };
+    const file = await renderScene(root, scene, 24, WORDS, story);
+    const log = ffmpeg(["-i", file, "-vf", "signalstats,metadata=print", "-f", "null", "-"]);
+    const light = [...log.matchAll(/signalstats\.YAVG=([\d.]+)/g)].map((match) => Number(match[1]));
+    expect(light).toHaveLength(12);
+    // An empty first frame is just the background, much darker than the set.
+    expect(Math.max(...light) - Math.min(...light)).toBeLessThan(10);
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+  }
+}, 240_000);
+
+describe("staged", () => {
+  /** Where the face is at each second. Nothing is drawn: without a GPU each picture takes most of a second. */
+  const at = (page: Page, seconds: number[], id = "bruno") =>
+    page.evaluate(
+      ({ seconds, id }) => {
+        const { measure } = (window as unknown as { __story: Story }).__story;
+        return seconds.map((second) => measure(id, second));
+      },
+      { seconds, id },
+    );
+  const picture = (page: Page, second: number) =>
+    page.evaluate((second) => {
+      (window as unknown as { __story: Story }).__story.draw(second);
+      return document.querySelector<HTMLCanvasElement>("#stage")?.toDataURL() ?? "";
+    }, second);
+  const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+
+  test("a frame is identical whatever was drawn before, and the picture moves", async () => {
+    await withPage(async (page) => {
+      await openProject(page, compile());
+      const first = hash(await picture(page, 0.7));
+      const other = hash(await picture(page, 2));
+      expect(hash(await picture(page, 0.7))).toBe(first);
+      expect(other).not.toBe(first);
+    });
+  }, 120_000);
+
+  test("the mouth only opens during the words of the one who speaks", async () => {
+    await withPage(async (page) => {
+      await openProject(page, compile());
+      const seconds = [0.2, 0.6, 0.7, 0.8, 1.3, 1.7, 1.8, 1.9, 2.4];
+      const [before = 0, a = 0, b = 0, c = 0, pause = 0, d = 0, e = 0, f = 0, after = 0] = (
+        await at(page, seconds)
+      ).map((face) => face.mouth);
+      expect([before, pause, after]).toEqual([0.02, 0.02, 0.02]);
+      expect(Math.max(a, b, c)).toBeGreaterThan(0.06);
+      expect(Math.max(d, e, f)).toBeGreaterThan(0.06);
+      expect((await at(page, seconds, "luna")).every((face) => face.mouth === 0.02)).toBe(true);
+    });
+  }, 120_000);
+
+  test("whoever walks in is seen from the first frame, and whoever walks out ends outside", async () => {
+    await withPage(async (page) => {
+      for (const [action, second] of [
+        ["walk_in", 0],
+        ["walk_out", 3],
+      ] as const) {
+        await openProject(
+          page,
+          compile((m) => {
+            m.scenes[0].duration_sec = 3;
+            m.scenes[0].shot.camera = { framing: "wide", on: null };
+            for (const actor of m.scenes[0].shot.actors) actor.action = action;
+          }),
+        );
+        const inside = [...(await at(page, [second])), ...(await at(page, [second], "luna"))].map(
+          (face) => face.inside,
+        );
+        if (action === "walk_in") expect(Math.min(...inside)).toBeGreaterThan(0.4);
+        else expect(Math.max(...inside)).toBeLessThan(0);
+      }
+    });
+  }, 120_000);
+
+  test("no action puts a hand into the other character", async () => {
+    await withPage(async (page) => {
+      const clashes: string[] = [];
+      for (const action of ["idle", "point", "shrug", "wave", "think", "cheer", "jump"]) {
+        await openProject(
+          page,
+          compile((m) => {
+            for (const actor of m.scenes[0].shot.actors) actor.action = "idle";
+            m.scenes[0].shot.actors[0].action = action;
+          }),
+        );
+        const seconds = Array.from({ length: 25 }, (_, i) => i / 10);
+        const when = (await at(page, seconds)).flatMap((face, i) => (face.clash ? [seconds[i]] : []));
+        if (when.length > 0) clashes.push(`${action}: ${when.join(" ")}`);
+      }
+      expect(clashes).toEqual([]);
+    });
+  }, 120_000);
+
+  const framings = ["wide", "medium", "close_up"] as const;
+  test.each(framings.flatMap((f) => [[f, "soft_blocks"] as const, [f, "ink_toon"] as const]))(
+    "%s in %s: the captions never cover the face, and it stays above the app buttons",
+    async (framing, style) => {
+      await withPage(async (page) => {
+        for (const action of ["jump", "cheer"]) {
+          await openProject(
+            page,
+            compile((m) => {
+              m.story.style = style;
+              Object.assign(m.scenes[0].shot, { camera: { framing, on: "bruno" } });
+              m.scenes[0].shot.actors[0].action = action;
+              // Without hair the face starts closest to the captions.
+              m.story.cast[0].look.hair_style = "bald";
+              m.scenes[0].caption_text = "Extraordinariamente sorprendente circunstancia desafortunada";
+            }),
+          );
+          const captions = await page.evaluate(() =>
+            // Without the entry animation, which draws them smaller.
+            Math.max(
+              ...[...document.querySelectorAll<HTMLElement>(".line")].map(
+                (l) => 269 + l.offsetTop + l.offsetHeight,
+              ),
+            ),
+          );
+          const faces = await at(page, [0, 0.2, 0.28, 0.4, 1, 2, 2.9]);
+          expect(Math.min(...faces.map((face) => face.top))).toBeGreaterThan(captions);
+          expect(Math.max(...faces.map((face) => face.bottom))).toBeLessThan(1248);
+        }
+      });
+    },
+    120_000,
+  );
+});
