@@ -2,10 +2,27 @@ import { z } from "zod";
 import { Id, SCHEMA_VERSION, Sha256 } from "./common.js";
 
 export const QA_CHECKS = [
-  "manifest_valid", "resolution", "fps", "video_codec", "pixel_format", "audio_codec",
-  "duration", "file_size", "moov_first", "no_edit_list", "loudness", "true_peak",
-  "black_frames", "frozen_frames", "silence", "safe_zone", "banned_words",
-  "no_url_in_x", "claims_backed", "asset_licenses", "disclosure",
+  "manifest_valid",
+  "resolution",
+  "fps",
+  "video_codec",
+  "pixel_format",
+  "audio_codec",
+  "duration",
+  "file_size",
+  "moov_first",
+  "no_edit_list",
+  "loudness",
+  "true_peak",
+  "black_frames",
+  "frozen_frames",
+  "silence",
+  "safe_zone",
+  "banned_words",
+  "no_url_in_x",
+  "claims_backed",
+  "asset_licenses",
+  "disclosure",
 ] as const;
 
 export const QAReport = z
@@ -31,7 +48,8 @@ export const QAReport = z
   .superRefine((r, ctx) => {
     const seen = new Set(r.checks.map((c) => c.id));
     const missing = QA_CHECKS.filter((c) => !seen.has(c));
-    if (missing.length) ctx.addIssue({ code: "custom", path: ["checks"], message: `faltan: ${missing.join(", ")}` });
+    if (missing.length)
+      ctx.addIssue({ code: "custom", path: ["checks"], message: `faltan: ${missing.join(", ")}` });
     const shouldFail = r.checks.some((c) => c.status === "fail");
     if (shouldFail !== (r.verdict === "fail"))
       ctx.addIssue({ code: "custom", path: ["verdict"], message: "no concuerda con los controles" });

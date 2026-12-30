@@ -19,7 +19,11 @@ const Base = z.strictObject({
   allowed_claims: z
     .array(z.strictObject({ id: Id, text: z.string().min(3).max(200), evidence: z.string().min(3) }))
     .default([]),
-  attribution_code: z.string().regex(/^[a-z0-9-]{3,40}$/).nullable().default(null),
+  attribution_code: z
+    .string()
+    .regex(/^[a-z0-9-]{3,40}$/)
+    .nullable()
+    .default(null),
 });
 
 export const CampaignBrief = z
@@ -48,8 +52,16 @@ export const CampaignBrief = z
     if (b.derived_locales.includes(b.primary_locale))
       ctx.addIssue({ code: "custom", path: ["derived_locales"], message: "repite el idioma principal" });
     if (b.mode === "source_clip" && b.source.rights !== "own" && !b.source.rights_note)
-      ctx.addIssue({ code: "custom", path: ["source", "rights_note"], message: "explica la licencia o el permiso" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["source", "rights_note"],
+        message: "explica la licencia o el permiso",
+      });
     if (b.objective === "app_promo" && b.allowed_claims.length === 0)
-      ctx.addIssue({ code: "custom", path: ["allowed_claims"], message: "una promoción necesita afirmaciones verificadas" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["allowed_claims"],
+        message: "una promoción necesita afirmaciones verificadas",
+      });
   });
 export type CampaignBrief = z.infer<typeof CampaignBrief>;

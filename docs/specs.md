@@ -6,34 +6,34 @@ Estado: propuesta del 30-12-2026, pendiente de tu revisión. Investigación de p
 
 ## 1. Decisiones que condicionan todo lo demás
 
-| # | Decisión | Motivo |
-| --- | --- | --- |
-| D1 | **Coste adicional 0 €.** Solo se pagan las suscripciones de IA. | Decisión de Germán. Descarta la API de X, ElevenLabs, Replicate, el VPS, Workers Paid y los puentes de pago. |
-| D2 | **X se publica de forma asistida.** El sistema prepara el MP4 y el texto, y abre el compositor de X; tú publicas. Automatizar su web está prohibido (§7.6). | Cada post por API cuesta [0,015 $ y no hay nivel gratuito](https://docs.x.com/x-api/getting-started/pricing.md). |
-| D3 | **TikTok usa Inbox con una app en Sandbox**; si no funciona, el agente lo sube desde tu navegador (§7.6). | Las [normas de revisión](https://developers.tiktok.com/doc/app-review-guidelines) rechazan apps «for private or personal use», así que no contamos con la aprobación. El [Sandbox](https://developers.tiktok.com/docs/en/add-a-sandbox) admite hasta 10 cuentas propias sin revisión. **Sin verificar:** que Sandbox entregue borradores de Inbox (tarea S4-01). |
-| D4 | **YouTube se sube siempre desde el PC** con `status.publishAt`. | Google ejecuta la programación. No gasta nube. |
-| D5 | **Instagram y TikTok salen de la nube**: ambos descargan el vídeo desde una URL, sin streaming binario en Workers. | [`PULL_FROM_URL` en Inbox](https://developers.tiktok.com/doc/content-posting-api-reference-upload-video) y `video_url` en Instagram. |
-| D6 | **Subdominio gratuito `*.workers.dev`.** El Worker sirve los MP4 de R2. | No hay dominio propio. |
-| D7 | **Si la nube falla, publica el PC** con el mismo código y el mismo bloqueo. | Decisión de Germán. Ver §7.4. |
-| D8 | **GSAP prohibido.** Animación con CSS, WAAPI, Anime.js (MIT) y lottie-web (MIT). | Su [licencia](https://gsap.com/community/standard-license/) no es MIT/Apache/BSD. Excepción posible con el proceso de `AGENTS.md`. |
-| D9 | **La etiqueta de IA se decide por plataforma y por criterio**, no por haber usado IA. | Decisión de Germán. Ver §6. |
-| D10 | **Batches en español; la ganadora se localiza al inglés** y se publica en la cuenta inglesa. | Decisión de Germán: reutilizar cada generación. |
-| D11 | **Voz sintética de catálogo en v1.** La clonación de la voz de Germán queda para después. | Decisión de Germán. |
-| D12 | **Windows nativo primero.** WSL2 solo para lo que no funcione en Windows. Docker no es necesario en v1. | FFmpeg, NVENC, Playwright y los agentes ya funcionan en Windows. Con 16 GB de RAM y 60 GB libres, Docker resta recursos. |
+| #   | Decisión                                                                                                                                                    | Motivo                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | **Coste adicional 0 €.** Solo se pagan las suscripciones de IA.                                                                                             | Decisión de Germán. Descarta la API de X, ElevenLabs, Replicate, el VPS, Workers Paid y los puentes de pago.                                                                                                                                                                                                                                                     |
+| D2  | **X se publica de forma asistida.** El sistema prepara el MP4 y el texto, y abre el compositor de X; tú publicas. Automatizar su web está prohibido (§7.6). | Cada post por API cuesta [0,015 $ y no hay nivel gratuito](https://docs.x.com/x-api/getting-started/pricing.md).                                                                                                                                                                                                                                                 |
+| D3  | **TikTok usa Inbox con una app en Sandbox**; si no funciona, el agente lo sube desde tu navegador (§7.6).                                                   | Las [normas de revisión](https://developers.tiktok.com/doc/app-review-guidelines) rechazan apps «for private or personal use», así que no contamos con la aprobación. El [Sandbox](https://developers.tiktok.com/docs/en/add-a-sandbox) admite hasta 10 cuentas propias sin revisión. **Sin verificar:** que Sandbox entregue borradores de Inbox (tarea S4-01). |
+| D4  | **YouTube se sube siempre desde el PC** con `status.publishAt`.                                                                                             | Google ejecuta la programación. No gasta nube.                                                                                                                                                                                                                                                                                                                   |
+| D5  | **Instagram y TikTok salen de la nube**: ambos descargan el vídeo desde una URL, sin streaming binario en Workers.                                          | [`PULL_FROM_URL` en Inbox](https://developers.tiktok.com/doc/content-posting-api-reference-upload-video) y `video_url` en Instagram.                                                                                                                                                                                                                             |
+| D6  | **Subdominio gratuito `*.workers.dev`.** El Worker sirve los MP4 de R2.                                                                                     | No hay dominio propio.                                                                                                                                                                                                                                                                                                                                           |
+| D7  | **Si la nube falla, publica el PC** con el mismo código y el mismo bloqueo.                                                                                 | Decisión de Germán. Ver §7.4.                                                                                                                                                                                                                                                                                                                                    |
+| D8  | **GSAP prohibido.** Animación con CSS, WAAPI, Anime.js (MIT) y lottie-web (MIT).                                                                            | Su [licencia](https://gsap.com/community/standard-license/) no es MIT/Apache/BSD. Excepción posible con el proceso de `AGENTS.md`.                                                                                                                                                                                                                               |
+| D9  | **La etiqueta de IA se decide por plataforma y por criterio**, no por haber usado IA.                                                                       | Decisión de Germán. Ver §6.                                                                                                                                                                                                                                                                                                                                      |
+| D10 | **Batches en español; la ganadora se localiza al inglés** y se publica en la cuenta inglesa.                                                                | Decisión de Germán: reutilizar cada generación.                                                                                                                                                                                                                                                                                                                  |
+| D11 | **Voz sintética de catálogo en v1.** La clonación de la voz de Germán queda para después.                                                                   | Decisión de Germán.                                                                                                                                                                                                                                                                                                                                              |
+| D12 | **Windows nativo primero.** WSL2 solo para lo que no funcione en Windows. Docker no es necesario en v1.                                                     | FFmpeg, NVENC, Playwright y los agentes ya funcionan en Windows. Con 16 GB de RAM y 60 GB libres, Docker resta recursos.                                                                                                                                                                                                                                         |
 
 ### Correcciones al informe
 
-| El informe propone | Aquí | Motivo |
-| --- | --- | --- |
-| `kokoro-onnx` como TTS de respaldo | Prohibido | La versión 0.7.0 depende de `phonemizer` (GPL-3.0) y `espeakng-loader`. |
-| Adaptar `reframe_v2.py` de OpenShorts | Solo como referencia de ideas | Su `requirements.txt` instala `ultralytics` (YOLO), que es AGPL-3.0. La carpeta `cloud/` tiene otra licencia. |
-| `sns-auto-uploader` como referencia MIT | Descartado | No hemos encontrado archivo `LICENSE` en el repositorio. |
-| `pycaps` para subtítulos | Fuera de v1 | HyperFrames ya renderiza subtítulos con CSS, y mantener dos motores duplica trabajo. Si se retoma: instalar desde GitHub por SHA, porque el `pycaps` de PyPI es **otro paquete**. |
-| WhisperX | `faster-whisper` 1.2.1 | Ya está instalado en el PC y devuelve tiempos por palabra. Necesita `av<19`. |
-| LR-ASD desde el primer día | Tarea condicional (S2-08) | Solo aporta con varios hablantes. Las grabaciones del canal son de una persona con pantalla y cámara. |
-| Loudnorm de una pasada, H.264 nivel 4.1 | Dos pasadas, nivel 4.2, sin *edit lists* | Instagram [exige MP4 sin *edit lists*](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media) y 1080×1920 a 60 fps supera el nivel 4.1. |
-| Docker para HyperFrames | Render local | D12. |
-| Wan 2.2, MuseTalk | Fuera de v1 | No caben en 4 GB de VRAM. |
+| El informe propone                      | Aquí                                     | Motivo                                                                                                                                                                                |
+| --------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kokoro-onnx` como TTS de respaldo      | Prohibido                                | La versión 0.7.0 depende de `phonemizer` (GPL-3.0) y `espeakng-loader`.                                                                                                               |
+| Adaptar `reframe_v2.py` de OpenShorts   | Solo como referencia de ideas            | Su `requirements.txt` instala `ultralytics` (YOLO), que es AGPL-3.0. La carpeta `cloud/` tiene otra licencia.                                                                         |
+| `sns-auto-uploader` como referencia MIT | Descartado                               | No hemos encontrado archivo `LICENSE` en el repositorio.                                                                                                                              |
+| `pycaps` para subtítulos                | Fuera de v1                              | HyperFrames ya renderiza subtítulos con CSS, y mantener dos motores duplica trabajo. Si se retoma: instalar desde GitHub por SHA, porque el `pycaps` de PyPI es **otro paquete**.     |
+| WhisperX                                | `faster-whisper` 1.2.1                   | Ya está instalado en el PC y devuelve tiempos por palabra. Necesita `av<19`.                                                                                                          |
+| LR-ASD desde el primer día              | Tarea condicional (S2-08)                | Solo aporta con varios hablantes. Las grabaciones del canal son de una persona con pantalla y cámara.                                                                                 |
+| Loudnorm de una pasada, H.264 nivel 4.1 | Dos pasadas, nivel 4.2, sin _edit lists_ | Instagram [exige MP4 sin _edit lists_](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media) y 1080×1920 a 60 fps supera el nivel 4.1. |
+| Docker para HyperFrames                 | Render local                             | D12.                                                                                                                                                                                  |
+| Wan 2.2, MuseTalk                       | Fuera de v1                              | No caben en 4 GB de VRAM.                                                                                                                                                             |
 
 ### Hardware de referencia
 
@@ -66,10 +66,10 @@ flowchart LR
 
 ### Dónde vive cada dato
 
-| Base | Tablas | Quién escribe |
-| --- | --- | --- |
-| SQLite local (`workspace/studio.db`) | `profiles`, `campaigns`, `content_batches`, `variants` | `vs` |
-| Cloudflare D1 | `social_accounts`, `publish_jobs`, `analytics_snapshots` | `vs` (al encolar) y el publicador |
+| Base                                 | Tablas                                                   | Quién escribe                     |
+| ------------------------------------ | -------------------------------------------------------- | --------------------------------- |
+| SQLite local (`workspace/studio.db`) | `profiles`, `campaigns`, `content_batches`, `variants`   | `vs`                              |
+| Cloudflare D1                        | `social_accounts`, `publish_jobs`, `analytics_snapshots` | `vs` (al encolar) y el publicador |
 
 Cada tabla tiene un único dueño y no se replica. `publish_jobs.variant_id` apunta a la base local sin clave foránea; el payload es autosuficiente, así que el Worker nunca necesita la base local.
 
@@ -108,10 +108,10 @@ Las tres variantes de un batch deben diferir en `hook_strategy`, y al menos dos 
 
 Al aprobar la ganadora, `vs localize <variante> --to en` crea una variante derivada:
 
-| Origen | Qué cambia en la versión inglesa |
-| --- | --- |
+| Origen | Qué cambia en la versión inglesa                                                                     |
+| ------ | ---------------------------------------------------------------------------------------------------- |
 | Modo B | Textos en pantalla, voz inglesa y copys. La duración de cada escena se recalcula con el nuevo audio. |
-| Modo A | Subtítulos y copys en inglés; **se conserva el audio original en español**. Sin doblaje en v1. |
+| Modo A | Subtítulos y copys en inglés; **se conserva el audio original en español**. Sin doblaje en v1.       |
 
 La derivada pasa el QA completo y se encola sin otra aprobación, tal como pidió Germán. Solo se genera si existe una cuenta activa con `locale = 'en'`, para no gastar cuota en algo impublicable. `--hold` la deja en espera si quieres verla antes. Nunca se sube el mismo MP4 a dos cuentas de la misma plataforma.
 
@@ -119,13 +119,13 @@ La derivada pasa el QA completo y se encola sin otra aprobación, tal como pidi�
 
 La fuente es Zod. `S1-02` genera los JSON Schema con los que valida Python. Las reglas que cruzan campos solo existen en Zod, así que **todo JSON pasa por `vs` antes de llegar a Python**.
 
-| Contrato | Archivo | Lo que no es evidente |
-| --- | --- | --- |
-| `CampaignBrief` | [`brief.ts`](../packages/contracts/src/brief.ts) | Una promoción exige `allowed_claims`: es lo que impide que el agente invente ventajas de un producto. |
+| Contrato          | Archivo                                                | Lo que no es evidente                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CampaignBrief`   | [`brief.ts`](../packages/contracts/src/brief.ts)       | Una promoción exige `allowed_claims`: es lo que impide que el agente invente ventajas de un producto.                                                                                     |
 | `VariantManifest` | [`manifest.ts`](../packages/contracts/src/manifest.ts) | Las escenas `clip` conservan su audio original y por eso llevan `tts_spoken_text: null`. En el resto, el texto hablado no admite cifras, porque los modelos de voz fallan al leer fechas. |
-| `QAReport` | [`qa.ts`](../packages/contracts/src/qa.ts) | Deben constar los 21 controles. Un control que no se ha ejecutado es un informe no válido, no un aprobado. |
-| `ReviewPatch` | [`patch.ts`](../packages/contracts/src/patch.ts) | Lista cerrada de campos editables. Un comentario nunca puede cambiar la etiqueta de IA, los identificadores ni el volumen. |
-| `PublishJob` | [`publish.ts`](../packages/contracts/src/publish.ts) | El payload es autosuficiente. La clave de idempotencia no incluye la hora: reprogramar no permite publicar dos veces. |
+| `QAReport`        | [`qa.ts`](../packages/contracts/src/qa.ts)             | Deben constar los 21 controles. Un control que no se ha ejecutado es un informe no válido, no un aprobado.                                                                                |
+| `ReviewPatch`     | [`patch.ts`](../packages/contracts/src/patch.ts)       | Lista cerrada de campos editables. Un comentario nunca puede cambiar la etiqueta de IA, los identificadores ni el volumen.                                                                |
+| `PublishJob`      | [`publish.ts`](../packages/contracts/src/publish.ts)   | El payload es autosuficiente. La clave de idempotencia no incluye la hora: reprogramar no permite publicar dos veces.                                                                     |
 
 ## 5. Bases de datos
 
@@ -135,18 +135,18 @@ Migraciones en [`packages/contracts/migrations`](../packages/contracts/migration
 
 Se registran siempre los **hechos** (`ai_facts`) y `decideDisclosure` deduce la etiqueta de cada plataforma. Puedes añadir una etiqueta a mano; el contrato impide quitar una obligatoria.
 
-| Hecho | YouTube | Instagram | TikTok | X | Aviso visible UE |
-| --- | :-: | :-: | :-: | :-: | :-: |
-| Guion, títulos o copys | – | – | – | – | – |
-| Gráficos o animación no realistas | – | – | – | – | – |
-| Música instrumental de fondo | – | – | – | – | – |
-| Música generada como protagonista | Sí | – | – | – | – |
-| Canción con voz generada | – | Sí | Sí | – | – |
-| **Locución TTS genérica** | – | **Sí** | **Sí** | – | – |
-| Clon de tu propia voz | – | Sí | Sí | – | Sí |
-| Escena realista que no ocurrió | Sí | Sí | Sí | Sí | Sí |
-| Hecho o lugar real alterado | Sí | Sí | Sí | Sí | Sí |
-| Persona real alterada | Sí | Sí | Sí | Sí | Sí |
+| Hecho                             | YouTube | Instagram | TikTok |  X  | Aviso visible UE |
+| --------------------------------- | :-----: | :-------: | :----: | :-: | :--------------: |
+| Guion, títulos o copys            |    –    |     –     |   –    |  –  |        –         |
+| Gráficos o animación no realistas |    –    |     –     |   –    |  –  |        –         |
+| Música instrumental de fondo      |    –    |     –     |   –    |  –  |        –         |
+| Música generada como protagonista |   Sí    |     –     |   –    |  –  |        –         |
+| Canción con voz generada          |    –    |    Sí     |   Sí   |  –  |        –         |
+| **Locución TTS genérica**         |    –    |  **Sí**   | **Sí** |  –  |        –         |
+| Clon de tu propia voz             |    –    |    Sí     |   Sí   |  –  |        Sí        |
+| Escena realista que no ocurrió    |   Sí    |    Sí     |   Sí   | Sí  |        Sí        |
+| Hecho o lugar real alterado       |   Sí    |    Sí     |   Sí   | Sí  |        Sí        |
+| Persona real alterada             |   Sí    |    Sí     |   Sí   | Sí  |        Sí        |
 
 De dónde sale cada columna:
 
@@ -154,17 +154,17 @@ De dónde sale cada columna:
 - **[Instagram](https://help.instagram.com/761121959519495):** pide etiquetar vídeo fotorrealista o audio que suene realista, y pone como ejemplo un reel con «a realistic AI voiceover».
 - **[TikTok](https://support.tiktok.com/en/using-tiktok/creating-videos/ai-generated-content):** pide etiquetar todo contenido de IA con imágenes, audio o vídeo realistas.
 - **X:** no hemos encontrado una norma general. La exigencia localizada afecta a [vídeos de conflictos armados](https://www.engadget.com/social-media/x-to-require-ai-labels-on-armed-conflict-videos-from-paid-creators-citing-times-of-war-183631400.html). Aplicamos un criterio prudente.
-- **[AI Act, art. 50(4)](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50):** obliga a avisar de los *deepfakes*, que según la [Comisión](https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act) se parecen a algo existente y pasarían por auténticos. Interpretamos que una voz genérica no lo es; la Comisión no lo aclara expresamente. Esto no es asesoramiento legal.
+- **[AI Act, art. 50(4)](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50):** obliga a avisar de los _deepfakes_, que según la [Comisión](https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act) se parecen a algo existente y pasarían por auténticos. Interpretamos que una voz genérica no lo es; la Comisión no lo aclara expresamente. Esto no es asesoramiento legal.
 
 Las filas de música en Instagram y TikTok también son interpretación nuestra. Los criterios se revisan cada trimestre (tarea recurrente de `IMPLEMENTATION_PLAN.md`).
 
-| Plataforma | Cómo se aplica |
-| --- | --- |
-| YouTube | `status.containsSyntheticMedia` = `disclosure.youtube` |
-| Instagram | `is_ai_generated` = `disclosure.instagram` al crear el contenedor ([disponible desde junio de 2026](https://developers.facebook.com/documentation/instagram-platform/changelog)) |
+| Plataforma   | Cómo se aplica                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube      | `status.containsSyntheticMedia` = `disclosure.youtube`                                                                                                                                                                    |
+| Instagram    | `is_ai_generated` = `disclosure.instagram` al crear el contenedor ([disponible desde junio de 2026](https://developers.facebook.com/documentation/instagram-platform/changelog))                                          |
 | TikTok Inbox | La [referencia del endpoint](https://developers.tiktok.com/doc/content-posting-api-reference-upload-video) no incluye `is_aigc`. El aviso de publicación te pide activar «Contenido generado por IA» en **Más opciones**. |
-| X | Casilla en la lista de publicación asistida. |
-| Aviso UE | Texto visible en el vídeo desde el primer segundo, además de la etiqueta nativa. |
+| X            | Casilla en la lista de publicación asistida.                                                                                                                                                                              |
+| Aviso UE     | Texto visible en el vídeo desde el primer segundo, además de la etiqueta nativa.                                                                                                                                          |
 
 ## 7. Máquinas de estado
 
@@ -179,12 +179,12 @@ Las transiciones están en [`states.ts`](../packages/contracts/src/states.ts) co
 
 ### 7.2 Trabajos de publicación
 
-| Plataforma | Recorrido |
-| --- | --- |
-| YouTube | `queued → preparing` (abre la subida reanudable y guarda la sesión) `→ processing` (sube) `→ published` (subido como privado con `publishAt`) |
-| Instagram | `queued → preparing` (crea el contenedor 20 min antes) `→ processing` (espera `FINISHED`) `→ publishing` (a la hora exacta) `→ published` |
-| TikTok | `queued → preparing → processing → inbox_sent`. Pasa a `published` con `vs publish done <job>` |
-| X | `queued → manual_pending → published` con `vs publish done <job> --url …` |
+| Plataforma | Recorrido                                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube    | `queued → preparing` (abre la subida reanudable y guarda la sesión) `→ processing` (sube) `→ published` (subido como privado con `publishAt`) |
+| Instagram  | `queued → preparing` (crea el contenedor 20 min antes) `→ processing` (espera `FINISHED`) `→ publishing` (a la hora exacta) `→ published`     |
+| TikTok     | `queued → preparing → processing → inbox_sent`. Pasa a `published` con `vs publish done <job>`                                                |
+| X          | `queued → manual_pending → published` con `vs publish done <job> --url …`                                                                     |
 
 En YouTube, `published_at` es la hora programada y `vs publish sync` confirma después que el vídeo es público.
 
@@ -194,12 +194,12 @@ El cron del Worker corre cada minuto y avanza **un paso de un trabajo** por ejec
 
 ### 7.3 Errores
 
-| Clase | Ejemplos | Respuesta |
-| --- | --- | --- |
-| `transient` | 429, 5xx, red caída antes de enviar | Reintento con `backoffMs`, respetando `Retry-After`. Tras 6 intentos, `failed`. |
-| `auth` | `invalid_grant`, token revocado | Cuenta a `needs_reauth`. Sus trabajos no consumen intentos y esperan. |
-| `permanent` | Vídeo rechazado, permiso ausente | `failed` sin reintento. |
-| `ambiguous` | Se envió la orden de publicar y no llegó respuesta | `needs_check`. **Nunca se reintenta a ciegas.** |
+| Clase       | Ejemplos                                           | Respuesta                                                                       |
+| ----------- | -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `transient` | 429, 5xx, red caída antes de enviar                | Reintento con `backoffMs`, respetando `Retry-After`. Tras 6 intentos, `failed`. |
+| `auth`      | `invalid_grant`, token revocado                    | Cuenta a `needs_reauth`. Sus trabajos no consumen intentos y esperan.           |
+| `permanent` | Vídeo rechazado, permiso ausente                   | `failed` sin reintento.                                                         |
+| `ambiguous` | Se envió la orden de publicar y no llegó respuesta | `needs_check`. **Nunca se reintenta a ciegas.**                                 |
 
 Para salir de `needs_check` se consulta la plataforma: el `status_code` del contenedor en Instagram, el estado del `publish_id` en TikTok y la sesión reanudable en YouTube. Si no se puede confirmar, decides tú. Preferimos un vídeo sin publicar a uno duplicado.
 
@@ -209,12 +209,12 @@ Límites que se comprueban antes de reclamar: 50 publicaciones de Instagram en 2
 
 `vs publish run --local` ejecuta los mismos adaptadores en el PC contra la misma D1, por su API REST.
 
-| Qué falla | Qué ocurre |
-| --- | --- |
-| El Worker | El PC cambia `executor` a `local` y reclama con el mismo bloqueo. Sin riesgo de duplicado. |
+| Qué falla                  | Qué ocurre                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| El Worker                  | El PC cambia `executor` a `local` y reclama con el mismo bloqueo. Sin riesgo de duplicado.                                 |
 | R2, o no quieres activarlo | TikTok pasa a `FILE_UPLOAD` desde el PC. Instagram recibe el vídeo por un túnel temporal de `cloudflared` o pasa a manual. |
-| D1 | No se tocan los tokens rotativos. YouTube espera e Instagram y TikTok pasan a paquete asistido. |
-| El PC está apagado | Instagram y TikTok siguen. YouTube ya está programado en Google. |
+| D1                         | No se tocan los tokens rotativos. YouTube espera e Instagram y TikTok pasan a paquete asistido.                            |
+| El PC está apagado         | Instagram y TikTok siguen. YouTube ya está programado en Google.                                                           |
 
 ### 7.5 Tokens OAuth
 
@@ -227,21 +227,21 @@ Renovación:
 3. En **una sola sentencia**: `prev_refresh_token_enc = refresh_token_enc`, nuevos tokens, `token_version + 1`, bloqueo liberado.
 4. Si el proceso muere entre 2 y 3, se prueba el token actual, luego el anterior y, si ambos fallan, `needs_reauth`.
 
-| Plataforma | Cuándo renovar | Permisos solicitados desde v1 |
-| --- | --- | --- |
-| YouTube | Al usarlo. App OAuth en *Production*, porque en *Testing* caduca a los 7 días | `youtube.upload`, `youtube.readonly`, `yt-analytics.readonly` |
-| Instagram | Quedan menos de 14 días de los 60 | `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_insights` |
-| TikTok | Quedan menos de 2 h, según `expires_in` | `user.info.basic`, `video.upload`; además `video.list` y `user.info.stats` si Sandbox los concede |
+| Plataforma | Cuándo renovar                                                                | Permisos solicitados desde v1                                                                          |
+| ---------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| YouTube    | Al usarlo. App OAuth en _Production_, porque en _Testing_ caduca a los 7 días | `youtube.upload`, `youtube.readonly`, `yt-analytics.readonly`                                          |
+| Instagram  | Quedan menos de 14 días de los 60                                             | `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_insights` |
+| TikTok     | Quedan menos de 2 h, según `expires_in`                                       | `user.info.basic`, `video.upload`; además `video.list` y `user.info.stats` si Sandbox los concede      |
 
 ### 7.6 Subida con el navegador
 
 Es el recurso cuando no hay API gratuita o su fricción es excesiva. Lo hace el agente en una sesión contigo, con tu Chrome y tu sesión iniciada, siguiendo la skill `/publicar`. No hay código, bots, proxies ni navegadores camuflados. El trabajo sigue siendo `manual_pending` y se cierra con `vs publish done`.
 
-| Red | ¿Se usa? | Motivo |
-| --- | --- | --- |
-| YouTube, Instagram | No hace falta | La API oficial es gratuita. |
-| TikTok | **Sí, si Sandbox falla** | Sus [normas de la comunidad](https://www.tiktok.com/community-guidelines/integrity-authenticity/) citan la automatización para operar cuentas en masa, difundir contenido comercial a gran volumen, inflar la interacción o eludir sanciones. No mencionan subir un vídeo propio. No hemos podido leer sus condiciones de servicio, así que queda riesgo. |
-| X | **No, salvo que Germán lo acepte** | Sus [reglas](https://help.x.com/en/rules-and-policies/x-automation) prohíben automatizar la web sin la API y avisan de «permanent suspension». |
+| Red                | ¿Se usa?                           | Motivo                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube, Instagram | No hace falta                      | La API oficial es gratuita.                                                                                                                                                                                                                                                                                                                               |
+| TikTok             | **Sí, si Sandbox falla**           | Sus [normas de la comunidad](https://www.tiktok.com/community-guidelines/integrity-authenticity/) citan la automatización para operar cuentas en masa, difundir contenido comercial a gran volumen, inflar la interacción o eludir sanciones. No mencionan subir un vídeo propio. No hemos podido leer sus condiciones de servicio, así que queda riesgo. |
+| X                  | **No, salvo que Germán lo acepte** | Sus [reglas](https://help.x.com/en/rules-and-policies/x-automation) prohíben automatizar la web sin la API y avisan de «permanent suspension».                                                                                                                                                                                                            |
 
 Límites: una pieza cada vez, contigo delante y con tu confirmación antes de pulsar publicar. Si aparece un captcha, una verificación o un aviso de la plataforma, el agente para y te lo deja a ti. No intenta resolverlo.
 
@@ -278,7 +278,7 @@ Vienen de lo aprendido en tu canal y son ajustables por perfil: gancho hablado y
 - ACE-Step 1.5 (MIT) solo genera el **banco** (30–50 pistas), nunca dentro de un batch. Con ≤6 GB de VRAM su [guía](https://github.com/ace-step/ACE-Step-1.5#readme) recomienda el modelo 2B turbo con INT8 y descarga completa a CPU.
 - Cada recurso tiene su entrada en `assets/licenses.json`: origen, licencia, hash y fecha. Sin entrada, el QA falla.
 - Que la música sea original reduce el riesgo de reclamaciones de Content ID, pero no lo elimina.
-- *Ducking* con `sidechaincompress`, micro-fades de 30 ms en cada corte.
+- _Ducking_ con `sidechaincompress`, micro-fades de 30 ms en cada corte.
 
 ### 8.6 Máster
 
@@ -295,30 +295,30 @@ ffmpeg -y -i mix.mp4 \
   -use_editlist 0 -movflags +faststart master.mp4
 ```
 
-**Comprobado** con FFmpeg 6.1 y una señal de prueba: -16,0 LUFS, `moov` antes de `mdat` y cero *edit lists*. Se repetirá en el PC con FFmpeg 9.1. NVENC se usa solo en borradores; el máster sale siempre de `libx264`.
+**Comprobado** con FFmpeg 6.1 y una señal de prueba: -16,0 LUFS, `moov` antes de `mdat` y cero _edit lists_. Se repetirá en el PC con FFmpeg 9.1. NVENC se usa solo en borradores; el máster sale siempre de `libx264`.
 
 ### 8.7 Umbrales del QA
 
-| Control | Falla si |
-| --- | --- |
-| Formato | No es 1080×1920, H.264 High, `yuv420p`, AAC de 48 kHz o 23–60 fps |
-| Duración y peso | Fuera de 3–180 s, o ≥ 300 MB |
-| Contenedor | `moov` después de `mdat`, o hay algún `elst` |
-| Sonoridad | Fuera de -16 ± 1 LUFS, o pico real > -1,0 dBTP |
-| Negro | ≥ 0,3 s seguidos |
-| Congelado | ≥ 2,5 s, salvo escena con `template_vars.allow_static` |
-| Silencio | ≥ 1,2 s por debajo de -45 dB; aviso desde 0,7 s |
-| Contenido | Elemento fuera de zona segura, palabra prohibida, afirmación sin respaldo, recurso sin licencia o etiqueta de IA incoherente |
+| Control         | Falla si                                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Formato         | No es 1080×1920, H.264 High, `yuv420p`, AAC de 48 kHz o 23–60 fps                                                            |
+| Duración y peso | Fuera de 3–180 s, o ≥ 300 MB                                                                                                 |
+| Contenedor      | `moov` después de `mdat`, o hay algún `elst`                                                                                 |
+| Sonoridad       | Fuera de -16 ± 1 LUFS, o pico real > -1,0 dBTP                                                                               |
+| Negro           | ≥ 0,3 s seguidos                                                                                                             |
+| Congelado       | ≥ 2,5 s, salvo escena con `template_vars.allow_static`                                                                       |
+| Silencio        | ≥ 1,2 s por debajo de -45 dB; aviso desde 0,7 s                                                                              |
+| Contenido       | Elemento fuera de zona segura, palabra prohibida, afirmación sin respaldo, recurso sin licencia o etiqueta de IA incoherente |
 
 ## 9. Worker en la nube
 
-| Ruta | Función |
-| --- | --- |
-| `GET /`, `/privacy`, `/terms` | Páginas públicas que piden las plataformas |
-| `GET\|HEAD /m/<token>.mp4` | Sirve el MP4 desde R2 con `Range`, sin redirecciones y con `X-Robots-Tag: noindex` |
-| `GET /oauth/<plataforma>/callback` | Recibe el código, valida `state` y PKCE, cifra y guarda los tokens |
-| `scheduled()` cada minuto | Avanza un paso de la cola |
-| `scheduled()` cada día | Renueva tokens y borra de R2 lo ya publicado |
+| Ruta                               | Función                                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| `GET /`, `/privacy`, `/terms`      | Páginas públicas que piden las plataformas                                         |
+| `GET\|HEAD /m/<token>.mp4`         | Sirve el MP4 desde R2 con `Range`, sin redirecciones y con `X-Robots-Tag: noindex` |
+| `GET /oauth/<plataforma>/callback` | Recibe el código, valida `state` y PKCE, cifra y guarda los tokens                 |
+| `scheduled()` cada minuto          | Avanza un paso de la cola                                                          |
+| `scheduled()` cada día             | Renueva tokens y borra de R2 lo ya publicado                                       |
 
 No existe ninguna ruta pública para encolar ni para leer trabajos. `vs` escribe en D1 y R2 con un token de Cloudflare limitado a esos dos recursos.
 
@@ -328,11 +328,11 @@ No existe ninguna ruta pública para encolar ni para leer trabajos. `vs` escribe
 
 Cada punto tiene una tarea que lo resuelve antes de construir encima.
 
-| Incógnita | Tarea | Si falla |
-| --- | --- | --- |
-| ZONOS3-Mini: español, velocidad y Windows | S1-08 | Compilar en WSL2; después Qwen3-TTS 0.6B |
-| ACE-Step en 4 GB | S1-10 | Generar en CPU de noche, o banco CC0 |
-| Coste de cuota por batch y fallo de `--agent` en `agy` 1.6.4 | S2-01 | Agente por defecto y roles en la skill |
-| TikTok Sandbox + Inbox + prefijo `workers.dev` | S4-01 | `FILE_UPLOAD` desde el PC; después, navegador (§7.6) |
-| Instagram con acceso estándar en cuenta propia | S4-06 | Asistido |
-| 10 ms de CPU del Worker | S4-02 | Mover ese paso al PC |
+| Incógnita                                                    | Tarea | Si falla                                             |
+| ------------------------------------------------------------ | ----- | ---------------------------------------------------- |
+| ZONOS3-Mini: español, velocidad y Windows                    | S1-08 | Compilar en WSL2; después Qwen3-TTS 0.6B             |
+| ACE-Step en 4 GB                                             | S1-10 | Generar en CPU de noche, o banco CC0                 |
+| Coste de cuota por batch y fallo de `--agent` en `agy` 1.6.4 | S2-01 | Agente por defecto y roles en la skill               |
+| TikTok Sandbox + Inbox + prefijo `workers.dev`               | S4-01 | `FILE_UPLOAD` desde el PC; después, navegador (§7.6) |
+| Instagram con acceso estándar en cuenta propia               | S4-06 | Asistido                                             |
+| 10 ms de CPU del Worker                                      | S4-02 | Mover ese paso al PC                                 |

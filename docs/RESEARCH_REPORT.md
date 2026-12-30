@@ -454,7 +454,7 @@ Asimismo, dado que las medias de mercado varían enormemente por formato y objet
 
 El siguiente DDL relacional (compatible con SQLite, Cloudflare D1 y PostgreSQL) materializa el aislamiento multiperfil, la rotación segura de tokens con respaldo ante solapamiento, las claves de idempotencia en cola, la identidad de cuenta desacoplada de open_id y la atribución v2:
 
-```sql
+````sql
 -- 1. Perfiles de marca / identidad creativa (multiperfil desde dia 1)
 CREATE TABLE profiles (
   id TEXT PRIMARY KEY,                 -- ej. 'prof_canal_principal', 'prof_app_fitness'
@@ -654,3 +654,4 @@ Criterio de aceptación sugerido: completar de extremo a extremo el ciclo genera
 Sprint 4 — Plano Cloud de Publicación Multiperfil (YouTube, Instagram, X y TikTok Inbox): Configurar el bucket Cloudflare R2 con expiración automática a 7 días y dominio público, desplegar la cola programada con refresco atómico de tokens (Meta 60 días, TikTok 24h con guardado atómico de rotación, Google OAuth en estado Production), e implementar los cuatro adaptadores con banderas containsSyntheticMedia / is_ai_generated / is_aigc, chunks ≤4 MB en X y modo --dry-run.
 
 Criterio de aceptación sugerido: una variante aprobada se encola con un solo comando, se publica en cuentas propias de YouTube Shorts, Instagram Reels y X (sin URL), entrega el borrador en TikTok Inbox y almacena todos los remote_post_id listos para activar la captura de analytics_snapshots en la v2.
+````

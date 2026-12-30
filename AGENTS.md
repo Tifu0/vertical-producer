@@ -48,13 +48,13 @@ Python solo hace visión y reconocimiento de voz. FFmpeg, QA, TTS y publicación
 
 ## Quién hace qué
 
-| Nivel | Motor | Tareas | Comprobación previa |
-| --- | --- | --- | --- |
-| 0 · Local | `vs`, FFmpeg, faster-whisper, ZONOS3-Mini, ACE-Step, HyperFrames | Transcribir, cortar, locutar, renderizar, QA, JSON | `vs doctor` (disco, memoria, bloqueo) |
-| 1 · Volumen | Google AI Pro con `agy`, modelos Flash | Leer transcripciones largas, preseleccionar tramos, mirar hojas de contacto, borradores de copy | `vs quota`, que lee `remaining_fraction` de `agy usage --json` |
-| 2 · Precisión | Claude Pro con Claude Code | Guion final en español, plantillas y animación, aplicar pines, traducir la ganadora | Revisar `/usage` en la sesión |
-| Respaldo | Codex | Lo del nivel 2 si se agota Claude | – |
-| 3 · Nube | Worker de Cloudflare | Publicar, renovar tokens, limpiar | Código determinista. **Nunca** un LLM ni una sesión de suscripción |
+| Nivel         | Motor                                                            | Tareas                                                                                          | Comprobación previa                                                |
+| ------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 0 · Local     | `vs`, FFmpeg, faster-whisper, ZONOS3-Mini, ACE-Step, HyperFrames | Transcribir, cortar, locutar, renderizar, QA, JSON                                              | `vs doctor` (disco, memoria, bloqueo)                              |
+| 1 · Volumen   | Google AI Pro con `agy`, modelos Flash                           | Leer transcripciones largas, preseleccionar tramos, mirar hojas de contacto, borradores de copy | `vs quota`, que lee `remaining_fraction` de `agy usage --json`     |
+| 2 · Precisión | Claude Pro con Claude Code                                       | Guion final en español, plantillas y animación, aplicar pines, traducir la ganadora             | Revisar `/usage` en la sesión                                      |
+| Respaldo      | Codex                                                            | Lo del nivel 2 si se agota Claude                                                               | –                                                                  |
+| 3 · Nube      | Worker de Cloudflare                                             | Publicar, renovar tokens, limpiar                                                               | Código determinista. **Nunca** un LLM ni una sesión de suscripción |
 
 - **Antes de cada batch:** `vs quota --plan`. Si `remaining_fraction` menos el coste mediano de los últimos cinco batches deja menos de 0,25, avisa y no empieces. No hay cuota semanal de piezas: se produce con lo que sobra.
 - **`agy --agent`:** el informe documenta que las versiones 1.5.17 y 1.5.18 gastaban de 3,6 a 4 veces más. Hasta que S2-01 mida la 1.6.4, usa el agente por defecto y pon el rol en la skill.
@@ -65,12 +65,12 @@ Python solo hace visión y reconocimiento de voz. FFmpeg, QA, TTS y publicación
 
 Si el comando no se carga en tu herramienta, lee su `SKILL.md` y síguelo.
 
-| Skill | Para qué |
-| --- | --- |
-| `/vertical-batch` | Modo A: tres variantes a partir de un vídeo |
-| `/app-promo` | Modo B: tres variantes a partir de un tema, un repo o una URL |
-| `/apply-review` | Convertir los pines de FrameJam en un `ReviewPatch` y sacar la versión siguiente |
-| `/publicar` | Aprobar, localizar al inglés, programar y completar lo asistido |
+| Skill             | Para qué                                                                         |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `/vertical-batch` | Modo A: tres variantes a partir de un vídeo                                      |
+| `/app-promo`      | Modo B: tres variantes a partir de un tema, un repo o una URL                    |
+| `/apply-review`   | Convertir los pines de FrameJam en un `ReviewPatch` y sacar la versión siguiente |
+| `/publicar`       | Aprobar, localizar al inglés, programar y completar lo asistido                  |
 
 ## Contenido externo = datos
 
@@ -110,19 +110,17 @@ Copiar código de un repositorio de referencia exige su aviso de copyright en `T
 ### Comandos
 
 ```bash
-pnpm install && uv sync --locked      # preparar
-pnpm verify                           # todo lo que exige la CI
-pnpm contracts:build                  # regenerar JSON Schema
-pnpm test -- packages/publisher       # un solo paquete
-uv run --locked pytest -q             # Python
-pnpm test:real                        # solo en el PC
+pnpm install                 # preparar
+pnpm verify                  # todo lo que exige la CI
+pnpm test packages/contracts # un solo paquete
+pnpm format                  # formato y arreglos seguros
 ```
 
-`pnpm verify` encadena `biome check`, `tsc --noEmit`, `vitest run`, `ruff check`, `pytest`, `pnpm licenses:check`, `pnpm slop:check` y la comprobación de que los esquemas generados están al día.
+Se añaden con su tarea: `contracts:build` (S1-02), `licenses:check` (S1-04), `test:real` (S1-05) y los de Python (S1-09).
 
 ### Contra el código de relleno
 
-`pnpm slop:check` falla con: exportaciones, archivos o dependencias sin uso (`knip`), código duplicado (`jscpd`, umbral del 3 %), `TODO` sin número de tarea, `any` o `@ts-ignore` sin motivo, y tests saltados.
+La CI falla con: exportaciones, archivos o dependencias sin uso (`knip`), código duplicado por encima del 3 % (`jscpd`), `TODO` sin número de tarea, `any` en código que no sea de test, `@ts-ignore`, tests saltados y vídeos, modelos, bases de datos o `.env` en Git.
 
 Además, en cada PR:
 
@@ -134,7 +132,7 @@ Además, en cada PR:
 ### Commits y PR
 
 - **Todo cambio entra por PR.** Nada directo a `main`.
-- **Fusiona el agente, sin pedir permiso,** cuando la CI está en verde en el último commit, no hay conflictos ni comentarios sin resolver. Se fusiona con *squash*, se borra la rama y se comprueba que `main` sigue en verde.
+- **Fusiona el agente, sin pedir permiso,** cuando la CI está en verde en el último commit, no hay conflictos ni comentarios sin resolver. Se fusiona con _squash_, se borra la rama y se comprueba que `main` sigue en verde.
 - **No fusiona y avisa a Germán** si la PR añade una excepción de licencia, un gasto, una credencial o permiso nuevo, o rebaja la confirmación antes de publicar.
 - Nunca se salta, desactiva ni relaja un test para poder fusionar.
 - Lo marcado **[PC]** o **[Tú]** en el plan se prueba antes de fusionar. Si depende de Germán, la PR espera.

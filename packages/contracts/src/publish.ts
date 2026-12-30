@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { Id, SCHEMA_VERSION, Sha256, UtcDate } from "./common.js";
 
-const Media = z.strictObject({ sha256: Sha256, bytes: z.int().positive().max(300_000_000), duration_sec: z.number().min(3).max(180) });
+const Media = z.strictObject({
+  sha256: Sha256,
+  bytes: z.int().positive().max(300_000_000),
+  duration_sec: z.number().min(3).max(180),
+});
 /** 128 bits aleatorios: la URL pública no se puede adivinar. */
 const R2Key = z.string().regex(/^m\/[a-f0-9]{32}\.mp4$/);
 
@@ -17,20 +21,30 @@ const JobBase = z.strictObject({
 
 export const PublishJob = z.discriminatedUnion("platform", [
   JobBase.extend({
-    platform: z.literal("youtube"), executor: z.literal("local"), local_path: z.string().min(1),
-    title: z.string().min(1).max(100), description: z.string().max(5000),
+    platform: z.literal("youtube"),
+    executor: z.literal("local"),
+    local_path: z.string().min(1),
+    title: z.string().min(1).max(100),
+    description: z.string().max(5000),
     made_for_kids: z.literal(false),
   }),
   JobBase.extend({
-    platform: z.literal("instagram"), executor: z.enum(["cloud", "local"]), r2_key: R2Key,
-    caption: z.string().max(2200), share_to_feed: z.boolean(),
+    platform: z.literal("instagram"),
+    executor: z.enum(["cloud", "local"]),
+    r2_key: R2Key,
+    caption: z.string().max(2200),
+    share_to_feed: z.boolean(),
   }),
   JobBase.extend({
-    platform: z.literal("tiktok"), executor: z.enum(["cloud", "local", "manual"]), r2_key: R2Key.nullable(),
+    platform: z.literal("tiktok"),
+    executor: z.enum(["cloud", "local", "manual"]),
+    r2_key: R2Key.nullable(),
     suggested_caption: z.string().max(2200),
   }),
   JobBase.extend({
-    platform: z.literal("x"), executor: z.literal("manual"), text: z.string().min(1).max(280),
+    platform: z.literal("x"),
+    executor: z.literal("manual"),
+    text: z.string().min(1).max(280),
   }),
 ]);
 export type PublishJob = z.infer<typeof PublishJob>;

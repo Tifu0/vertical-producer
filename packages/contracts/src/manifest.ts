@@ -1,5 +1,15 @@
 import { z } from "zod";
-import { Archetype, AssetPath, Id, Locale, Mode, SCHEMA_VERSION, Sha256, SpokenText, URL_LIKE } from "./common.js";
+import {
+  Archetype,
+  AssetPath,
+  Id,
+  Locale,
+  Mode,
+  SCHEMA_VERSION,
+  Sha256,
+  SpokenText,
+  URL_LIKE,
+} from "./common.js";
 import { AiFact, Disclosure, decideDisclosure } from "./disclosure.js";
 
 const Sfx = z.strictObject({
@@ -17,7 +27,10 @@ const SceneBase = z.strictObject({
 });
 
 const Crop = z.strictObject({
-  x: z.int().min(0), y: z.int().min(0), w: z.int().min(2), h: z.int().min(2),
+  x: z.int().min(0),
+  y: z.int().min(0),
+  w: z.int().min(2),
+  h: z.int().min(2),
 });
 
 /** Tramo de un vídeo existente. Conserva su audio, por eso no hay texto para TTS. */
@@ -52,7 +65,13 @@ export const VariantManifest = z
     mode: Mode,
     visual_archetype: Archetype,
     hook_strategy: z.enum([
-      "pain_point", "paradox", "number_first", "demo_first", "question", "mistake", "before_after",
+      "pain_point",
+      "paradox",
+      "number_first",
+      "demo_first",
+      "question",
+      "mistake",
+      "before_after",
     ]),
     compliance: z.strictObject({ ai_facts: z.array(AiFact), disclosure: Disclosure }),
     canvas: z.strictObject({
@@ -60,7 +79,10 @@ export const VariantManifest = z
       height: z.literal(1920),
       fps: z.union([z.literal(24), z.literal(25), z.literal(30), z.literal(50), z.literal(60)]),
       safe_zone: z.strictObject({
-        top_px: z.literal(269), bottom_px: z.literal(672), left_px: z.literal(65), right_px: z.literal(120),
+        top_px: z.literal(269),
+        bottom_px: z.literal(672),
+        left_px: z.literal(65),
+        right_px: z.literal(120),
       }),
     }),
     audio: z.strictObject({
@@ -71,7 +93,10 @@ export const VariantManifest = z
       music_ducking: z.boolean(),
       target_lufs: z.literal(-16),
     }),
-    scenes: z.array(z.discriminatedUnion("renderer", [ClipScene, HyperframesScene])).min(1).max(40),
+    scenes: z
+      .array(z.discriminatedUnion("renderer", [ClipScene, HyperframesScene]))
+      .min(1)
+      .max(40),
     platform_copy: z.strictObject({
       youtube: z.strictObject({ title: z.string().min(1).max(100), description: z.string().max(5000) }),
       instagram: z.strictObject({ caption: z.string().max(2200) }),
@@ -84,7 +109,8 @@ export const VariantManifest = z
       ctx.addIssue({ code: "custom", path, message });
     const total = m.scenes.reduce((s, x) => s + x.duration_sec, 0);
     if (total < 3 || total > 180) fail(["scenes"], `duración total ${total.toFixed(2)} s fuera de 3-180`);
-    if (new Set(m.scenes.map((s) => s.id)).size !== m.scenes.length) fail(["scenes"], "id de escena repetido");
+    if (new Set(m.scenes.map((s) => s.id)).size !== m.scenes.length)
+      fail(["scenes"], "id de escena repetido");
     m.scenes.forEach((s, i) => {
       if (s.renderer === "clip") {
         if (Math.abs(s.out_sec - s.in_sec - s.duration_sec) > 0.05)
