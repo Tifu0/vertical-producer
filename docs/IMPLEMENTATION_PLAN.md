@@ -96,9 +96,18 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 
 ---
 
-## Sprint 2 · The two modes
+## Sprint 2 · The three flows
 
-**Goal:** a recording of yours and an app brief each produce three different variants with QA passed.
+**Goal:** a recording of yours, a campaign brief and a story premise each produce three different variants with QA passed.
+
+| Flow ([specs §3](specs.md#3-flows)) | Tasks                                | Already works                           |
+| ----------------------------------- | ------------------------------------ | --------------------------------------- |
+| **1 · Campaigns**                   | S2-04, S2-06, S2-10                  | Demo of an app without sign-in          |
+| **2 · Clipping**                    | S2-03, S2-05, S2-09, S2-08 if needed | See each task                           |
+| **3 · Stories**                     | S2-11 to S2-14                       | Voice, captions and music from a script |
+| **Shared**                          | S2-01, S2-02, S2-07                  | Quota calculation                       |
+
+Proposed order: clipping, campaigns, stories. The S2-11 experiment can go ahead at any time, because it depends on nothing.
 
 ### S2-01 · ⚗️ `agy` quotas · [PC] · Done
 
@@ -142,17 +151,61 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 
 ### S2-07 · Batches and skills
 
-- **Depends on:** S2-02, S2-05, S2-06.
-- **Files:** `packages/studio/src/commands/batch.ts`, `.claude/skills/{vertical-batch,app-promo}/SKILL.md`, `compositions/{broll_kinetic,comparison}/`, `packages/studio/src/campaign/stock.ts`.
-- **Reference:** token savings from [video-use](https://github.com/browser-use/video-use) (MIT). Pexels and Pixabay under their terms, with a 24 h cache.
+- **Depends on:** S2-02, S2-06, S2-09.
+- **Files:** `packages/studio/src/commands/batch.ts`, `.claude/skills/{vertical-batch,app-promo}/SKILL.md`.
+- **Reference:** token savings from [video-use](https://github.com/browser-use/video-use) (MIT).
 - **Before:** three identical variants are rejected; a third QA failure stops the batch; an unbacked claim is rejected.
-- **Done:** **[PC] [You]** the sprint goal with your first two real cases. Record the quota used per batch.
+- **Done:** **[PC] [You]** three variants from a real video of yours and three from a real app. Record the quota used per batch.
 
 ### S2-08 · Active speaker (only if needed)
 
 - **Condition:** there is a real video with two or more people and face tracking chooses wrongly for more than 5% of the time.
 - **Reference:** [LR-ASD](https://github.com/Junhua-Liao/LR-ASD) (MIT). First, check the license of the weights and of its face detector.
 - **Done:** it drops below 5% on that video. If the condition is not met, it is closed without doing it.
+
+### S2-09 · Retention editing (Clipping)
+
+- **Depends on:** S2-05.
+- **Files:** `packages/contracts/src/manifest.ts` (edits of a `clip` scene), `packages/studio/src/clip/edits.ts`, `compositions/captions/`.
+- **Before:** removing a pause does not cut a word or desynchronize the captions; a zoom does not take the face out of the frame; more than 4 s without a visual change gives a warning; with `rights` other than `own`, a clip without added context is rejected.
+- **Done:** **[PC] [You]** the same section with and without editing, side by side, and you prefer the edited one. This is where the intensity is set.
+
+### S2-10 · General advertising (Campaigns)
+
+- **Depends on:** S2-07.
+- **Files:** `packages/contracts/src/brief.ts`, `compositions/{broll_kinetic,comparison}/`, `packages/studio/src/campaign/stock.ts`, `.claude/skills/app-promo/SKILL.md`.
+- **Reference:** Pexels and Pixabay under their terms, with a 24 h cache.
+- **Before:** a brief that sells something without `allowed_claims` is rejected, whatever its `objective`; stock without its license record fails QA; an image supplied by hand does not need a capture.
+- **Done:** three variants for a product that is not an app, with at least two different archetypes.
+
+### S2-11 · ⚗️ 3D characters · [PC]
+
+- **Experiment:** one HyperFrames scene with Three.js, two animated characters, a set and one camera cut. Measure seconds of render per second of video and memory, with and without a GPU, and check that rendering twice gives the same frames.
+- **Material:** [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0, glTF, with animations), without adding it to Git.
+- **Done:** note with the measurement, a 10 s sample for Germán to judge the look, and a decision: ready-made CC0 characters or our own blocky ones built in code.
+
+### S2-12 · Script, cast and voices (Stories)
+
+- **Depends on:** S2-11.
+- **Files:** `packages/contracts/src/{brief,manifest,common,story}.ts`, a migration for the stored plots, `packages/studio/src/audio/`.
+- **Before:** a line by a character outside the cast is rejected; two characters in one video use two voices; an unknown action is rejected; a story that repeats the premise and the ending of a published one is rejected.
+- **Change to the contract:** today a manifest has a single voice. It becomes one per speaker; the videos already made remain valid.
+- **Done:** a two-character script produces its audio with the right voice on each line.
+
+### S2-13 · 3D scenes (Stories)
+
+- **Depends on:** S2-12.
+- **Files:** `compositions/story_3d/`, `packages/studio/src/render/compile.ts`, `assets/models/`, `config/license-policy.json`.
+- **Before:** the same frame is identical in any order; the mouth moves only while its character speaks; captions do not cover the face of the speaker; a model without a license record fails.
+- **Needs your approval in the PR:** allowing CC0 for 3D models. Today the policy only admits it for effects and music.
+- **Done:** a 45 s story with two characters, two sets and QA passed.
+
+### S2-14 · Story batches (Stories)
+
+- **Depends on:** S2-07, S2-13.
+- **Files:** `.claude/skills/story/SKILL.md`, `packages/studio/src/commands/batch.ts`.
+- **Before:** three variants with the same plot are rejected.
+- **Done:** **[PC] [You]** three variants from one premise of yours. Record the quota used.
 
 ---
 
@@ -279,6 +332,8 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 ### During sprint 2 (for the first real test)
 
 - [ ] Choose a video of your own for Mode A and an app with a demo section for Mode B.
+- [ ] One or two reference videos per flow, to get the style right.
+- [ ] A premise and the characters you want for the first story.
 - [ ] Free Pexels and Pixabay keys, if stock video is used.
 
 ### Before sprint 4
