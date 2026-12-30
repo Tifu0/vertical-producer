@@ -127,8 +127,11 @@ async function readRepo(context: BrowserContext, folder: string, ref: string) {
     styles.push(html);
     await openStatic(page, files, path, html);
     const seen = await visibleText(page);
-    title ??= facts.clean(seen.title, path, 80);
-    description ??= facts.clean(seen.description, path, 400);
+    // Deeper pages tend to be examples or tests, with titles that are not the app's.
+    if (/^([^/]+\/)?index\.html$/i.test(path)) {
+      title ??= facts.clean(seen.title, path, 80);
+      description ??= facts.clean(seen.description, path, 400);
+    }
     for (const block of seen.blocks) facts.text(block, path);
     facts.hidden(path, seen.hidden);
   }

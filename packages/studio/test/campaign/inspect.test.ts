@@ -83,6 +83,10 @@ test("a hostile app leaves only what a person would see", async () => {
 
 test("a large app stays under 40 KB and keeps its best screenshots", async () => {
   const items = Array.from({ length: 3000 }, (_, i) => `<li>Función número ${i} de la aplicación</li>`);
+  mkdirSync(join(app, "examples/aaa"), { recursive: true });
+  writeFileSync(join(app, "examples/aaa/index.html"), "<title>Some example</title><p>Example text</p>");
+  writeFileSync(join(app, "package.json"), JSON.stringify({ name: "big-app" }));
+  writeFileSync(join(app, "theme.css"), "p { font-family: var(--font); } b { font-family: Inter; }");
   writeFileSync(join(app, "index.html"), `<ul>${items.join("")}</ul>`);
   const picture = (name: string, size: string) =>
     ffmpeg(["-f", "lavfi", "-i", `color=c=red:s=${size}`, "-frames:v", "1", join(app, name)]);
@@ -94,6 +98,7 @@ test("a large app stays under 40 KB and keeps its best screenshots", async () =>
   const { raw, facts } = await inspect();
   expect(Buffer.byteLength(raw)).toBeLessThan(40_000);
   expect(facts.texts.length).toBeGreaterThan(100);
+  expect(facts).toMatchObject({ name: "big-app", fonts: ["Inter"] });
   expect(facts.images).toEqual([
     {
       asset: "workspace/products/tiny-planner/image-1.png",

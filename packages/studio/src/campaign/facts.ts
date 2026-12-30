@@ -4,7 +4,7 @@ import { sanitize, screen } from "../sanitize.js";
 type Reason = ProductFacts["dropped"][number]["reason"];
 const MAX_BYTES = 40_000;
 const GENERIC_FONT =
-  /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-.*|inherit|initial|unset|-apple-system|blinkmacsystemfont|emoji|math)$/i;
+  /^(var|serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-.*|inherit|initial|unset|-apple-system|blinkmacsystemfont|emoji|math)$/i;
 
 /** Only door to `product_facts.json`: whatever goes in is cleaned, and what looks hostile is counted, not copied. */
 export function factCollector(source: ProductFacts["source"]) {
