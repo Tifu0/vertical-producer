@@ -115,9 +115,10 @@ pnpm verify                  # todo lo que exige la CI
 pnpm test packages/contracts # un solo paquete
 pnpm format                  # formato y arreglos seguros
 pnpm contracts:build         # regenerar los JSON Schema
+pnpm licenses:check          # licencias, nombres bloqueados y recursos
 ```
 
-Se añaden con su tarea: `licenses:check` (S1-04), `test:real` (S1-05) y los de Python (S1-09).
+Se añaden con su tarea: `test:real` (S1-05) y los de Python (S1-09).
 
 ### Contra el código de relleno
 

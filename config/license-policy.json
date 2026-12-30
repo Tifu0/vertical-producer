@@ -1,0 +1,40 @@
+{
+  "allowed": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "Zlib",
+    "Unlicense",
+    "BlueOak-1.0.0",
+    "Python-2.0"
+  ],
+  "allowedForDevTools": ["MPL-2.0"],
+  "allowedForAssets": { "sfx": ["CC0-1.0"], "music": ["MIT", "CC0-1.0"], "fonts": ["OFL-1.1", "Apache-2.0"] },
+  "bannedPackages": [
+    "gsap",
+    "gsap-trial",
+    "@gsap/*",
+    "remotion",
+    "@remotion/*",
+    "ultralytics",
+    "phonemizer",
+    "phonemizer-fork",
+    "espeakng-loader",
+    "py-espeak-ng",
+    "kokoro",
+    "kokoro-onnx",
+    "kokoro-js",
+    "piper-tts",
+    "edge-tts",
+    "TTS",
+    "coqui-tts",
+    "f5-tts",
+    "audiocraft",
+    "insightface",
+    "pycaps"
+  ],
+  "exceptions": []
+}
