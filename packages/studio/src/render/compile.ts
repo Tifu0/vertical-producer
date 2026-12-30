@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { bareWord, type VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
-import { popupTimes, TITLE_SEC } from "../clip/edits.js";
+import { POPUP_SEC, popupTimes, SOUND, TITLE_SEC } from "../clip/edits.js";
 import { type ClipScene, captionLift } from "../clip/layout.js";
 import { safePath } from "../paths.js";
 
@@ -63,6 +63,12 @@ function timeAt(
   return Number.isNaN(nearest.at) ? between : nearest.at;
 }
 
+/** Fraction of the caption spoken before a letter. */
+function spokenBefore({ caption_text: text }: HyperframesScene, index: number): number {
+  const letters = (part: string) => part.replace(/\s/g, "").length;
+  return letters(text.slice(0, index)) / letters(text);
+}
+
 /**
  * Millisecond of each gesture. `cues` are phrases of the caption separated by "|": the gesture happens when the
  * voice finishes its phrase. Without them, gestures are spread evenly and may not match what is being said.
@@ -75,15 +81,28 @@ function gestureTimes(scene: HyperframesScene, count: number, words: Transcript[
     );
   const phrases = cues.split("|").map((cue) => cue.trim());
   if (phrases.length !== count) throw new Error(`${scene.id}: ${count} taps need ${count} cues`);
-  const letters = (text: string) => text.replace(/\s/g, "").length;
   let from = 0;
   return phrases.map((phrase) => {
     const found = phrase ? scene.caption_text.indexOf(phrase, from) : -1;
     if (found < 0)
       throw new Error(`${scene.id}: the cue "${phrase}" is not in the caption, or not in this order`);
     from = found + phrase.length;
-    const fraction = letters(scene.caption_text.slice(0, from)) / letters(scene.caption_text);
-    return Math.round(timeAt(fraction, words, scene.duration_sec, "end") * 1000);
+    return Math.round(timeAt(spokenBefore(scene, from), words, scene.duration_sec, "end") * 1000);
+  });
+}
+
+/** The beats of a story, each at the second in which the voice starts its phrase. */
+export function beatTimes(scene: HyperframesScene, words: Transcript["words"]) {
+  let from = 0;
+  const beats = (scene.shot?.beats ?? []).map(({ cue, ...beat }) => {
+    const found = scene.caption_text.indexOf(cue, from);
+    from = found + cue.length;
+    const at = found === 0 ? 0 : timeAt(spokenBefore(scene, found), words, scene.duration_sec, "start");
+    return { ...beat, cue, at };
+  });
+  return beats.map((beat, i) => {
+    const next = beats.slice(i + 1).find((other) => other.popup)?.at ?? scene.duration_sec;
+    return { ...beat, popupEnd: Math.min(beat.at + POPUP_SEC, next, scene.duration_sec) };
   });
 }
 
@@ -94,7 +113,7 @@ function focusTime(scene: HyperframesScene, tapTimes: number[]): number | null {
   return Math.round(since + Math.min(1100, (scene.duration_sec * 1000 - since) * 0.6));
 }
 
-/** A tap or a zoom that is seen is also heard. They are not in the manifest because their moment depends on the voice. */
+/** What is seen is also heard. These sounds are not in the manifest because their moment depends on the voice. */
 export function gestureSounds(scene: HyperframesScene, words: Transcript["words"]) {
   const { taps } = scene.template_vars;
   const gestures = typeof taps === "string" ? taps.split(",").map((tap) => tap.trim()) : [];
@@ -106,7 +125,11 @@ export function gestureSounds(scene: HyperframesScene, words: Transcript["words"
       : [{ asset: "assets/sfx/tap.wav", at: ms / 1000, gainDb: -6 }, whoosh(ms)],
   );
   const zoom = focusTime(scene, times);
-  return zoom === null ? sounds : [...sounds, whoosh(zoom)];
+  const beats = beatTimes(scene, words).flatMap(({ at, zoom, popup }) => [
+    ...(zoom ? [{ ...SOUND[zoom], at }] : []),
+    ...(popup ? [{ ...SOUND.popup, at }] : []),
+  ]);
+  return [...sounds, ...(zoom === null ? [] : [whoosh(zoom)]), ...beats];
 }
 
 /** Groups of up to 5 words that do not cross sentences and appear when they are heard. */
@@ -143,6 +166,15 @@ function chunkCaption(text: string, durationSec: number, words: Transcript["word
 const toScript = (value: unknown) =>
   `window.SCENE = ${JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("/", "\\/")};\n`;
 
+/** With chosen words, only those stand out; without them, the template looks for one in each group. */
+function markKeys(chunks: ReturnType<typeof chunkCaption>, chosen: readonly string[]) {
+  const keys = new Set(chosen.map(bareWord));
+  return chunks.map((chunk) => ({
+    ...chunk,
+    words: chunk.words.map((word) => ({ ...word, key: keys.has(bareWord(word.text)) })),
+  }));
+}
+
 /** What the page needs to know: no names, plot or voices. */
 function storyData(scene: HyperframesScene, story: VariantManifest["story"], words: Transcript["words"]) {
   const seen = new Set(scene.shot?.actors.map((actor) => actor.id));
@@ -151,6 +183,7 @@ function storyData(scene: HyperframesScene, story: VariantManifest["story"], wor
     shot: scene.shot,
     cast: Object.fromEntries(cast),
     words: words.map(({ start, end }) => ({ start, end })),
+    zooms: beatTimes(scene, words).flatMap(({ zoom, at }) => (zoom ? [{ style: zoom, at }] : [])),
   };
 }
 
@@ -205,10 +238,22 @@ export function compileScene(
     return { name: `media-${i}${extname(path)}`, data: readFileSync(safePath(root, path)) };
   });
   const tapTimes = gestureTimes(scene, gestures, words);
+  const beats = beatTimes(scene, words);
+  const chunks = chunkCaption(scene.caption_text, scene.duration_sec, words);
+  // One word per beat, the longest: in "el gato", "el" would also stand out in the rest of the line.
+  const cues = beats.flatMap(({ cue }) =>
+    cue
+      .split(/\s+/)
+      .sort((a, b) => bareWord(b).length - bareWord(a).length)
+      .slice(0, 1),
+  );
   const data = {
     duration: scene.duration_sec,
     vars: vars.data,
-    chunks: chunkCaption(scene.caption_text, scene.duration_sec, words),
+    chunks: cues.length > 0 ? markKeys(chunks, cues) : chunks,
+    popups: beats.flatMap(({ popup, at, popupEnd }) =>
+      popup ? [{ ...popup, start: Math.round(at * 1000), end: Math.round(popupEnd * 1000) }] : [],
+    ),
     media: media.map((file) => file.name),
     tapTimes,
     focusTime: focusTime(scene, tapTimes),
@@ -229,11 +274,7 @@ export function compileCaptions(
   fps: number,
 ): ProjectFile[] {
   const { caption_text, duration_sec: duration, hook_title: title } = scene;
-  const keys = new Set(scene.key_words.map(bareWord));
-  const chunks = chunkCaption(caption_text, duration, words).map((chunk) => ({
-    ...chunk,
-    words: chunk.words.map((word) => ({ ...word, key: keys.has(bareWord(word.text)) })),
-  }));
+  const chunks = markKeys(chunkCaption(caption_text, duration, words), scene.key_words);
   const popups = popupTimes(scene, fps).map(({ start, end, ...rest }) => ({
     ...rest,
     start: Math.round(start * 1000),
@@ -247,9 +288,7 @@ export function compileCaptions(
     ...popups.map(({ start, end }) => ({ start, end })),
   ];
   const data = { duration, chunks, lift: captionLift(scene), title, titleEnd, popups, moving };
-  const files = project(root, "clip_captions", data, 0);
-  // Only when it is needed: it is 2 MB.
-  return popups.some((p) => p.emoji) ? [...files, font(root, "noto-color-emoji.woff2")] : files;
+  return project(root, "clip_captions", data, 0);
 }
 
 const font = (root: string, name: string): ProjectFile => ({
@@ -267,13 +306,15 @@ function project(
   const html = readFileSync(join(compositions, template, "index.html"), "utf8")
     .replace("{{duration}}", String(data.duration))
     .replace("{{fps}}", String(fps));
+  const popups = html.includes('href="popup.css"');
   return [
     { name: "index.html", data: Buffer.from(html) },
     { name: "data.js", data: Buffer.from(toScript(data)) },
-    ...["base.css", "scene.js"].map((name) => ({
+    ...["base.css", "scene.js", ...(popups ? ["popup.css"] : [])].map((name) => ({
       name,
       data: readFileSync(join(compositions, "shared", name)),
     })),
     font(root, "archivo.woff2"),
+    ...(popups ? [font(root, "noto-color-emoji.woff2")] : []),
   ];
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasContent, NO_CONTENT, POPUP_CONTENT, ZoomStyle } from "./common.js";
 
 /** Name of a set or a style. The files behind it belong to the template, not to the script. */
 const Name = z.string().regex(/^[a-z][a-z0-9_]{2,40}$/);
@@ -46,6 +47,18 @@ export const Story = z.strictObject({
   cast: z.array(Character).min(1).max(6),
 });
 
+/**
+ * A moment that hits when the voice reaches `cue`, a phrase of the caption: the camera gets close to whoever speaks,
+ * something jumps in, or both. Each one brings its own sound. The camera always pushes in slowly, so `push` is not here.
+ */
+const Beat = z
+  .strictObject({
+    cue: z.string().min(1).max(80),
+    zoom: ZoomStyle.exclude(["push"]).nullable().default(null),
+    popup: z.strictObject(POPUP_CONTENT).refine(hasContent, NO_CONTENT).nullable().default(null),
+  })
+  .refine((b) => b.zoom !== null || b.popup !== null, "a beat needs a zoom or a popup");
+
 /** One line of the script is one scene: it has one voice and one camera, and it is corrected on its own. */
 export const Shot = z.strictObject({
   /** Someone in the cast. A speaker who is not among the actors is a narrator. */
@@ -68,6 +81,8 @@ export const Shot = z.strictObject({
       by: CharacterId,
     })
     .optional(),
+  /** In the order in which they are spoken. */
+  beats: z.array(Beat).max(4).default([]),
 });
 type Shot = z.infer<typeof Shot>;
 type Problem = { path: (string | number)[]; message: string };
@@ -75,13 +90,16 @@ type Problem = { path: (string | number)[]; message: string };
 const repeats = (values: readonly string[]) => new Set(values).size !== values.length;
 
 /** What the fields cannot say on their own: who exists, who is in the shot and who sounds like whom. */
-export function storyProblems(story: z.infer<typeof Story>, shots: readonly (Shot | undefined)[]): Problem[] {
+export function storyProblems(
+  story: z.infer<typeof Story>,
+  scenes: readonly { caption: string; shot: Shot | undefined }[],
+): Problem[] {
   const problems: Problem[] = [];
   const cast = story.cast.map((character) => character.id);
   if (repeats(cast)) problems.push({ path: ["story", "cast"], message: "repeated character" });
   if (repeats(story.cast.map((character) => character.voice_id)))
     problems.push({ path: ["story", "cast"], message: "two characters share a voice" });
-  shots.forEach((shot, i) => {
+  scenes.forEach(({ shot, caption }, i) => {
     const fail = (field: string, message: string) =>
       problems.push({ path: ["scenes", i, "shot", field], message });
     if (!shot) {
@@ -94,6 +112,12 @@ export function storyProblems(story: z.infer<typeof Story>, shots: readonly (Sho
     if (strangers.length > 0) fail("actors", `not in the cast: ${strangers.join(", ")}`);
     const unseen = story.cast.filter(({ id, look }) => look === null && actors.includes(id));
     if (unseen.length > 0) fail("actors", `without a look: ${unseen.map(({ id }) => id).join(", ")}`);
+    let from = 0;
+    for (const { cue } of shot.beats) {
+      const found = caption.indexOf(cue, from);
+      if (found < 0) fail("beats", `"${cue}" is not in the caption, or not in this order`);
+      else from = found + cue.length;
+    }
     if (shot.prop && !actors.includes(shot.prop.by)) fail("prop", `${shot.prop.by} is not in the shot`);
     if (repeats(actors)) fail("actors", "the same character twice");
     if (shot.camera.on !== null && !actors.includes(shot.camera.on))

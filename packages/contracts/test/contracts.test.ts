@@ -288,6 +288,25 @@ describe("stories", () => {
       },
     ],
     [
+      "a beat whose cue is not in the caption",
+      (m) => {
+        m.scenes[0].shot.beats = [{ cue: "una palabra que no está", zoom: "hit" }];
+      },
+    ],
+    [
+      "beats in another order than the caption",
+      (m) => {
+        const [first, second] = m.scenes[0].caption_text.split(" ");
+        m.scenes[0].shot.beats = [second, first].map((cue) => ({ cue, zoom: "punch" }));
+      },
+    ],
+    [
+      "a beat without a zoom or a popup",
+      (m) => {
+        m.scenes[0].shot.beats = [{ cue: m.scenes[0].caption_text }];
+      },
+    ],
+    [
       "a story without its cast",
       (m) => {
         delete m.story;

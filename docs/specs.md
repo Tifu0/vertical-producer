@@ -148,7 +148,8 @@ Built except for the batches (S2-14). Sample: `vs render tests/fixtures/manifest
 1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line is one scene of the manifest, so it has one voice and one camera and can be corrected without touching the others. It says who speaks, what they do and what the camera shows. A speaker who is not in the shot is a narrator.
 2. Each character has its own voice, never shared with another in the same video, and a fixed model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
 3. The scenes are drawn with [Three.js](https://github.com/mrdoob/three.js) (MIT) inside a HyperFrames template. HyperFrames [asks for each frame by its time](https://hyperframes.heygen.com/concepts/frame-adapters) through the `hf-seek` event, so the animation is calculated from the time and never from a clock.
-4. The rest is the common path: voice, captions, music, QA and review.
+4. The agent marks the **beats** of each line: a phrase of the caption and what happens when it is spoken. The camera jumps closer to whoever speaks (`punch`, or `hit` with a shake and a flash), a figure or an emoji jumps in, or both. They use the same effects and sounds as the clips (§3.1). Without one more than 4 s pass without a change and QA warns; `hit` loses its force above two or three per video.
+5. The rest is the common path: voice, captions, music, QA and review.
 
 **3D scenes render with the GPU if there is one.** On the reference PC it takes about 3 s per second of video, against 23 without it ([S2-11](spikes/S2-11-3d-characters.md)). The frames repeat exactly on the same machine, but not between a machine with a GPU and one without.
 

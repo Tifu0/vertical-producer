@@ -97,3 +97,49 @@ window.showChunks = (container, { maxPx, maxHeight, enter, pop = false, waiting 
       });
   }
 };
+
+/**
+ * The emoji swings while it is there; the figures fall in one after another. An emoji alone goes to one `side` of the
+ * head, so it can have its own `size`.
+ */
+window.showPopup = async ({ text, emoji, start, end }, { size, side }) => {
+  const popup = document.createElement("p");
+  popup.className = "popup";
+  popup.dataset.safe = "";
+  const add = (content, className, frames, options) => {
+    const span = document.createElement("span");
+    span.className = className;
+    span.textContent = content;
+    span.animate(frames, { fill: "both", ...options });
+    popup.append(span);
+  };
+  if (emoji) {
+    await document.fonts.load('100px "Noto Color Emoji"', emoji);
+    const swing = ["rotate(-25deg) scale(.3)", "rotate(10deg) scale(1.12)", "rotate(-8deg)", "rotate(8deg)"];
+    const frames = [...swing, "rotate(-6deg)", "rotate(0)"].map((transform) => ({ transform }));
+    add(emoji, "emoji", frames, { delay: start, duration: end - start });
+  }
+  for (const [i, letter] of [...(text ?? "")].entries())
+    add(
+      letter,
+      "",
+      [
+        { opacity: 0, transform: "translateY(-16px) scale(1.5)" },
+        { opacity: 1, transform: "scale(.92)", offset: 0.7 },
+        { opacity: 1, transform: "none" },
+      ],
+      { delay: start + 60 + i * 35, duration: 180 },
+    );
+  document.querySelector("#captions").append(popup);
+  if (text) shrinkToFit(popup, 140, 175);
+  else {
+    popup.style.fontSize = `${size}px`;
+    popup.style.paddingTop = "6px";
+    popup.style.lineHeight = "1";
+    popup.style.textAlign = side;
+  }
+  const hidden = { visibility: "hidden" };
+  const shown = { visibility: "visible" };
+  popup.animate([hidden, shown], { delay: Math.max(0, start - 1), duration: 1, fill: "both" });
+  popup.animate([shown, hidden], { delay: end - 1, duration: 1, fill: "forwards" });
+};

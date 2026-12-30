@@ -4,8 +4,14 @@ import type { ClipScene } from "./layout.js";
 /** How long the hook title stays: enough to read ten words. */
 export const TITLE_SEC = 3;
 /** How long a figure or an emoji stays, unless another one comes before. */
-const POPUP_SEC = 1.4;
-const WHOOSH = "assets/sfx/whoosh.wav";
+export const POPUP_SEC = 1.4;
+
+/** What each effect sounds like. A slow zoom makes no sound. */
+export const SOUND = {
+  punch: { asset: "assets/sfx/whoosh.wav", gainDb: -16 },
+  hit: { asset: "assets/sfx/hit.wav", gainDb: -8 },
+  popup: { asset: "assets/sfx/pop.wav", gainDb: -12 },
+};
 
 export type Section = Pick<ClipScene, "in_sec" | "out_sec" | "cuts">;
 
@@ -42,18 +48,13 @@ export function popupTimes(scene: Section & Pick<ClipScene, "popups">, fps: numb
   });
 }
 
-/** What is seen is also heard. A slow zoom makes no sound. */
+/** What is seen is also heard. */
 export function editSounds(scene: Section & Pick<ClipScene, "zooms" | "popups">, fps: number) {
   const place = toClip(scene, fps);
-  const zooms = scene.zooms.flatMap(({ from_sec, style }) => {
-    if (style === "push") return [];
-    const sound =
-      style === "hit" ? { asset: "assets/sfx/hit.wav", gainDb: -8 } : { asset: WHOOSH, gainDb: -16 };
-    return [{ ...sound, at: place(from_sec) }];
-  });
-  const popups = popupTimes(scene, fps).map(({ start }) => ({
-    ...{ asset: "assets/sfx/pop.wav", gainDb: -12, at: start },
-  }));
+  const zooms = scene.zooms.flatMap(({ from_sec, style }) =>
+    style === "push" ? [] : [{ ...SOUND[style], at: place(from_sec) }],
+  );
+  const popups = popupTimes(scene, fps).map(({ start }) => ({ ...SOUND.popup, at: start }));
   return [...zooms, ...popups];
 }
 

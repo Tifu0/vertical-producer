@@ -2,13 +2,18 @@ import { z } from "zod";
 import {
   Archetype,
   AssetPath,
+  bareWord,
+  hasContent,
   Id,
   Locale,
   Mode,
+  NO_CONTENT,
+  POPUP_CONTENT,
   SCHEMA_VERSION,
   Sha256,
   SpokenText,
   URL_LIKE,
+  ZoomStyle,
 } from "./common.js";
 import { AiFact, Disclosure, decideDisclosure } from "./disclosure.js";
 import { Shot, Story, storyProblems } from "./story.js";
@@ -39,28 +44,9 @@ const Stretch = z
   .strictObject({ from_sec: z.number().min(0), to_sec: z.number().positive() })
   .refine((s) => s.to_sec > s.from_sec, "ends before it starts");
 
-/**
- * Zoom of a clip. `punch` gets close at once, `push` little by little and `hit` adds a shake, a flash and a boom:
- * it is for the two or three strongest moments.
- */
-const Zoom = Stretch.safeExtend({ style: z.enum(["punch", "push", "hit"]).default("punch") });
+const Zoom = Stretch.safeExtend({ style: ZoomStyle.default("punch") });
 
-/** Figure or emoji that jumps in when it is spoken, such as "-50 %" or 🔥. */
-const Popup = z
-  .strictObject({
-    at_sec: z.number().min(0),
-    text: z.string().min(1).max(12).nullable().default(null),
-    emoji: z
-      .string()
-      .max(12)
-      .regex(/^\p{Extended_Pictographic}(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)*$/u)
-      .nullable()
-      .default(null),
-  })
-  .refine((p) => p.text !== null || p.emoji !== null, "needs a text or an emoji");
-
-/** A word without its punctuation or capitals: "€17.400," and "17.400" are the same. */
-export const bareWord = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+const Popup = z.strictObject({ at_sec: z.number().min(0), ...POPUP_CONTENT }).refine(hasContent, NO_CONTENT);
 
 /** Section of an existing video. It keeps its audio, so there is no text for TTS. */
 const ClipScene = SceneBase.extend({
@@ -177,8 +163,11 @@ export const VariantManifest = z
     if ((m.mode === "story") !== (m.story !== undefined))
       fail(["story"], "a story needs its cast and plot, and only a story has them");
     if (m.story) {
-      const shots = m.scenes.map((s) => (s.renderer === "hyperframes" ? s.shot : undefined));
-      for (const problem of storyProblems(m.story, shots)) fail(problem.path, problem.message);
+      const lines = m.scenes.map((s) => ({
+        caption: s.caption_text,
+        shot: s.renderer === "hyperframes" ? s.shot : undefined,
+      }));
+      for (const problem of storyProblems(m.story, lines)) fail(problem.path, problem.message);
     }
     const speaks = m.scenes.some((s) => s.renderer === "hyperframes");
     if (speaks && !m.audio.tts)

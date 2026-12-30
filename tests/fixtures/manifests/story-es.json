@@ -124,6 +124,15 @@
             "action": "idle",
             "mood": "neutral"
           }
+        ],
+        "beats": [
+          {
+            "cue": "mi pizza",
+            "zoom": "hit",
+            "popup": {
+              "emoji": "🍕"
+            }
+          }
         ]
       }
     },
@@ -153,6 +162,15 @@
             "id": "luna",
             "action": "shrug",
             "mood": "smug"
+          }
+        ],
+        "beats": [
+          {
+            "cue": "el gato",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🐱"
+            }
           }
         ]
       }
@@ -184,6 +202,12 @@
             "action": "idle",
             "mood": "neutral"
           }
+        ],
+        "beats": [
+          {
+            "cue": "no tenemos",
+            "zoom": "punch"
+          }
         ]
       }
     },
@@ -213,6 +237,18 @@
             "id": "luna",
             "action": "cheer",
             "mood": "happy"
+          }
+        ],
+        "beats": [
+          {
+            "cue": "nadie",
+            "zoom": "punch"
+          },
+          {
+            "cue": "listísimo",
+            "popup": {
+              "emoji": "🧠"
+            }
           }
         ]
       }
@@ -244,6 +280,21 @@
             "action": "idle",
             "mood": "scared"
           }
+        ],
+        "beats": [
+          {
+            "cue": "tomate",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🍅"
+            }
+          },
+          {
+            "cue": "queso",
+            "popup": {
+              "emoji": "🧀"
+            }
+          }
         ]
       }
     },
@@ -273,6 +324,18 @@
             "id": "luna",
             "action": "wave",
             "mood": "smug"
+          }
+        ],
+        "beats": [
+          {
+            "cue": "perfume",
+            "popup": {
+              "emoji": "🌸"
+            }
+          },
+          {
+            "cue": "noche en Nápoles",
+            "zoom": "punch"
           }
         ]
       }
@@ -304,6 +367,18 @@
             "action": "idle",
             "mood": "scared"
           }
+        ],
+        "beats": [
+          {
+            "cue": "a la calle",
+            "popup": {
+              "emoji": "👉"
+            }
+          },
+          {
+            "cue": "ese gato",
+            "zoom": "punch"
+          }
         ]
       }
     },
@@ -334,6 +409,19 @@
             "action": "walk_in",
             "mood": "neutral"
           }
+        ],
+        "beats": [
+          {
+            "cue": "no está",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "👀"
+            }
+          },
+          {
+            "cue": "¿Volvemos?",
+            "zoom": "punch"
+          }
         ]
       }
     },
@@ -363,6 +451,19 @@
             "id": "luna",
             "action": "idle",
             "mood": "scared"
+          }
+        ],
+        "beats": [
+          {
+            "cue": "No te muevas",
+            "zoom": "punch"
+          },
+          {
+            "cue": "algo en el pelo",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🤔"
+            }
           }
         ]
       }
@@ -399,7 +500,15 @@
           "name": "pizza",
           "motion": "falls",
           "by": "luna"
-        }
+        },
+        "beats": [
+          {
+            "cue": "¿Y esto",
+            "popup": {
+              "emoji": "❗"
+            }
+          }
+        ]
       }
     },
     {
@@ -428,6 +537,15 @@
             "id": "luna",
             "action": "idle",
             "mood": "sad"
+          }
+        ],
+        "beats": [
+          {
+            "cue": "el gato",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🐱"
+            }
           }
         ]
       }
@@ -458,6 +576,19 @@
             "id": "luna",
             "action": "shrug",
             "mood": "sad"
+          }
+        ],
+        "beats": [
+          {
+            "cue": "fui yo",
+            "zoom": "hit"
+          },
+          {
+            "cue": "última porción",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🥺"
+            }
           }
         ]
       }
@@ -494,7 +625,17 @@
           "name": "pizza",
           "motion": "held",
           "by": "luna"
-        }
+        },
+        "beats": [
+          {
+            "cue": "dos",
+            "zoom": "punch",
+            "popup": {
+              "text": "x2",
+              "emoji": "🍕"
+            }
+          }
+        ]
       }
     }
   ]

@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <title>Story</title>
     <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="popup.css" />
     <script type="importmap">
       { "imports": { "three": "./three.module.js" } }
     </script>
@@ -15,17 +16,38 @@
         height: 1920px;
       }
 
+      #flash {
+        position: absolute;
+        inset: 0;
+        background: white;
+        opacity: 0;
+      }
+
       /* The camera keeps every head below this strip. */
       .line {
         top: 0;
-        color: var(--signal);
+        /* Room for the first and last word to pop inside the safe area. */
+        box-sizing: border-box;
+        padding: 0 24px;
         font-weight: 900;
         font-stretch: 90%;
         line-height: 1;
-        word-spacing: 0.08em;
+        word-spacing: 0.3em;
         text-align: center;
         -webkit-text-stroke: 18px var(--ink);
         paint-order: stroke fill;
+      }
+
+      .key {
+        color: var(--signal);
+        font-size: 1.12em;
+      }
+
+      /* Over the clothes: the captions and the faces take the rest of the safe area. */
+      #captions .popup {
+        top: auto;
+        bottom: 0;
+        padding: 0;
       }
     </style>
   </head>
@@ -41,6 +63,7 @@
       data-no-timeline
     >
       <canvas id="stage" width="1080" height="1920"></canvas>
+      <div id="flash"></div>
       <div class="safe" id="captions"></div>
     </div>
     <script src="data.js"></script>
@@ -50,8 +73,22 @@
         showChunks(document.querySelector("#captions"), {
           maxPx: 104,
           maxHeight: 230,
-          enter: [{ transform: "scale(0.85)", opacity: 0 }, { transform: "none", opacity: 1 }],
+          enter: [{ transform: "scale(.86)" }, { transform: "none" }],
+          pop: true,
+          waiting: 0.6,
         });
+        // On the side of the speaker where there is nobody else.
+        const { actors, speaker } = scene.story.shot;
+        const last = actors.findIndex(({ id }) => id === speaker) === actors.length - 1;
+        const side = actors.length > 1 && last ? "right" : "left";
+        for (const popup of scene.popups) await showPopup(popup, { size: 165, side });
+        for (const { style, at } of scene.story.zooms)
+          if (style === "hit")
+            document.querySelector("#flash").animate([{ opacity: 0.85 }, { opacity: 0.35 }], {
+              delay: at * 1000,
+              duration: 67,
+              easing: "steps(2, jump-none)",
+            });
         const { play } = await import("./story.js");
         play(document.querySelector("#stage"), scene);
       });
