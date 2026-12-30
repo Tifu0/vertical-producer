@@ -11,22 +11,34 @@ const fake = (mode: string) => [
 ];
 const line = { text: "hola", voiceId: "default_1", locale: "en", seed: 2 } as const;
 
-test("requests the voice, language and seed, and returns the WAV", async () => {
-  const engine = zonosEngine(fake("ok"));
-  try {
-    const wav = await engine.synthesize(line);
-    expect(JSON.parse(wav.subarray(12).toString())).toEqual({
-      text: "hola",
-      language: "en_us",
-      speaker_embedding_id: "default_1",
-      stream: false,
-      format: "wav",
-      seed: 2,
-    });
-  } finally {
-    await engine.close();
-  }
-}, 30_000);
+test.each([
+  ["es", "es", { temperature: 1, top_p: 0.9, controls: { "expressive.expressive": 6 } }],
+  ["en", "en_us", { speaker_mode: "embedding", controls: { "pitch.pitch_range": 2 } }],
+] as const)(
+  "asks for the voice, seed and delivery chosen for %s, and returns the WAV",
+  async (locale, language, delivery) => {
+    const engine = zonosEngine(fake("ok"));
+    try {
+      const wav = await engine.synthesize({ ...line, locale });
+      expect(JSON.parse(wav.subarray(12).toString())).toEqual({
+        text: "hola",
+        language,
+        speaker_embedding_id: "default_1",
+        stream: false,
+        format: "wav",
+        seed: 2,
+        ...delivery,
+      });
+    } finally {
+      await engine.close();
+    }
+  },
+  30_000,
+);
+
+test("the engine id carries the delivery, so audio cached with another one is not reused", () => {
+  expect(zonosEngine([]).id).toContain('"expressive.expressive":6');
+});
 
 test("if the server crashes midway, the error says so", async () => {
   const engine = zonosEngine(fake("cae"));
