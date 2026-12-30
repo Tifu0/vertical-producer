@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { type CampaignBrief, VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import { type Asset, checkLicenses, policy } from "../../../../scripts/license-rules.js";
+import { BANK, readBank } from "../audio/vault.js";
 import { safePath } from "../paths.js";
 import { type Check, check } from "./check.js";
 
@@ -69,25 +70,27 @@ function licenseProblems(root: string, manifest: VariantManifest): string[] {
   const images = manifest.scenes.flatMap((s) => (s.renderer === "hyperframes" ? s.media_assets : []));
   const used = [...new Set([...sounds, ...images].filter((path) => path !== null))];
 
-  // Las capturas propias viven en workspace/ y las cubren los derechos del brief. El sonido, nunca.
+  // Las capturas propias viven en workspace/ y las cubren los derechos del brief. El sonido necesita ficha.
   const problems = sounds
-    .filter((path) => path?.startsWith("workspace/"))
-    .map((path) => `${path}: la música y los efectos salen de assets/`);
+    .filter((path) => path?.startsWith("workspace/") && !path.startsWith(BANK))
+    .map((path) => `${path}: la música y los efectos salen de assets/ o del banco`);
   problems.push(
     ...used.filter((path) => !existsSync(safePath(root, path))).map((path) => `${path}: no existe`),
   );
 
-  const registry = JSON.parse(readFileSync(join(root, "assets", "licenses.json"), "utf8")) as Record<
-    string,
-    Asset
-  >;
+  const registry = {
+    ...JSON.parse(readFileSync(join(root, "assets", "licenses.json"), "utf8")),
+    ...readBank(root),
+  } as Record<string, Asset>;
   const files = used
-    .filter((path) => path.startsWith("assets/") && existsSync(safePath(root, path)))
+    .filter(
+      (path) => (path.startsWith("assets/") || path.startsWith(BANK)) && existsSync(safePath(root, path)),
+    )
     .map((path) => {
       const sha256 = createHash("sha256")
         .update(readFileSync(safePath(root, path)))
         .digest("hex");
-      return [path.slice("assets/".length), sha256] as const;
+      return [path.slice(path.indexOf("/") + 1), sha256] as const;
     });
   const assets = Object.fromEntries(
     files.flatMap(([name]) => (registry[name] ? [[name, registry[name]]] : [])),

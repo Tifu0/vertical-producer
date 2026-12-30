@@ -278,8 +278,11 @@ Vienen de lo aprendido en tu canal y son ajustables por perfil: gancho hablado y
 
 ### 8.5 Música y efectos
 
-- ACE-Step 1.5 (MIT) solo genera el **banco** (30–50 pistas), nunca dentro de un batch. Con ≤6 GB de VRAM su [guía](https://github.com/ace-step/ACE-Step-1.5#readme) recomienda el modelo 2B turbo con INT8 y descarga completa a CPU.
-- Cada recurso tiene su entrada en `assets/licenses.json`: origen, licencia, hash y fecha. Sin entrada, el QA falla.
+- ACE-Step 1.5 (MIT) solo genera el **banco**, nunca dentro de un batch. Se usa [acestep.cpp](../tools/acestep/README.md) con Vulkan, porque PyTorch con CUDA incluye bibliotecas propietarias. Medido en el PC de referencia: de 21 a 30 s por pista de 60 s y 2,5 GB de memoria gráfica.
+- **Cada usuario tiene su propio banco**, en `workspace/music` y fuera de Git, con su propio `licenses.json`. No hay copia de seguridad y la CI no puede comprobarlas: lo hace el QA de cada vídeo.
+- **Entrada en el banco:** el usuario escucha las pistas y `vs vault add` comprueba lo medible: duración, silencio final, volumen y voz hablada.
+- **Detectar voz no es fiable del todo.** Whisper inventa texto sobre la música, así que solo cuenta el que oye con confianza. Se midió con voz hablada; los coros y tarareos dependen de la escucha.
+- Cada recurso de `assets/` tiene su entrada en `assets/licenses.json`: origen, licencia, hash y fecha. Sin entrada, el QA falla.
 - Que la música sea original reduce el riesgo de reclamaciones de Content ID, pero no lo elimina.
 - _Ducking_ con `sidechaincompress`, micro-fades de 30 ms en cada corte. Antes de mezclar, la voz se lleva a -16 LUFS y la música a -24, y la voz le quita unos 10 dB más. Así el equilibrio no depende de cómo venga cada archivo.
 - La duración de cada escena la fija el manifiesto. Si la locución no cabe, `vs render` falla antes de renderizar y dice qué `duration_sec` necesita cada escena.

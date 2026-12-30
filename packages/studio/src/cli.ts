@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { parseQa, qa } from "./commands/qa.js";
 import { parseRender, render } from "./commands/render.js";
 import { parseSay, say } from "./commands/say.js";
+import { parseVault, vault } from "./commands/vault.js";
 import { localMigrations, migrate, openDatabase } from "./db.js";
 import { diagnose, readFacts } from "./doctor.js";
 import { withHeavyLock } from "./lock.js";
@@ -15,6 +16,10 @@ const USAGE = `Uso: vs <comando>
   doctor [--json]  comprueba herramientas, disco y base de datos
   say [--dry-run] [--lang en] "<texto>"
                    locuta el texto; con --dry-run solo enseña lo que dirá la voz
+  vault list [--mood <ánimo>] [--bpm 110-125]
+                   pistas del banco de música que se pueden usar
+  vault add <pista> --mood <ánimo> --bpm <tempo>
+                   comprueba, normaliza y guarda una pista generada
   master <entrada> <salida>
                    normaliza un vídeo al formato final
   render <manifiesto> [--brief <json>]
@@ -49,6 +54,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
     return orError(master(input, output, root, print), print);
   const renderOptions = command === "render" ? parseRender(args.slice(1)) : null;
   if (renderOptions) return orError(render(renderOptions, root, print), print);
+  const vaultOptions = command === "vault" ? parseVault(args.slice(1)) : null;
+  if (vaultOptions) return orError(vault(vaultOptions, root, print), print);
   const qaOptions = command === "qa" ? parseQa(args.slice(1)) : null;
   if (qaOptions) return orError(qa(qaOptions, root, print), print);
   switch (args.join(" ")) {
