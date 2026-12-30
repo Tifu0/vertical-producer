@@ -145,10 +145,10 @@ The derived version goes through the full QA and is queued without another appro
 
 ### 3.6 Stories · Mode C · `story`
 
-Designed, not built (S2-11 to S2-14).
+Script, cast and voices are built (S2-12). The 3D scenes (S2-13) and the batches (S2-14) are not.
 
-1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line says who speaks, what they do and what the camera shows.
-2. Each character has a fixed voice, model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
+1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line is one scene of the manifest, so it has one voice and one camera and can be corrected without touching the others. It says who speaks, what they do and what the camera shows. A speaker who is not in the shot is a narrator.
+2. Each character has its own voice, never shared with another in the same video, and a fixed model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
 3. The scenes are drawn with [Three.js](https://github.com/mrdoob/three.js) (MIT) inside a HyperFrames template. HyperFrames [asks for each frame by its time](https://hyperframes.heygen.com/concepts/frame-adapters) through the `hf-seek` event, so the animation is calculated from the time and never from a clock.
 4. The rest is the common path: voice, captions, music, QA and review.
 
@@ -162,7 +162,7 @@ Designed, not built (S2-11 to S2-14).
 
 **Limits set by the platforms:**
 
-- **Repetition.** YouTube [does not monetize](https://support.google.com/youtube/answer/1311392?hl=en) templated storylines, nor characters "put in the same situation over and over again with the same outcome". The premise and the ending of each published story are stored, and a new one that repeats both is rejected. A series with a different plot in each video is allowed.
+- **Repetition.** YouTube [does not monetize](https://support.google.com/youtube/answer/1311392?hl=en) templated storylines, nor characters "put in the same situation over and over again with the same outcome". `vs render` compares the premise and the ending of a new story with those of the approved ones and refuses it if both repeat, even reworded. It compares words in common, so a paraphrase with none in common gets through: the reviewer is the last filter. A series with a different plot in each video is allowed.
 - **Distress as bait.** Since July 2026 it [removes from its partner programme](https://techcrunch.com/2026/07/20/youtube-clarifies-policies-around-ai-slop-and-upsetting-videos/) channels dedicated to upsetting or manipulating the viewer, with or without AI. Drama is fine; animals or children suffering to win views are not.
 - **Children.** Cartoon characters and stories are among the [factors that make a video "made for kids"](https://support.google.com/youtube/answer/9528076?hl=en-GB), although none decides on its own. The contract sets `made_for_kids` to `false`, so stories are written for a general audience. A story really aimed at children cannot be published without changing that field first.
 - **AI label.** The current table (§6) already covers it: unrealistic animation with a generic voice is labelled on Instagram and TikTok, not on YouTube.

@@ -184,10 +184,10 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Material:** [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) (CC0, glTF, with animations), without adding it to Git.
 - **Done:** note with the measurement, a 10 s sample for Germán to judge the look, and a decision: ready-made CC0 characters or our own built in code.
 
-### S2-12 · Script, cast and voices (Stories)
+### S2-12 · Script, cast and voices (Stories) · Done
 
 - **Depends on:** S2-11.
-- **Files:** `packages/contracts/src/{brief,manifest,common,story}.ts`, a migration for the stored plots, `packages/studio/src/audio/`.
+- **Files:** `packages/contracts/src/{brief,manifest,common,story}.ts`, a migration that accepts the `story` mode, `packages/studio/src/audio/`.
 - **Before:** a line by a character outside the cast is rejected; two characters in one video use two voices; an unknown action is rejected; a story that repeats the premise and the ending of a published one is rejected; the same script compiles with two different styles.
 - **Change to the contract:** today a manifest has a single voice. It becomes one per speaker; the videos already made remain valid.
 - **Done:** a two-character script produces its audio with the right voice on each line.

@@ -67,7 +67,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid"]
+            "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]
           }
         },
         "duration_sec": {
@@ -246,7 +246,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid"]
+            "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]
           }
         },
         "duration_sec": {
@@ -349,6 +349,177 @@
         "duration_sec",
         "mode",
         "product"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "campaign_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "profile_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "objective": {
+          "type": "string",
+          "enum": ["repurpose", "app_promo", "organic_growth", "lead_gen"]
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "cta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "primary_locale": {
+          "default": "es",
+          "type": "string",
+          "enum": ["es", "en"]
+        },
+        "derived_locales": {
+          "default": ["en"],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["es", "en"]
+          }
+        },
+        "target_platforms": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["youtube", "instagram", "tiktok", "x"]
+          }
+        },
+        "allowed_archetypes": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]
+          }
+        },
+        "duration_sec": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 5
+            },
+            "max": {
+              "type": "number",
+              "maximum": 180
+            }
+          },
+          "required": ["min", "max"],
+          "additionalProperties": false
+        },
+        "banned_words": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allowed_claims": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 200
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 3
+              }
+            },
+            "required": ["id", "text", "evidence"],
+            "additionalProperties": false
+          }
+        },
+        "attribution_code": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,40}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "const": "story"
+        },
+        "story": {
+          "type": "object",
+          "properties": {
+            "premise": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 600
+            },
+            "tone": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 120
+            },
+            "style": {
+              "default": "soft_blocks",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{2,40}$"
+            }
+          },
+          "required": ["premise", "tone"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "campaign_id",
+        "profile_id",
+        "title",
+        "objective",
+        "audience",
+        "cta",
+        "target_platforms",
+        "allowed_archetypes",
+        "duration_sec",
+        "mode",
+        "story"
       ],
       "additionalProperties": false
     }
