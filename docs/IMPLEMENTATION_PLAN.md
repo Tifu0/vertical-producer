@@ -100,17 +100,17 @@ It is best to start the account sign-ups during sprint 2, because they do not de
 
 **Goal:** a recording of yours and an app brief each produce three different variants with QA passed.
 
-### S2-01 · ⚗️ `agy` quotas · [PC]
+### S2-01 · ⚗️ `agy` quotas · [PC] · Done
 
 - **Experiment:** store the real output of `agy usage --json` as a test case; measure `remaining_fraction` before and after the same job with the default agent and with `--agent`, on version 1.6.4.
-- **Done:** note with the cost of each and the decision on `--agent`.
+- **Done:** [note](spikes/S2-01-agy-quota.md): 1% of each limit per 6,000-word job with the default agent, which stays. The `--agent` run failed and was not repeated, to save quota.
 
-### S2-02 · `vs quota`
+### S2-02 · `vs quota` · Done
 
 - **Depends on:** S2-01.
 - **Files:** `packages/studio/src/quota.ts`.
 - **Before:** unexpected format, `agy` missing, 25% reserve, median with fewer than five batches.
-- **Done:** `vs quota --plan` answers how many batches fit. When in doubt it answers zero.
+- **Done:** `vs quota --plan` answers how many batches fit. When in doubt it answers zero. Until there are five real batches, each missing one counts as 5%. S2-07 writes `quota_json` with the limits before and after.
 
 ### S2-03 · Ingest (Mode A)
 

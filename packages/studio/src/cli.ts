@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspect } from "./commands/inspect.js";
 import { parseQa, qa } from "./commands/qa.js";
+import { quota } from "./commands/quota.js";
 import { parseRender, render } from "./commands/render.js";
 import { parseSay, say } from "./commands/say.js";
 import { parseVault, vault } from "./commands/vault.js";
@@ -15,6 +16,7 @@ const USAGE = `Usage: vs <command>
 
   db migrate       create or update the local database
   doctor [--json]  check tools, disk and database
+  quota [--plan]   what is left of the agy limits; with --plan, how many batches fit
   inspect <folder> extract the facts of an app without running it
   say [--dry-run] [--lang en] "<text>"
                    voice the text; with --dry-run only show what the voice will say
@@ -78,6 +80,9 @@ export async function run(args: readonly string[], root: string, print: Print): 
       else for (const c of report.checks) print(`${c.status.padEnd(5)} ${c.id.padEnd(10)} ${c.detail}`);
       return report.ok ? 0 : 1;
     }
+    case "quota":
+    case "quota --plan":
+      return quota(args.includes("--plan"), root, print);
     default:
       print(USAGE);
       return 2;
