@@ -325,6 +325,7 @@ They come from what was learned on your channel and can be adjusted per profile:
 - The voices are provisional. Germán may end up recording his own or using a clone of it. The engine is changed with another `TtsEngine`; a recording comes in as WAV and uses the same transcription to get the timings.
 - **Unclear:** the ZONOS3-Mini catalogue does not say who recorded the voices or with what permission.
 - The normalizer turns dates, amounts, percentages, acronyms and versions into words in both languages. The contract rejects any digit in `tts_spoken_text`.
+- Pauses longer than 0.35 s are cut down to that before the take is transcribed: the model stops for up to 1.5 s after a full stop. The change goes into the cache key, so voices are generated again once and `duration_sec` may have to be shortened.
 - Each take is transcribed again and compared with the text. More than 10% different words: another take, up to three. On the third, an error: a voiceover that does not say the script is not published.
 - Transcription uses faster-whisper without PyAV, because its package includes x264 and x265 (GPL). The system FFmpeg decodes the audio.
 
