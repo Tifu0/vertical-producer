@@ -46,18 +46,26 @@ const ACTIONS = {
   cheer: (t) => {
     const k = ramp(t, 0, 0.3);
     const arm = [0.2 * k, 0.12 + 1.95 * k + 0.12 * wave(t, 2.4) * k, 0.2];
-    return { near: arm, far: arm, hop: 0.05 * k * Math.abs(wave(t, 1.2)) };
+    // The near arm goes up in front: to the side it would go into the other character.
+    const front = [2.2 * k, -0.1 * k, 0.35 + 0.1 * wave(t, 2.4) * k];
+    return { near: front, far: arm, hop: 0.05 * k * Math.abs(wave(t, 1.2)) };
   },
   jump: (t) => {
     const k = ramp(t, 0.15, 0.25);
     const arm = [0.4 * k, 0.3 + 0.7 * k, 0.4 + 0.5 * k];
-    return { near: arm, far: arm, hop: 0.07 * Math.sin(clamp((t - 0.12) / 0.32) * Math.PI), lean: -0.1 * k };
+    return {
+      near: [1.1 * k, 0, 0.35 + 0.9 * k],
+      far: arm,
+      hop: 0.07 * Math.sin(clamp((t - 0.12) / 0.32) * Math.PI),
+      lean: -0.1 * k,
+    };
   },
-  walk_in: (t) => walk(t, 1 - ramp(t, 0, 1.1), t < 1.1, -1),
-  walk_out: (t, end) => walk(t, ramp(t, end - 1.1, end), t > end - 1.1, 1),
+  // It starts at the edge of the frame, not outside: the first words are often heard before the walk ends.
+  walk_in: (t) => walk(t, 0.65 * (1 - ramp(t, 0, 0.9)), t < 0.9, -1),
+  walk_out: (t, end) => walk(t, 2.6 * ramp(t, end - 1.1, end), t > end - 1.1, 1),
 };
 
-/** `away` is how far from the mark, and `heading` whether it goes back to it (-1) or leaves (1). */
+/** `away` is how many metres from the mark, and `heading` whether it goes back to it (-1) or leaves (1). */
 function walk(t, away, moving, heading) {
   const swing = moving ? 0.5 * wave(t, 2.2) : 0;
   return {
@@ -84,7 +92,7 @@ export function bodyPose(actor, t) {
   const leaving = (move.heading ?? 0) * -near * 1.1;
   return {
     arms,
-    walk: -near * 2.6 * (move.away ?? 0),
+    walk: -near * (move.away ?? 0),
     turn: leaving || side * 0.4,
     step: move.step ?? 0,
     hop: move.hop ?? 0,

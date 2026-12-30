@@ -103,7 +103,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.6,
+      "duration_sec": 2.3,
       "caption_text": "¿Quién se ha comido mi pizza?",
       "tts_spoken_text": "¿Quién se ha comido mi pizza?",
       "shot": {
@@ -133,7 +133,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.0,
+      "duration_sec": 3.3,
       "caption_text": "Ni idea. Habrá sido el gato.",
       "tts_spoken_text": "Ni idea. Habrá sido el gato.",
       "shot": {
@@ -193,7 +193,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.8,
+      "duration_sec": 4.1,
       "caption_text": "¡Claro! Por eso nadie lo ha visto. Es listísimo.",
       "tts_spoken_text": "¡Claro! Por eso nadie lo ha visto. Es listísimo.",
       "shot": {
@@ -223,7 +223,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.2,
+      "duration_sec": 2.7,
       "caption_text": "¿Y por qué hueles a tomate y a queso?",
       "tts_spoken_text": "¿Y por qué hueles a tomate y a queso?",
       "shot": {
@@ -283,7 +283,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.6,
+      "duration_sec": 4.9,
       "caption_text": "Muy bien. Pues vamos a la calle a buscar a ese gato.",
       "tts_spoken_text": "Muy bien. Pues vamos a la calle a buscar a ese gato.",
       "shot": {
@@ -313,7 +313,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 5.5,
+      "duration_sec": 6.5,
       "caption_text": "Gatito, gatito… Vaya, no está. Qué pena. ¿Volvemos?",
       "tts_spoken_text": "Gatito, gatito… Vaya, no está. Qué pena. ¿Volvemos?",
       "shot": {
@@ -343,7 +343,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.6,
+      "duration_sec": 4.1,
       "caption_text": "Espera. No te muevas. Tienes algo en el pelo.",
       "tts_spoken_text": "Espera. No te muevas. Tienes algo en el pelo.",
       "shot": {
@@ -373,7 +373,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.8,
+      "duration_sec": 3.7,
       "caption_text": "¡Uy! ¿Y esto cómo ha llegado hasta aquí?",
       "tts_spoken_text": "¡Uy! ¿Y esto cómo ha llegado hasta aquí?",
       "shot": {
@@ -408,7 +408,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.9,
+      "duration_sec": 3.1,
       "caption_text": "No sé. Habrá sido el gato.",
       "tts_spoken_text": "No sé. Habrá sido el gato.",
       "shot": {
@@ -438,9 +438,9 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.3,
-      "caption_text": "Vale, fui yo. Pero te guardé la última porción.",
-      "tts_spoken_text": "Vale, fui yo. Pero te guardé la última porción.",
+      "duration_sec": 5.0,
+      "caption_text": "Vale, fui yo, pero te guardé la última porción.",
+      "tts_spoken_text": "Vale, fui yo, pero te guardé la última porción.",
       "shot": {
         "speaker": "luna",
         "set": "street",
@@ -468,7 +468,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.8,
+      "duration_sec": 4.3,
       "caption_text": "Anda, trae. La próxima vez pedimos dos.",
       "tts_spoken_text": "Anda, trae. La próxima vez pedimos dos.",
       "shot": {

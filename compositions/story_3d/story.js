@@ -20,7 +20,7 @@ const MARGIN = 60;
 const FALL = { from: 0.35, seconds: 0.4 };
 
 const place = (count, i) => ({
-  x: (i - (count - 1) / 2) * (count > 2 ? 0.8 : 0.9),
+  x: (i - (count - 1) / 2) * (count > 2 ? 0.8 : 1),
   z: count > 2 && i % 2 === 1 ? -0.35 : 0,
 });
 
@@ -101,6 +101,8 @@ export function play(canvas, { duration, story }) {
     const fall = clamp((t - FALL.from) / FALL.seconds);
     const bounce = clamp((t - FALL.from - FALL.seconds) / 0.28);
     prop.visible = t >= FALL.from;
+    // It grows inside the hair before it falls, so that it does not appear in the air.
+    prop.scale.setScalar(Math.max(0.01, ramp(t, FALL.from, FALL.from + 0.12)));
     const drift = ramp(fall, 0, 1);
     prop.position.set(
       data.x + (x + data.x * 0.6 - data.x) * drift,
@@ -122,7 +124,10 @@ export function play(canvas, { duration, story }) {
     renderer.render(scene, camera);
   };
 
-  /** For the tests, without drawing: where a face is on screen, from the eyebrows to the mouth, and how open it is. */
+  /**
+   * For the tests, without drawing: where a face is on screen, from the eyebrows to the mouth, how open it is, how
+   * much of the head is inside the frame, and whether a hand goes into somebody else.
+   */
   const measure = (id, t) => {
     arrange(t);
     const { model } = actors.find(({ data }) => data.id === id);
@@ -130,7 +135,29 @@ export function play(canvas, { duration, story }) {
     const ys = [box.min, box.max].map(
       (v) => (1 - new THREE.Vector3(target.x, v.y, 0.3).project(camera).y) * (HEIGHT / 2),
     );
-    return { top: Math.min(...ys), bottom: Math.max(...ys), mouth: model.lips.scale.y };
+    const head = new THREE.Box3().setFromObject(model.head, true);
+    const [from, to] = [head.min.x, head.max.x].map(
+      (x) => ((new THREE.Vector3(x, target.top, 0).project(camera).x + 1) * WIDTH) / 2,
+    );
+    // Each part on its own: the box of a whole body would include its arms. Rounded corners do not count as touching.
+    const parts = (root) => {
+      const boxes = [];
+      root.traverse((part) => {
+        if (part.isMesh) boxes.push(new THREE.Box3().setFromObject(part, true).expandByScalar(-0.02));
+      });
+      return boxes;
+    };
+    const hands = model.arms.flatMap(({ hand }) => parts(hand));
+    const others = actors
+      .filter((actor) => actor.model !== model)
+      .flatMap((actor) => parts(actor.model.place));
+    return {
+      top: Math.min(...ys),
+      bottom: Math.max(...ys),
+      mouth: model.lips.scale.y,
+      inside: (Math.min(to, WIDTH) - Math.max(from, 0)) / (to - from),
+      clash: hands.some((hand) => others.some((other) => hand.intersectsBox(other))),
+    };
   };
   window.__story = { draw, measure };
   window.addEventListener("hf-seek", ({ detail }) => draw(detail.time));

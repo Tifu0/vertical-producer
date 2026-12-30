@@ -16,7 +16,7 @@ const WORDS = [
   { word: "Quién", start: 0.5, end: 1 },
   { word: "pizza", start: 1.6, end: 2.1 },
 ];
-type Face = { top: number; bottom: number; mouth: number };
+type Face = { top: number; bottom: number; mouth: number; inside: number; clash: boolean };
 type Story = { draw: (at: number) => void; measure: (id: string, at: number) => Face };
 
 const compile = (edit: (m: any) => void = () => {}, index = 0) => {
@@ -100,6 +100,48 @@ describe("staged", () => {
       expect(Math.max(a, b, c)).toBeGreaterThan(0.06);
       expect(Math.max(d, e, f)).toBeGreaterThan(0.06);
       expect((await at(page, seconds, "luna")).every((face) => face.mouth === 0.02)).toBe(true);
+    });
+  }, 120_000);
+
+  test("whoever walks in is seen from the first frame, and whoever walks out ends outside", async () => {
+    await withPage(async (page) => {
+      for (const [action, second] of [
+        ["walk_in", 0],
+        ["walk_out", 3],
+      ] as const) {
+        await openProject(
+          page,
+          compile((m) => {
+            m.scenes[0].duration_sec = 3;
+            m.scenes[0].shot.camera = { framing: "wide", on: null };
+            for (const actor of m.scenes[0].shot.actors) actor.action = action;
+          }),
+        );
+        const inside = [...(await at(page, [second])), ...(await at(page, [second], "luna"))].map(
+          (face) => face.inside,
+        );
+        if (action === "walk_in") expect(Math.min(...inside)).toBeGreaterThan(0.4);
+        else expect(Math.max(...inside)).toBeLessThan(0);
+      }
+    });
+  }, 120_000);
+
+  test("no action puts a hand into the other character", async () => {
+    await withPage(async (page) => {
+      const clashes: string[] = [];
+      for (const action of ["idle", "point", "shrug", "wave", "think", "cheer", "jump"]) {
+        await openProject(
+          page,
+          compile((m) => {
+            for (const actor of m.scenes[0].shot.actors) actor.action = "idle";
+            m.scenes[0].shot.actors[0].action = action;
+          }),
+        );
+        const seconds = Array.from({ length: 25 }, (_, i) => i / 10);
+        const when = (await at(page, seconds)).flatMap((face, i) => (face.clash ? [seconds[i]] : []));
+        if (when.length > 0) clashes.push(`${action}: ${when.join(" ")}`);
+      }
+      expect(clashes).toEqual([]);
     });
   }, 120_000);
 
