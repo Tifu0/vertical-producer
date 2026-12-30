@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "review_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "variant_id": {
+      "type": "string",
+      "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+    },
+    "base_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "base_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "ops": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "replace"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
+              },
+              "value": {
+                "$ref": "#/$defs/__schema0"
+              },
+              "comment_id": {
+                "type": "string"
+              }
+            },
+            "required": ["op", "path", "value", "comment_id"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "add"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
+              },
+              "value": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "comment_id": {
+                "type": "string"
+              }
+            },
+            "required": ["op", "path", "value", "comment_id"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "remove"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
+              },
+              "comment_id": {
+                "type": "string"
+              }
+            },
+            "required": ["op", "path", "comment_id"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "unresolved": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "comment_id": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 3
+          }
+        },
+        "required": ["comment_id", "question"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schema_version", "review_id", "variant_id", "base_version", "base_manifest_sha256", "ops"],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      ]
+    },
+    "__schema1": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema1"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema1"
+          }
+        }
+      ]
+    }
+  }
+}

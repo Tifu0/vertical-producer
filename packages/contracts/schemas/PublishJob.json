@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "job_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "variant_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "social_account_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "scheduled_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "media": {
+          "type": "object",
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 300000000
+            },
+            "duration_sec": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 180
+            }
+          },
+          "required": ["sha256", "bytes", "duration_sec"],
+          "additionalProperties": false
+        },
+        "ai_label": {
+          "type": "boolean"
+        },
+        "platform": {
+          "type": "string",
+          "const": "youtube"
+        },
+        "executor": {
+          "type": "string",
+          "const": "local"
+        },
+        "local_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "made_for_kids": {
+          "type": "boolean",
+          "const": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "job_id",
+        "variant_id",
+        "social_account_id",
+        "scheduled_at",
+        "media",
+        "ai_label",
+        "platform",
+        "executor",
+        "local_path",
+        "title",
+        "description",
+        "made_for_kids"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "job_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "variant_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "social_account_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "scheduled_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "media": {
+          "type": "object",
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 300000000
+            },
+            "duration_sec": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 180
+            }
+          },
+          "required": ["sha256", "bytes", "duration_sec"],
+          "additionalProperties": false
+        },
+        "ai_label": {
+          "type": "boolean"
+        },
+        "platform": {
+          "type": "string",
+          "const": "instagram"
+        },
+        "executor": {
+          "type": "string",
+          "enum": ["cloud", "local"]
+        },
+        "r2_key": {
+          "type": "string",
+          "pattern": "^m\\/[a-f0-9]{32}\\.mp4$"
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 2200
+        },
+        "share_to_feed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "job_id",
+        "variant_id",
+        "social_account_id",
+        "scheduled_at",
+        "media",
+        "ai_label",
+        "platform",
+        "executor",
+        "r2_key",
+        "caption",
+        "share_to_feed"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "job_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "variant_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "social_account_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "scheduled_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "media": {
+          "type": "object",
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 300000000
+            },
+            "duration_sec": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 180
+            }
+          },
+          "required": ["sha256", "bytes", "duration_sec"],
+          "additionalProperties": false
+        },
+        "ai_label": {
+          "type": "boolean"
+        },
+        "platform": {
+          "type": "string",
+          "const": "tiktok"
+        },
+        "executor": {
+          "type": "string",
+          "enum": ["cloud", "local", "manual"]
+        },
+        "r2_key": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^m\\/[a-f0-9]{32}\\.mp4$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suggested_caption": {
+          "type": "string",
+          "maxLength": 2200
+        }
+      },
+      "required": [
+        "schema_version",
+        "job_id",
+        "variant_id",
+        "social_account_id",
+        "scheduled_at",
+        "media",
+        "ai_label",
+        "platform",
+        "executor",
+        "r2_key",
+        "suggested_caption"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "job_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "variant_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "social_account_id": {
+          "type": "string",
+          "pattern": "^[a-z]+_[a-z0-9_]{3,60}$"
+        },
+        "scheduled_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "media": {
+          "type": "object",
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 300000000
+            },
+            "duration_sec": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 180
+            }
+          },
+          "required": ["sha256", "bytes", "duration_sec"],
+          "additionalProperties": false
+        },
+        "ai_label": {
+          "type": "boolean"
+        },
+        "platform": {
+          "type": "string",
+          "const": "x"
+        },
+        "executor": {
+          "type": "string",
+          "const": "manual"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        }
+      },
+      "required": [
+        "schema_version",
+        "job_id",
+        "variant_id",
+        "social_account_id",
+        "scheduled_at",
+        "media",
+        "ai_label",
+        "platform",
+        "executor",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

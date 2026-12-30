@@ -12,7 +12,9 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "slop:check": "knip && jscpd",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm slop:check"
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm contracts:check && pnpm slop:check",
+    "contracts:build": "pnpm --filter @vs/contracts build && biome check --write packages/contracts/schemas",
+    "contracts:check": "pnpm contracts:build && git diff --exit-code packages/contracts/schemas"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

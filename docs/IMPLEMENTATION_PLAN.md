@@ -28,14 +28,10 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Incluye:** pnpm, TypeScript estricto, Vitest, Biome, `knip`, `jscpd`, reglas propias (`scripts/repo-rules.ts`) y CI en Windows y Linux.
 - **Cambio:** `pyproject.toml` y sus controles se crean en S1-09, con el primer módulo de Python. Antes solo habría configuración sin código.
 
-### S1-02 · Contratos y estados
+### S1-02 · Contratos y estados · Hecho
 
-- **Ya hecho:** esquemas, estados y sus tests. Faltan los JSON Schema generados y las secuencias con `fast-check`.
-- **Depende de:** S1-01.
-- **Archivos:** `packages/contracts/src/{common,disclosure,brief,manifest,qa,patch,publish,states,index}.ts`, `packages/contracts/schemas/*.json`, `scripts/build-schemas.ts`.
-- **Referencia:** `specs.md` §4 y §7.
-- **Antes:** `tests/contract/`: un caso válido y al menos uno inválido por regla cruzada; con `fast-check`, ninguna secuencia de eventos sale de un estado final y `decideDisclosure` nunca pierde una etiqueta al añadir hechos.
-- **Hecho:** `pnpm test -- packages/contracts` y `git diff --exit-code` después de `pnpm contracts:build`.
+- **Incluye:** esquemas Zod, máquinas de estado, JSON Schema generados y pruebas de propiedades con `fast-check`.
+- **Comprobación:** la CI regenera los JSON Schema y falla si no coinciden con los guardados.
 
 ### S1-03 · Base local y CLI mínima
 
