@@ -1,9 +1,13 @@
 import type { Transcript } from "../audio/transcribe.js";
+import type { Span } from "../ingest/chunks.js";
+import { type Section, toClip } from "./edits.js";
 
 type Words = Transcript["words"];
 
 /** Air left around a word when suggesting a cut. */
 const AIR_SEC = 0.1;
+/** A pause is only removed if at least this much goes: a shorter jump is seen more than it helps. */
+const MIN_REMOVED_SEC = 0.2;
 /** Whisper is not more precise than this. */
 const TOLERANCE_SEC = 0.02;
 
@@ -22,8 +26,8 @@ function around(words: Words, index: number): [number, number] {
 }
 
 /** The duration was approved in the manifest, so a bad cut is reported and never moved silently. */
-export function cutProblems(words: Words, inSec: number, outSec: number): string[] {
-  return Object.entries({ in_sec: inSec, out_sec: outSec }).flatMap(([name, at]) => {
+export function cutProblems(words: Words, edges: Readonly<Record<string, number>>): string[] {
+  return Object.entries(edges).flatMap(([name, at]) => {
     const index = words.findIndex((w) => at > w.start + TOLERANCE_SEC && at < w.end - TOLERANCE_SEC);
     const word = words[index];
     if (!word) return [];
@@ -32,8 +36,25 @@ export function cutProblems(words: Words, inSec: number, outSec: number): string
   });
 }
 
-/** Words of the section, timed from its start. */
-export const wordsBetween = (words: Words, inSec: number, outSec: number): Words =>
-  words
-    .filter((w) => (w.start + w.end) / 2 >= inSec && (w.start + w.end) / 2 < outSec)
-    .map((w) => ({ word: w.word, start: round(Math.max(0, w.start - inSec)), end: round(w.end - inSec) }));
+/** Pauses worth removing from a section, with some air left. Where a word was heard, nothing is removed. */
+export function pauses(words: Words, voice: readonly Span[], { start, end }: Span): Section["cuts"] {
+  return voice.flatMap((before, i) => {
+    const after = voice[i + 1];
+    if (!after || before.end < start || after.start > end) return [];
+    const [from_sec, to_sec] = [round(before.end + AIR_SEC), round(after.start - AIR_SEC)];
+    const heard = words.some((w) => w.start < to_sec && w.end > from_sec);
+    return heard || to_sec - from_sec < MIN_REMOVED_SEC ? [] : [{ from_sec, to_sec }];
+  });
+}
+
+/** Words that stay in the section, timed as they are heard in the finished clip. */
+export function wordsBetween(words: Words, section: Section, fps: number): Words {
+  const place = toClip(section, fps);
+  const removed = (at: number) => section.cuts.some((c) => at > c.from_sec && at < c.to_sec);
+  return words
+    .filter((w) => {
+      const middle = (w.start + w.end) / 2;
+      return middle >= section.in_sec && middle < section.out_sec && !removed(middle);
+    })
+    .map((w) => ({ word: w.word, start: round(place(w.start)), end: round(place(w.end)) }));
+}

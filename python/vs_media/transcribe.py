@@ -22,6 +22,10 @@ MADE_UP_CREDIT = "amara.org"
 # this without a word, and no pause between words did.
 SKIPPED_SEC = 1.5
 MARGIN_SEC = 0.2
+PAD_MS = 50
+# Voice separated by less than this is one stretch when looking for skipped sentences.
+JOIN_SEC = 0.4
+JOIN_PAD_SEC = 0.1
 TOLERANCE_SEC = 0.1
 
 Word = dict[str, Any]
@@ -50,11 +54,14 @@ def decode(audio: Path) -> np.ndarray:
 
 
 def speech_spans(audio: np.ndarray) -> list[Span]:
-    """Seconds in which there is a voice, according to the Silero detector that comes with faster-whisper."""
+    """Seconds in which there is a voice, according to the Silero detector that comes with faster-whisper.
+
+    Pauses of 0.2 s already count: with only the long ones, words after a short one came 0.5 s early.
+    """
     whisper_class()
     from faster_whisper.vad import VadOptions, get_speech_timestamps  # noqa: PLC0415
 
-    options = VadOptions(min_silence_duration_ms=500, speech_pad_ms=150)
+    options = VadOptions(min_silence_duration_ms=200, speech_pad_ms=PAD_MS)
     found = get_speech_timestamps(audio, options)
     return [(span["start"] / SAMPLE_RATE, span["end"] / SAMPLE_RATE) for span in found]
 
@@ -76,12 +83,28 @@ def listen(model: Any, audio: np.ndarray, language: str, offset: float = 0) -> t
     return found, words
 
 
-def start_with_voice(words: list[Word], spans: list[Span]) -> list[Word]:
-    """Whisper stretches the first word back over the pause: it cannot start before the voice it ends in."""
+def joined(spans: list[Span]) -> list[Span]:
+    """Join the voice across short pauses."""
+    stretches: list[Span] = []
+    for start, end in spans:
+        if stretches and start - stretches[-1][1] < JOIN_SEC:
+            stretches[-1] = (stretches[-1][0], end)
+        else:
+            stretches.append((start, end))
+    return [(max(0, start - JOIN_PAD_SEC), end + JOIN_PAD_SEC) for start, end in stretches]
+
+
+def fit_to_voice(words: list[Word], spans: list[Span]) -> list[Word]:
+    """Whisper stretches words over the pauses next to them: take off the part where nobody speaks."""
     settled = []
     for w in words:
-        voice = next((start for start, end in spans if start < w["end"] <= end + TOLERANCE_SEC), w["start"])
-        settled.append({**w, "start": max(w["start"], voice)})
+        shared = {span: min(span[1], w["end"]) - max(span[0], w["start"]) for span in spans}
+        heard = [span for span in spans if shared[span] > 0]
+        # The last one, because what is stretched is almost always the start of a sentence, unless it is
+        # only touched.
+        clear = [span for span in heard if shared[span] > TOLERANCE_SEC] or heard
+        start, end = clear[-1] if clear else (w["start"], w["end"])
+        settled.append({**w, "start": max(w["start"], start), "end": min(w["end"], end)})
     return settled
 
 
@@ -104,8 +127,8 @@ def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
     samples = decode(audio)
     found, words = listen(model, samples, language)
     spans = speech_spans(samples)
-    words = start_with_voice(words, spans)
-    for start, end in skipped(words, spans):
+    words = fit_to_voice(words, spans)
+    for start, end in skipped(words, joined(spans)):
         first = max(0, start - MARGIN_SEC)
         piece = samples[int(first * SAMPLE_RATE) : int((end + MARGIN_SEC) * SAMPLE_RATE)]
         _, again = listen(model, piece, language, first)
@@ -119,6 +142,7 @@ def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
             {"word": w["word"].strip(), "start": round(w["start"], 3), "end": round(w["end"], 3)}
             for w in words
         ],
+        "voice": [{"start": round(start, 3), "end": round(end, 3)} for start, end in spans],
         "speech": any(s.avg_logprob > SPEECH_LOGPROB and MADE_UP_CREDIT not in s.text.lower() for s in found),
     }
 

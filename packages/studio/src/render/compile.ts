@@ -3,6 +3,7 @@ import { extname, join } from "node:path";
 import type { VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
+import { TITLE_SEC } from "../clip/edits.js";
 import { type ClipScene, captionLift } from "../clip/layout.js";
 import { safePath } from "../paths.js";
 
@@ -143,9 +144,13 @@ export function compileScene(
 
 /** The captions of a clip, without a background: they are captured separately and go over the video. */
 export function compileCaptions(root: string, scene: ClipScene, words: Transcript["words"]): ProjectFile[] {
-  const { caption_text, duration_sec: duration } = scene;
+  const { caption_text, duration_sec: duration, hook_title: title } = scene;
   const chunks = chunkCaption(caption_text, duration, words);
-  return project(root, "clip_captions", { duration, chunks, lift: captionLift(scene) }, 0);
+  const titleEnd = TITLE_SEC * 1000;
+  // When something starts to move. Between these moments the captions are a still picture.
+  const moments = [...chunks.map((c) => c.start), ...(title ? [titleEnd] : [])];
+  const data = { duration, chunks, lift: captionLift(scene), title, titleEnd, moments };
+  return project(root, "clip_captions", data, 0);
 }
 
 function project(

@@ -98,10 +98,10 @@ def test_a_skipped_sentence_is_listened_to_again(monkeypatch):
     monkeypatch.setattr(transcribe, "speech_spans", lambda _: [(0, 3.8), (4, 7), (8, 9)])
     model = ForgetfulModel()
     result = transcribe.transcribe(model, "audio", "es")
-    assert model.heard == pytest.approx([10, 3.4])
+    assert model.heard == pytest.approx([10, 3.7], abs=0.001)
     assert result["words"] == [
         {"word": "Uno.", "start": 0.2, "end": 3.8},
-        {"word": "dos", "start": 4.3, "end": 6.6},
+        {"word": "dos", "start": 4.1, "end": 6.4},
         # It started in the pause: it is moved to where the voice is heard.
         {"word": "tres.", "start": 8, "end": 9},
     ]
@@ -115,7 +115,8 @@ def test_words_do_not_reach_into_a_pause():
 
 
 def test_a_word_heard_where_there_is_no_voice_keeps_its_time():
-    assert transcribe.fit_to_voice([word_dict("eh", 2.5, 2.8)], [(0, 2), (3, 4)]) == [word_dict("eh", 2.5, 2.8)]
+    quiet = [word_dict("eh", 2.5, 2.8)]
+    assert transcribe.fit_to_voice(quiet, [(0, 2), (3, 4)]) == quiet
 
 
 def test_short_silences_do_not_hide_a_skipped_sentence():
@@ -129,7 +130,8 @@ def test_the_voice_detector_finds_nothing_in_a_tone(tone):
 
 
 def test_silence_gives_an_empty_list(tone):
-    assert transcribe.transcribe(FakeModel([]), tone, "en") == {"text": "", "words": [], "voice": [], "speech": False}
+    nothing = {"text": "", "words": [], "voice": [], "speech": False}
+    assert transcribe.transcribe(FakeModel([]), tone, "en") == nothing
 
 
 def test_text_invented_over_music_does_not_count_as_speech(tone):

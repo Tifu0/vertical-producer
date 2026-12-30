@@ -79,7 +79,7 @@ export async function renderVariant(
     if (scene.renderer === "clip" && opened) {
       const { video, audio } = await renderClip(root, scene, fps, opened);
       videos.push(video);
-      voices.push({ file: audio, at, duration: scene.duration_sec });
+      voices.push({ file: audio, at, duration: mediaDuration(audio) });
     } else if (scene.renderer === "hyperframes" && take) {
       videos.push(await renderScene(root, scene, fps, take.words));
       voices.push({ file: take.wav, at, duration: take.duration });

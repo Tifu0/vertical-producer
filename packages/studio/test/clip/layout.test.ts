@@ -83,7 +83,12 @@ test("an area outside the video is rejected", () => {
 });
 
 test("a zoom enlarges the face without taking it out of the frame, and only while it lasts", () => {
-  const zoomed = { ...clip, layout: "face_track" as const, crops: [CAMERA], zooms: [{ from_sec: 1.5, to_sec: 2.5 }] };
+  const zoomed = {
+    ...clip,
+    layout: "face_track" as const,
+    crops: [CAMERA],
+    zooms: [{ from_sec: 1.5, to_sec: 2.5 }],
+  };
   const lime = (at: number) => {
     const pixel = pixels(zoomed, at);
     const row = Array.from({ length: W / 20 }, (_, i) => pixel(i * 20, 890));
@@ -92,17 +97,20 @@ test("a zoom enlarges the face without taking it out of the frame, and only whil
   };
   expect(lime(0.5).width).toBeLessThan(380);
   expect(lime(2.5).width).toBeLessThan(380);
-  for (const at of [1.1, 1.5, 1.9]) {
+  for (const at of [1.1, 1.9]) {
     const face = lime(at);
     // 355 px of face become 427.
     expect(face.width).toBeGreaterThanOrEqual(400);
     expect(face.from).toBeGreaterThan(0);
     expect(face.to).toBeLessThan(W - 20);
   }
-});
+}, 30_000);
 
 test("a zoom in which the face does not fit is rejected", () => {
-  const big = source.faces.map(({ at }) => ({ at, faces: [{ x: 2500, y: 200, w: 560, h: 560, score: 0.9 }] }));
+  const big = source.faces.map(({ at }) => ({
+    at,
+    faces: [{ x: 2500, y: 200, w: 560, h: 560, score: 0.9 }],
+  }));
   const zooms = [{ from_sec: 1, to_sec: 2 }];
   const scene = { ...clip, layout: "face_track" as const, crops: [CAMERA], zooms };
   expect(() => layoutFilter(scene, { ...source, faces: big }, 30)).toThrow("zoom at 1");

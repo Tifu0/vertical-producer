@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import type { ClipScene } from "../../src/clip/layout.js";
 import { renderClip } from "../../src/clip/render.js";
 import { ffmpeg, mediaDuration } from "../../src/ffmpeg.js";
+import type { Source } from "../../src/ingest/index.js";
 
 const REPO = join(import.meta.dirname, "../../../..");
 let root: string;
@@ -29,19 +30,26 @@ test("after two removed pauses the picture and the sound are still together", as
       { from_sec: 3, to_sec: 4.66 },
     ],
   };
-  const source = {
-    ...{ trust: "untrusted", sha256: scene.source_sha256, file, bytes: 0, modified_ms: 0, url: null },
-    ...{ title: "", rights: "own", rights_note: null, locale: "es", shots: [] },
+  const source: Source = {
+    ...{
+      trust: "untrusted" as const,
+      sha256: scene.source_sha256,
+      file,
+      bytes: 0,
+      modified_ms: 0,
+      url: null,
+    },
+    ...{ title: "", rights: "own" as const, rights_note: null, locale: "es" as const, shots: [] },
     ...{ duration_sec: 7, width: 320, height: 568 },
-  } as const;
-  const opened = { source: { ...source, shots: [] }, words: [], voice: [], faces: [] };
+  };
+  const opened = { source, words: [], voice: [], faces: [] };
   const { video, audio } = await renderClip(root, scene, 30, opened);
 
   const log = (input: string, filter: string[]) => ffmpeg(["-i", input, ...filter, "-f", "null", "-"]);
   const flash = /black_end:([\d.]+)/.exec(log(video, ["-vf", "crop=1080:400:0:0,blackdetect=d=0.2"]));
   const beep = /silence_end: ([\d.]+)/.exec(log(audio, ["-af", "silencedetect=n=-40dB:d=0.2"]));
-  // 5 - 0.5 of the start - 1.02 and 1.66 of the pauses.
-  expect(Number(flash?.[1])).toBeCloseTo(1.82, 1);
+  // 5 - 0.5 of the start - 31 and 50 frames of the pauses.
+  expect(Number(flash?.[1])).toBeCloseTo(1.8, 2);
   expect(Math.abs(Number(flash?.[1]) - Number(beep?.[1]))).toBeLessThan(0.05);
   expect(Math.abs(mediaDuration(video) - mediaDuration(audio))).toBeLessThan(0.02);
 }, 60_000);

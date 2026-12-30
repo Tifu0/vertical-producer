@@ -19,11 +19,30 @@
         paint-order: stroke fill;
         filter: drop-shadow(0 6px 10px rgb(0 0 0 / 45%));
       }
+
+      #title {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: 100%;
+        margin: 0;
+        padding: 14px 32px 18px;
+        border-radius: 24px;
+        background: var(--signal);
+        color: var(--ink);
+        font-weight: 900;
+        line-height: 1.05;
+        text-align: center;
+        text-wrap: balance;
+        translate: -50% 0;
+      }
     </style>
   </head>
   <body>
     <div id="root">
-      <div class="safe" id="captions"></div>
+      <div class="safe" id="captions"><p id="title" data-safe hidden></p></div>
     </div>
     <script src="data.js"></script>
     <script src="scene.js"></script>
@@ -31,6 +50,21 @@
       buildScene(() => {
         // In the stacked layouts the captions go up to the seam, so as not to cover the face.
         document.querySelector("#root").style.setProperty("--lift", `${scene.lift}px`);
+        if (scene.title) {
+          const title = document.querySelector("#title");
+          title.textContent = scene.title;
+          title.hidden = false;
+          shrinkToFit(title, 76, 200);
+          title.animate([{ transform: "scale(.7)" }, { transform: "scale(1.05)" }, { transform: "none" }], {
+            duration: 180,
+            fill: "both",
+          });
+          title.animate([{ visibility: "visible" }, { visibility: "hidden" }], {
+            delay: scene.titleEnd - 1,
+            duration: 1,
+            fill: "forwards",
+          });
+        }
         showChunks(document.querySelector("#captions"), {
           maxPx: 92,
           maxHeight: 210,

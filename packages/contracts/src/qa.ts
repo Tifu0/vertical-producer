@@ -17,6 +17,7 @@ export const QA_CHECKS = [
   "black_frames",
   "frozen_frames",
   "silence",
+  "visual_pace",
   "safe_zone",
   "banned_words",
   "no_url_in_x",

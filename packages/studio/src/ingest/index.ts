@@ -18,7 +18,7 @@ import type { Transcript, transcribe } from "../audio/transcribe.js";
 import { workspaceDir } from "../paths.js";
 import { moduleId } from "../python.js";
 import { sanitize } from "../sanitize.js";
-import { mergeChunks, planChunks } from "./chunks.js";
+import { mergeChunks, mergeVoice, planChunks, type Span } from "./chunks.js";
 import type { download } from "./download.js";
 import { type detectFaces, FaceSamples } from "./faces.js";
 import { outline } from "./outline.js";
@@ -56,6 +56,7 @@ export type IngestOptions = {
 };
 
 const sourcesDir = (root: string) => join(workspaceDir(root), "sources");
+type Heard = Pick<Transcript, "words" | "voice">;
 const oneLine = (text: string) => sanitize(text).replace(/\s+/g, " ").trim();
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 
@@ -109,28 +110,29 @@ async function openFile(ref: string) {
   return { file, sha256: await hashFile(file), title: basename(file, extname(file)) };
 }
 
-async function listen(root: string, folder: string, source: Source, tools: Tools) {
+async function listen(root: string, folder: string, source: Source, tools: Tools): Promise<Heard> {
   const engine = `${moduleId("transcribe")}-${source.locale}`;
   return cached(join(folder, `words-${engine}.json`), async () => {
-    const chunks: { start: number; end: number; words: Transcript["words"] }[] = [];
+    const chunks: (Span & Heard)[] = [];
     for (const { start, end } of planChunks(source.duration_sec)) {
-      const words = await cached(join(folder, `chunk-${engine}-${start}.json`), async () => {
+      const heard = await cached(join(folder, `chunk-${engine}-${start}.json`), async () => {
         const wav = join(folder, "speech.wav");
         try {
           extractSpeech(source.file, start, end, wav);
-          return (await tools.transcribe(root, wav, source.locale)).words;
+          const { words, voice } = await tools.transcribe(root, wav, source.locale);
+          return { words, voice };
         } finally {
           rmSync(wav, { force: true });
         }
       });
-      const inVideo = words.map((w) => ({
-        word: oneLine(w.word),
-        start: Math.round((w.start + start) * 1000) / 1000,
-        end: Math.round((w.end + start) * 1000) / 1000,
-      }));
-      chunks.push({ start, end, words: inVideo.filter((w) => w.word !== "") });
+      const inVideo = (span: Span) => ({
+        start: Math.round((span.start + start) * 1000) / 1000,
+        end: Math.round((span.end + start) * 1000) / 1000,
+      });
+      const words = heard.words.map((w) => ({ word: oneLine(w.word), ...inVideo(w) }));
+      chunks.push({ start, end, words: words.filter((w) => w.word !== ""), voice: heard.voice.map(inVideo) });
     }
-    return mergeChunks(chunks);
+    return { words: mergeChunks(chunks), voice: mergeVoice(chunks) };
   });
 }
 
@@ -150,7 +152,7 @@ export async function ingest(root: string, options: IngestOptions, tools: Tools)
     ...{ title: oneLine(title), rights, rights_note: rightsNote, locale, ...facts },
     shots: await cached(join(folder, "shots.json"), async () => findShots(file)),
   };
-  const words = await listen(root, folder, source, tools);
+  const { words } = await listen(root, folder, source, tools);
   await cached(join(folder, `faces-${moduleId("faces")}.json`), () => tools.detectFaces(root, file, facts));
 
   for (const name of readdirSync(folder).filter((n) => n.startsWith("outline-"))) rmSync(join(folder, name));
@@ -165,21 +167,26 @@ export async function ingest(root: string, options: IngestOptions, tools: Tools)
   return source;
 }
 
+/** The stored facts, without checking that the original is still there. */
+export function storedSource(root: string, sha256: string): Source {
+  const path = join(sourcesDir(root), Sha256.parse(sha256), "source.json");
+  if (!existsSync(path)) throw new Error(`video ${sha256.slice(0, 12)} is not ingested: use vs ingest`);
+  return Source.parse(readJson(path));
+}
+
 /** What `vs render` needs from an ingested video. Fails if the original is no longer the same file. */
 export function openSource(root: string, sha256: string) {
-  const folder = join(sourcesDir(root), Sha256.parse(sha256));
-  if (!existsSync(join(folder, "source.json")))
-    throw new Error(`video ${sha256.slice(0, 12)} is not ingested: use vs ingest`);
-  const source = Source.parse(readJson(join(folder, "source.json")));
+  const source = storedSource(root, sha256);
+  const folder = join(sourcesDir(root), sha256);
   const stat = statSync(source.file, { throwIfNoEntry: false });
   if (!stat) throw new Error(`video not found: ${source.file}`);
   if (stat.size !== source.bytes || stat.mtimeMs !== source.modified_ms)
     throw new Error(`${source.file} has changed since it was ingested: use vs ingest again`);
+  const words = join(folder, `words-${moduleId("transcribe")}-${source.locale}.json`);
+  if (!existsSync(words)) throw new Error("the video was ingested with another version: use vs ingest again");
   return {
     source,
-    words: readJson(
-      join(folder, `words-${moduleId("transcribe")}-${source.locale}.json`),
-    ) as Transcript["words"],
+    ...(readJson(words) as Heard),
     faces: FaceSamples.parse(readJson(join(folder, `faces-${moduleId("faces")}.json`))),
   };
 }

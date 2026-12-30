@@ -22,15 +22,15 @@ export async function captureCaptions(
   const total = Math.round(duration * fps);
   const entries = await withPage(async (page) => {
     await openProject(page, project);
-    const starts: number[] = await page.evaluate(() =>
-      (window as unknown as { SCENE: { chunks: { start: number }[] } }).SCENE.chunks.map((c) => c.start),
+    const moments: number[] = await page.evaluate(
+      () => (window as unknown as { SCENE: { moments: number[] } }).SCENE.moments,
     );
     const moving = Math.ceil((ENTRANCE_MS / 1000) * fps) + 1;
-    const firsts = starts.map((ms) => Math.round((ms / 1000) * fps));
-    const shown = firsts.flatMap((first, i) => {
-      const next = Math.min(firsts[i + 1] ?? total, total);
-      return Array.from({ length: Math.max(0, Math.min(moving, next - first)) }, (_, n) => first + n);
+    const frames = moments.flatMap((ms) => {
+      const first = Math.round((ms / 1000) * fps);
+      return Array.from({ length: moving }, (_, n) => first + n);
     });
+    const shown = [...new Set(frames)].filter((frame) => frame < total).sort((a, b) => a - b);
     const list: string[] = [];
     for (const [i, frame] of shown.entries()) {
       await page.evaluate(

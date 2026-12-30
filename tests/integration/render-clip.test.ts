@@ -50,7 +50,12 @@ beforeAll(async () => {
     root,
     { ref: video, rights: "own", rightsNote: null, locale: "es" },
     {
-      transcribe: async () => ({ text: "", words: [{ word: "prueba", start: 1, end: 2 }], voice: [], speech: true }),
+      transcribe: async () => ({
+        text: "",
+        words: [{ word: "prueba", start: 1, end: 2 }],
+        voice: [],
+        speech: true,
+      }),
       detectFaces: async () => [{ at: 1, faces: [{ x: 3400, y: 300, w: 200, h: 200, score: 0.9 }] }],
       download: () => Promise.reject(new Error("no network")),
     },

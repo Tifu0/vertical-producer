@@ -33,6 +33,11 @@ const Crop = z.strictObject({
   h: z.int().min(2),
 });
 
+/** Stretch in seconds of the source video, like `in_sec`. */
+const Stretch = z
+  .strictObject({ from_sec: z.number().min(0), to_sec: z.number().positive() })
+  .refine((s) => s.to_sec > s.from_sec, "ends before it starts");
+
 /** Section of an existing video. It keeps its audio, so there is no text for TTS. */
 const ClipScene = SceneBase.extend({
   renderer: z.literal("clip"),
@@ -41,6 +46,12 @@ const ClipScene = SceneBase.extend({
   out_sec: z.number().positive(),
   layout: z.enum(["face_track", "split_v", "screen_over_cam", "blur_fit"]),
   crops: z.array(Crop).max(2).default([]),
+  /** Pauses taken out of the section. `duration_sec` does not count them. */
+  cuts: z.array(Stretch).max(40).default([]),
+  /** Stretches seen closer, around the face. */
+  zooms: z.array(Stretch).max(20).default([]),
+  /** Shown at the top during the first seconds. */
+  hook_title: z.string().min(1).max(60).nullable().default(null),
   tts_spoken_text: z.null(),
 });
 
@@ -112,8 +123,16 @@ export const VariantManifest = z
     if (new Set(m.scenes.map((s) => s.id)).size !== m.scenes.length) fail(["scenes"], "duplicate scene id");
     m.scenes.forEach((s, i) => {
       if (s.renderer === "clip") {
-        if (Math.abs(s.out_sec - s.in_sec - s.duration_sec) > 0.05)
-          fail(["scenes", i, "duration_sec"], "does not match out_sec - in_sec");
+        const removed = s.cuts.reduce((sum, c) => sum + c.to_sec - c.from_sec, 0);
+        if (Math.abs(s.out_sec - s.in_sec - removed - s.duration_sec) > 0.05)
+          fail(["scenes", i, "duration_sec"], "does not match out_sec - in_sec - cuts");
+        for (const name of ["cuts", "zooms"] as const) {
+          const edges = [s.in_sec, ...s[name].flatMap((x) => [x.from_sec, x.to_sec]), s.out_sec];
+          if (edges.some((at, n) => at < (edges[n - 1] ?? 0)))
+            fail(["scenes", i, name], "must be in order, inside the section and without overlapping");
+        }
+        if (s.zooms.length > 0 && s.layout !== "face_track")
+          fail(["scenes", i, "zooms"], "only face_track can zoom");
         const need = s.layout === "split_v" || s.layout === "screen_over_cam" ? 2 : 0;
         if (s.crops.length < need) fail(["scenes", i, "crops"], `${s.layout} needs 2 crops`);
       }

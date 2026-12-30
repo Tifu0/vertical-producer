@@ -318,6 +318,59 @@
                   "additionalProperties": false
                 }
               },
+              "cuts": {
+                "default": [],
+                "maxItems": 40,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from_sec": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "to_sec": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": ["from_sec", "to_sec"],
+                  "additionalProperties": false
+                }
+              },
+              "zooms": {
+                "default": [],
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from_sec": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "to_sec": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": ["from_sec", "to_sec"],
+                  "additionalProperties": false
+                }
+              },
+              "hook_title": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "tts_spoken_text": {
                 "type": "null"
               }

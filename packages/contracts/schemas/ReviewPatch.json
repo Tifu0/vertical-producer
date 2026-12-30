@@ -37,7 +37,7 @@
               },
               "path": {
                 "type": "string",
-                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
+                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|cuts|zooms|hook_title|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
               },
               "value": {
                 "$ref": "#/$defs/__schema0"
@@ -58,7 +58,7 @@
               },
               "path": {
                 "type": "string",
-                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
+                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|cuts|zooms|hook_title|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
               },
               "value": {
                 "$ref": "#/$defs/__schema1"
@@ -79,7 +79,7 @@
               },
               "path": {
                 "type": "string",
-                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
+                "pattern": "^\\/(scenes\\/\\d+(\\/(duration_sec|caption_text|tts_spoken_text|template|template_vars\\/\\w+|media_assets|layout|crops|in_sec|out_sec|cuts|zooms|hook_title|sfx))?|scenes\\/-|audio\\/(music_track|music_ducking|tts\\/voice_id)|platform_copy\\/(youtube\\/(title|description)|instagram\\/caption|tiktok\\/caption|x\\/text))$"
               },
               "comment_id": {
                 "type": "string"

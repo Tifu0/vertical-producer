@@ -38,7 +38,12 @@ test("a track goes in normalized, without the trailing silence and with its regi
 }, 30_000);
 
 test("with a voice in either language it is not added", async () => {
-  const sung = async (_: string, locale: "es" | "en") => ({ text: "la", words: [], voice: [], speech: locale === "en" });
+  const sung = async (_: string, locale: "es" | "en") => ({
+    text: "la",
+    words: [],
+    voice: [],
+    speech: locale === "en",
+  });
   await expect(addTrack(dir, song("a.wav"), info, sung)).rejects.toThrow("seems to contain a voice");
   expect(listTracks(dir, {})).toEqual([]);
 }, 30_000);
