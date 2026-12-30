@@ -34,7 +34,12 @@ function installedPython(): Input["packages"] {
   }[];
   return list.map((p) => {
     const name = p.Name.toLowerCase().replaceAll("_", "-");
-    return { name, version: p.Version, license: fromPyPI(p.License), dev: !shipped.has(name) };
+    return {
+      name,
+      version: p.Version,
+      license: fromPyPI(p.License, `${name}@${p.Version}`),
+      dev: !shipped.has(name),
+    };
   });
 }
 

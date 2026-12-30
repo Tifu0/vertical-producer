@@ -42,7 +42,10 @@ const PYPI_NAMES: Record<string, string> = {
   "Apache 2.0": "Apache-2.0",
   "Apache Software License": "Apache-2.0",
 };
-export const fromPyPI = (license: string) => PYPI_NAMES[license] ?? license;
+/** «BSD License» no dice qué variante es, y la de cuatro cláusulas no vale: se anota tras leer su LICENSE. */
+const BSD_VARIANTS: Record<string, string> = { "colorama@0.4.6": "BSD-3-Clause" };
+export const fromPyPI = (license: string, id: string) =>
+  (license === "BSD License" ? BSD_VARIANTS[id] : PYPI_NAMES[license]) ?? license;
 
 /** Entiende «A OR B» y «A AND B». Ante cualquier otra expresión, no la da por buena. */
 function isAllowed(expression: string, allowed: readonly string[]): boolean {

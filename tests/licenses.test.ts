@@ -93,6 +93,8 @@ test("una excepción vale para una versión exacta", () => {
 });
 
 test("los nombres largos de PyPI se comparan como SPDX", () => {
-  expect(check(pkg("a", fromPyPI("MIT License")))).toEqual([]);
-  expect(check(pkg("b", fromPyPI("GNU General Public License v3 (GPLv3)")))).toHaveLength(1);
+  expect(check(pkg("a", fromPyPI("MIT License", "a@1")))).toEqual([]);
+  expect(check(pkg("b", fromPyPI("GNU General Public License v3 (GPLv3)", "b@1")))).toHaveLength(1);
+  expect(check(pkg("colorama", fromPyPI("BSD License", "colorama@0.4.6")))).toEqual([]);
+  expect(check(pkg("otro", fromPyPI("BSD License", "otro@1")))).toHaveLength(1);
 });
