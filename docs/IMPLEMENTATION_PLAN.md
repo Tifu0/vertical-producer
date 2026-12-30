@@ -192,12 +192,12 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Change to the contract:** today a manifest has a single voice. It becomes one per speaker; the videos already made remain valid.
 - **Done:** a two-character script produces its audio with the right voice on each line.
 
-### S2-13 · 3D scenes (Stories)
+### S2-13 · 3D scenes (Stories) · Done
 
 - **Depends on:** S2-12.
-- **Files:** `compositions/story_3d/`, `packages/studio/src/render/compile.ts`, `assets/models/`, `config/license-policy.json`.
-- **Before:** the same frame is identical in any order; the mouth moves only while its character speaks; captions do not cover the face of the speaker; a model without a license record fails.
-- **Needs your approval in the PR:** allowing CC0 for 3D models. Today the policy only admits it for effects and music.
+- **Files:** `compositions/story_3d/`, `packages/studio/src/render/compile.ts`.
+- **Before:** the same frame is identical in any order; the mouth moves only while its character speaks; captions do not cover the face of the speaker.
+- **Change:** the characters are built in code (S2-11), so there are no model files and no license exception to approve.
 - **Done:** a 45 s story with two characters, two sets and QA passed.
 
 ### S2-14 · Story batches (Stories)
