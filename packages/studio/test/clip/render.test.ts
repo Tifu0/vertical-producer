@@ -91,9 +91,9 @@ test("an insert covers the picture only during its frames", async () => {
 }, 60_000);
 
 test("the blurred video of a late insert does not fill the memory", () => {
-  const graph = `[0:v]null[a];${blurBehind("a", "b", 600, 30)}`;
-  const video = ["-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=30:d=21"];
+  const graph = `[0:v]null[a];${blurBehind("a", "b", 400, 15)}`;
+  const video = ["-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=30:d=14"];
   const log = ffmpeg(["-benchmark", ...video, "-filter_complex", graph, "-map", "[b]", "-f", "null", "-"]);
-  // Keeping the 600 frames before it would take about 1.9 GB.
-  expect(Number(/maxrss=(\d+)/.exec(log)?.[1])).toBeLessThan(1_000_000);
+  // Keeping the 400 frames before it would take about 1.3 GB.
+  expect(Number(/maxrss=(\d+)/.exec(log)?.[1])).toBeLessThan(800_000);
 }, 60_000);
