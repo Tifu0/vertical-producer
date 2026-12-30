@@ -33,14 +33,10 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Incluye:** esquemas Zod, máquinas de estado, JSON Schema generados y pruebas de propiedades con `fast-check`.
 - **Comprobación:** la CI regenera los JSON Schema y falla si no coinciden con los guardados.
 
-### S1-03 · Base local y CLI mínima
+### S1-03 · Base local y CLI mínima · Hecho
 
-- **Ya hecho:** las dos migraciones y sus tests de restricciones. Falta la CLI.
-- **Depende de:** S1-02.
-- **Archivos:** `packages/contracts/migrations/{local,cloud}/0001_init.sql`, `packages/studio/src/{cli,db,lock,paths,sanitize,exec}.ts`.
-- **Referencia:** `specs.md` §5. `node:sqlite`, sin dependencia añadida.
-- **Antes:** no puede haber dos ganadoras por idioma; un batch aprobado exige ganadora; migrar dos veces no cambia nada; dos procesos no obtienen el bloqueo a la vez; una ruta con `..` o un enlace simbólico se rechaza; `sanitize` elimina caracteres invisibles.
-- **Hecho:** `vs db migrate && vs doctor --json` en Windows y Linux.
+- **Incluye:** `vs db migrate` y `vs doctor [--json]`, con las migraciones en una transacción y la base protegida frente a versiones más nuevas.
+- **Cambio:** cada pieza se crea con su primer uso real. El bloqueo de trabajos pesados y las rutas seguras pasan a S1-05; la limpieza de texto externo, a S2-03.
 
 ### S1-04 · Política de licencias en la CI
 
@@ -53,9 +49,9 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 ### S1-05 · Máster y medición
 
 - **Depende de:** S1-03.
-- **Archivos:** `packages/studio/src/master/{measure,encode,mix}.ts`.
+- **Archivos:** `packages/studio/src/master/{measure,encode,mix}.ts`, `packages/studio/src/lock.ts` y rutas seguras en `paths.ts`.
 - **Referencia:** receta de `specs.md` §8.6. Ideas de mezcla de [FableCut](https://github.com/ronak-create/FableCut) (MIT) y [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (MIT), sin copiar código.
-- **Antes:** clips creados con `lavfi`: audio muy bajo, muy alto, mono y a 44,1 kHz; vídeo 16:9 y 4:3; analizador de cajas MP4 con `moov` al final y con `elst`.
+- **Antes:** dos procesos no obtienen el bloqueo a la vez; una ruta con `..` o un enlace simbólico se rechaza; clips creados con `lavfi`: audio muy bajo, muy alto, mono y a 44,1 kHz; vídeo 16:9 y 4:3; analizador de cajas MP4 con `moov` al final y con `elst`.
 - **Hecho:** todos salen a -16 ± 1 LUFS, 1080×1920, `moov` primero y sin _edit lists_. **[PC]** repetido con FFmpeg 9.1.
 
 ### S1-06 · Render con HyperFrames sin GSAP
@@ -135,7 +131,7 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Depende de:** S1-09.
 - **Archivos:** `packages/studio/src/ingest/{index,download,chunks}.ts`, `python/vs_media/{scenes,faces}.py`.
 - **Referencia:** troceo de [AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) (MIT: 1200 s con 60 s de solape); [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) (BSD-3); YuNet de [opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT).
-- **Antes:** sin `--rights` no arranca; el original conserva su hash; la segunda ingesta usa la caché; una palabra en el solape no se duplica.
+- **Antes:** `sanitize` elimina caracteres invisibles, de control y de dirección; sin `--rights` no arranca; el original conserva su hash; la segunda ingesta usa la caché; una palabra en el solape no se duplica.
 - **Hecho:** **[PC]** un vídeo de 20 min transcrito, con tiempo anotado. En el PC hay dos copias de yt-dlp: `vs doctor` debe usar la más reciente y avisar.
 
 ### S2-04 · Inspección segura de productos (Modo B)
