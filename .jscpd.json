@@ -4,5 +4,5 @@
   "reporters": ["console"],
   "gitignore": true,
   "format": ["typescript", "javascript", "python"],
-  "path": ["packages", "scripts"]
+  "path": ["packages", "scripts", "python"]
 }

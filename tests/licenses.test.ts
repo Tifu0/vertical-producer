@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Asset, checkLicenses, type Input, policy } from "../scripts/license-rules.js";
+import { type Asset, checkLicenses, fromPyPI, type Input, policy } from "../scripts/license-rules.js";
 
 const SHA = "a".repeat(64);
 const clean: Input = {
@@ -90,4 +90,9 @@ test("una excepción vale para una versión exacta", () => {
   expect(checkLicenses({ ...clean, ...pkg("raro", "LGPL-3.0") }, withException)).toEqual([]);
   const newer = [{ name: "raro", version: "2.0.0", license: "LGPL-3.0", dev: false }];
   expect(checkLicenses({ ...clean, packages: newer }, withException)).toHaveLength(1);
+});
+
+test("los nombres largos de PyPI se comparan como SPDX", () => {
+  expect(check(pkg("a", fromPyPI("MIT License")))).toEqual([]);
+  expect(check(pkg("b", fromPyPI("GNU General Public License v3 (GPLv3)")))).toHaveLength(1);
 });

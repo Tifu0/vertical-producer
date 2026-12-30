@@ -1,7 +1,7 @@
 import { execFileSync, execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { type Asset, checkLicenses, type Input, policy } from "./license-rules.js";
+import { type Asset, checkLicenses, fromPyPI, type Input, policy } from "./license-rules.js";
 
 type PnpmLicenses = Record<string, { name: string; versions: string[] }[]>;
 
@@ -18,7 +18,28 @@ function installed(scope: "--prod" | "--dev"): Input["packages"] {
   );
 }
 
+const uv = (args: string[]) =>
+  execFileSync("uv", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+
+function installedPython(): Input["packages"] {
+  const shipped = new Set(
+    [...uv(["export", "--locked", "--no-dev", "--no-hashes", "--no-header"]).matchAll(/^([\w.-]+)==/gm)].map(
+      (match) => match[1],
+    ),
+  );
+  const list = JSON.parse(uv(["run", "--locked", "pip-licenses", "--from=mixed", "--format=json"])) as {
+    Name: string;
+    Version: string;
+    License: string;
+  }[];
+  return list.map((p) => {
+    const name = p.Name.toLowerCase().replaceAll("_", "-");
+    return { name, version: p.Version, license: fromPyPI(p.License), dev: !shipped.has(name) };
+  });
+}
+
 const lockedNames = [
+  ...readFileSync("uv.lock", "utf8").matchAll(/^name = "(.+)"$/gm),
   ...readFileSync("pnpm-lock.yaml", "utf8").matchAll(/^ {2}'?((?:@[\w.-]+\/)?[\w.-]+)@[^:]+:/gm),
 ].map((match) => match[1] ?? "");
 
@@ -33,7 +54,7 @@ const assetFiles = Object.fromEntries(
 
 if (lockedNames.length === 0) throw new Error("no se ha podido leer pnpm-lock.yaml");
 
-const packages = [...installed("--prod"), ...installed("--dev")];
+const packages = [...installed("--prod"), ...installed("--dev"), ...installedPython()];
 const problems = checkLicenses(
   {
     packages,

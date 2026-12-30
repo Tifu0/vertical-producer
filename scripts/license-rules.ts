@@ -36,6 +36,14 @@ function isBanned(name: string, banned: readonly string[]): boolean {
   );
 }
 
+/** Muchos paquetes de PyPI declaran el nombre largo de la licencia en vez de su identificador SPDX. */
+const PYPI_NAMES: Record<string, string> = {
+  "MIT License": "MIT",
+  "Apache 2.0": "Apache-2.0",
+  "Apache Software License": "Apache-2.0",
+};
+export const fromPyPI = (license: string) => PYPI_NAMES[license] ?? license;
+
 /** Entiende «A OR B» y «A AND B». Ante cualquier otra expresión, no la da por buena. */
 function isAllowed(expression: string, allowed: readonly string[]): boolean {
   return expression

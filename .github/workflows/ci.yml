@@ -24,5 +24,6 @@ jobs:
       - name: Instalar FFmpeg
         run: ${{ runner.os == 'Windows' && 'choco install ffmpeg -y --no-progress' || 'sudo apt-get update -q && sudo apt-get install -yq ffmpeg' }}
       - run: npm install -g pnpm@10.28.0
+      - run: pipx install uv==0.11.32
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify

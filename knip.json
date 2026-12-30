@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
+  "ignoreBinaries": ["uv"],
   "workspaces": {
     "packages/studio": {
       "entry": ["test/hold-lock.ts"]
