@@ -38,13 +38,10 @@ Conviene empezar las altas de cuentas durante el sprint 2, porque no dependen de
 - **Incluye:** `vs db migrate` y `vs doctor [--json]`, con las migraciones en una transacción y la base protegida frente a versiones más nuevas.
 - **Cambio:** cada pieza se crea con su primer uso real. El bloqueo de trabajos pesados y las rutas seguras pasan a S1-05; la limpieza de texto externo, a S2-03.
 
-### S1-04 · Política de licencias en la CI
+### S1-04 · Política de licencias en la CI · Hecho
 
-- **Depende de:** S1-01.
-- **Archivos:** `config/license-policy.json`, `scripts/check-licenses.ts`, `assets/licenses.json`, `THIRD_PARTY_NOTICES.md`.
-- **Referencia:** `pnpm licenses list --json` y `pip-licenses` (MIT).
-- **Antes:** un proyecto de prueba con `kokoro-onnx`, otro con `ultralytics`, una composición con `gsap` y un recurso sin entrada. Los cuatro deben fallar indicando el nombre.
-- **Hecho:** `pnpm licenses:check` detecta los cuatro casos y pasa en `main`.
+- **Incluye:** `config/license-policy.json` y `pnpm licenses:check`: licencias instaladas, nombres bloqueados en `pnpm-lock.yaml`, GSAP en composiciones y recursos sin entrada o con otro hash.
+- **Pendiente en otras tareas:** PyPI con `uv.lock` (S1-09), `gitleaks` y vulnerabilidades (S4-03), y `THIRD_PARTY_NOTICES.md` cuando se copie el primer código ajeno.
 
 ### S1-05 · Máster y medición
 
