@@ -12,6 +12,18 @@ function runTool(tool: "ffmpeg" | "ffprobe", args: readonly string[]) {
 export const ffmpeg = (args: readonly string[]): string =>
   runTool("ffmpeg", ["-hide_banner", "-nostdin", "-nostats", ...args]).stderr;
 
+/** For small outputs that are read without a file in between, such as a frame. */
+export function ffmpegBytes(args: readonly string[]): Buffer {
+  const command = ["-v", "error", "-nostdin", ...args];
+  const { error, status, stdout, stderr } = spawnSync("ffmpeg", command, {
+    maxBuffer: 64 * 1024 ** 2,
+    windowsHide: true,
+  });
+  if (error) throw error;
+  if (status !== 0) throw new Error(`ffmpeg failed: ${stderr.toString().trim()}`);
+  return stdout;
+}
+
 export const ffprobe = (file: string): string =>
   runTool("ffprobe", ["-v", "error", "-show_streams", "-show_format", "-of", "json", file]).stdout;
 

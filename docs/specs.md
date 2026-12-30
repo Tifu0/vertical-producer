@@ -81,10 +81,14 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 1. `vs ingest <path|url> --rights own|licensed|permission`. Without `--rights` there is no ingest. A local path is read in read-only mode and is not copied, so moving or editing the original forces another ingest. A URL is downloaded once with `yt-dlp`. Everything is stored in `workspace/sources/<sha256>`.
 2. `faster-whisper` times every word. Videos over 30 min: 1200 s chunks with 60 s of overlap, joined at the longest pause of the overlap, where a small timing difference cannot repeat or lose a word. Whisper `small` skips whole sentences of long recordings (5 of 111 in the test) and stretches words back over pauses. Silero, which comes with faster-whisper, says where there is a voice: any stretch of more than 1.5 s without words is transcribed again, and no word starts before its voice. **Measured** on the PC with a clean synthetic voice; with noise or several people the threshold may need another value.
 3. FFmpeg marks the shot changes. YuNet (MIT) locates the faces at 2 fps, on `onnxruntime`.
-4. The agent reads **only the transcript**, in the `outline-N.json` files: one line per sentence with its time, up to 40 KB per file. It proposes three sections with different angles. If a cut is ambiguous, it requests `vs sheet --at 12.5`, which returns a PNG contact sheet.
+4. The agent reads **only the transcript**, in the `outline-N.json` files: one line per sentence with its time, up to 40 KB per file. It proposes three sections with different angles. If a cut is ambiguous, it requests `vs sheet <sha256> --at 12.5`, which returns a PNG contact sheet.
 5. `vs render` cuts, reframes and adds captions.
 
-Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_cam` (screen on top, camera below) and `blur_fit`. For dual 3840×1080 recordings the origin of each area is set with `crop`, without detection.
+Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_cam` (screen on top, camera below) and `blur_fit`. `crops` gives the area of each part, in pixels of the original: first the screen or upper part, then the camera. In `face_track` a single area limits where the face is looked for. A dual 3840×1080 recording always needs them: detection does not tell the screen from the camera.
+
+The captions of a clip are photographed from the same templates with transparency and FFmpeg places them over the video. Rendering the whole clip in the browser would take several minutes per variant.
+
+A cut that splits a word stops `vs render` before rendering and says which seconds are valid: the approved duration is never changed silently.
 
 ### 3.2 Mode B · `zero_source`
 

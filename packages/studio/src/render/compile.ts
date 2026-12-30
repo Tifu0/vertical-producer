@@ -3,6 +3,7 @@ import { extname, join } from "node:path";
 import type { VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
+import type { ClipScene } from "../clip/layout.js";
 import { safePath } from "../paths.js";
 
 export type HyperframesScene = Extract<VariantManifest["scenes"][number], { renderer: "hyperframes" }>;
@@ -97,9 +98,25 @@ export function compileScene(
     chunks: chunkCaption(scene.caption_text, scene.duration_sec, words),
     media: media.map((file) => file.name),
   };
+  return [...project(root, scene.template, data, fps), ...media];
+}
+
+/** The captions of a clip, without a background: they are captured separately and go over the video. */
+export function compileCaptions(root: string, scene: ClipScene, words: Transcript["words"]): ProjectFile[] {
+  const { caption_text, duration_sec: duration } = scene;
+  const chunks = chunkCaption(caption_text, duration, words);
+  return project(root, "clip_captions", { duration, chunks }, 0);
+}
+
+function project(
+  root: string,
+  template: string,
+  data: { duration: number; [key: string]: unknown },
+  fps: number,
+): ProjectFile[] {
   const compositions = join(root, "compositions");
-  const html = readFileSync(join(compositions, scene.template, "index.html"), "utf8")
-    .replace("{{duration}}", String(scene.duration_sec))
+  const html = readFileSync(join(compositions, template, "index.html"), "utf8")
+    .replace("{{duration}}", String(data.duration))
     .replace("{{fps}}", String(fps));
   return [
     { name: "index.html", data: Buffer.from(html) },
@@ -109,6 +126,5 @@ export function compileScene(
       data: readFileSync(join(compositions, "shared", name)),
     })),
     { name: "archivo.woff2", data: readFileSync(join(root, "assets", "fonts", "archivo.woff2")) },
-    ...media,
   ];
 }
