@@ -16,6 +16,8 @@ SAMPLE_RATE = 16_000
 # Whisper inventa texto sobre la música, pero con menos confianza que con una voz real. Medido en S1-10
 # con MODEL: la mejor pista sin voz da -0,70 y la peor mezcla con voz, -0,62.
 SPEECH_LOGPROB = -0.66
+# Subtitle credits Whisper learned from its training data and repeats over plain music, sometimes confidently.
+MADE_UP_CREDIT = "amara.org"
 
 
 def whisper_class() -> Any:
@@ -55,7 +57,7 @@ def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
             for s in found
             for w in s.words
         ],
-        "speech": any(s.avg_logprob > SPEECH_LOGPROB for s in found),
+        "speech": any(s.avg_logprob > SPEECH_LOGPROB and MADE_UP_CREDIT not in s.text.lower() for s in found),
     }
 
 

@@ -82,6 +82,13 @@ def test_texto_inventado_sobre_musica_no_cuenta_como_voz(tone):
     assert transcribe.transcribe(FakeModel([made_up]), tone, "es")["speech"] is False
 
 
+def test_known_whisper_credits_are_not_speech_even_when_confident(tone):
+    credit = SimpleNamespace(
+        avg_logprob=-0.3, text=" Subtítulos realizados por la comunidad de Amara.org", words=[]
+    )
+    assert transcribe.transcribe(FakeModel([credit]), tone, "es")["speech"] is False
+
+
 def test_main_escribe_json(tone, monkeypatch, capsys):
     model = FakeModel([SimpleNamespace(avg_logprob=-0.3, text=" Sí.", words=[word(" Sí.", 0, 1)])])
     monkeypatch.setattr(transcribe, "load_model", lambda _: model)
