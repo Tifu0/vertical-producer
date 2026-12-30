@@ -86,17 +86,26 @@ function gestureTimes(scene: HyperframesScene, count: number, words: Transcript[
   });
 }
 
-/** A tap that is seen is also heard. They are not in the manifest because their moment depends on the voice. */
+/** Millisecond at which the camera goes to `focus`: after the last photo has been seen whole. */
+function focusTime(scene: HyperframesScene, tapTimes: number[]): number | null {
+  if (scene.template_vars.focus === undefined) return null;
+  const since = tapTimes.at(-1) ?? 0;
+  return Math.round(since + Math.min(1100, (scene.duration_sec * 1000 - since) * 0.6));
+}
+
+/** A tap or a zoom that is seen is also heard. They are not in the manifest because their moment depends on the voice. */
 export function gestureSounds(scene: HyperframesScene, words: Transcript["words"]) {
   const { taps } = scene.template_vars;
-  if (typeof taps !== "string") return [];
-  const gestures = taps.split(",").map((tap) => tap.trim());
-  const times = gestureTimes(scene, gestures.length, words).map((ms) => ms / 1000);
-  return gestures.flatMap((tap, i) => {
-    const at = times[i] ?? 0;
-    const change = { asset: "assets/sfx/whoosh.wav", at, gainDb: -12 };
-    return tap === "-" ? [change] : [{ asset: "assets/sfx/tap.wav", at, gainDb: -6 }, change];
-  });
+  const gestures = typeof taps === "string" ? taps.split(",").map((tap) => tap.trim()) : [];
+  const times = gestureTimes(scene, gestures.length, words);
+  const whoosh = (ms: number) => ({ asset: "assets/sfx/whoosh.wav", at: ms / 1000, gainDb: -12 });
+  const sounds = times.flatMap((ms, i) =>
+    gestures[i] === "-"
+      ? [whoosh(ms)]
+      : [{ asset: "assets/sfx/tap.wav", at: ms / 1000, gainDb: -6 }, whoosh(ms)],
+  );
+  const zoom = focusTime(scene, times);
+  return zoom === null ? sounds : [...sounds, whoosh(zoom)];
 }
 
 /** Groups of up to 5 words that do not cross sentences and appear when they are heard. */
@@ -194,12 +203,14 @@ export function compileScene(
     if (!IMAGE.test(extname(path))) throw new Error(`${scene.id}: ${path} is not a supported image`);
     return { name: `media-${i}${extname(path)}`, data: readFileSync(safePath(root, path)) };
   });
+  const tapTimes = gestureTimes(scene, gestures, words);
   const data = {
     duration: scene.duration_sec,
     vars: vars.data,
     chunks: chunkCaption(scene.caption_text, scene.duration_sec, words),
     media: media.map((file) => file.name),
-    tapTimes: gestureTimes(scene, gestures, words),
+    tapTimes,
+    focusTime: focusTime(scene, tapTimes),
     ...(scene.template === "story_3d" && { story: storyData(scene, story, words) }),
   };
   const engine = scene.template === "story_3d" ? storyFiles(root, scene, story) : [];

@@ -55,7 +55,7 @@ No filter detects every injection. The defence that counts is that, even if the 
 - **At rest:** AES-256-GCM with the row and field authenticated.
 - **OAuth:** single-use `state`, PKCE where the platform supports it, and exact redirect.
 - **Logs:** a single logger that replaces tokens, `Authorization` headers and URL parameters. A test introduces a decoy token and looks for traces of it in logs, errors, the database and `--dry-run`.
-- **Git:** `gitleaks` (MIT) on every PR. `workspace/` ignored.
+- **Git:** `gitleaks` (MIT) reads the whole history on every PR. A finding that is a deliberate test case goes in `.gitleaksignore` by its fingerprint. `workspace/` ignored.
 - **If there is a leak:** `vs publish pause --all`, revoke on the platform, change the key with `vs keys rotate` and reconnect.
 
 ### 3.4 Publishing wrongly or twice
@@ -85,7 +85,16 @@ No filter detects every injection. The defence that counts is that, even if the 
 
 ### 3.7 Software and model licenses
 
-The full list is in `AGENTS.md`. Specific traps we have already found:
+CI applies [`config/license-policy.json`](../config/license-policy.json) to npm, PyPI, fonts, music and effects. The blocked packages and the exceptions are listed there and only there. **Code and weights are reviewed separately**, and models are reviewed by hand.
+
+- **Allowed:** MIT, Apache-2.0, BSD-2, BSD-3 and their permissive equivalents. CC0 for sound effects and music. OFL-1.1 **only** for fonts. MPL-2.0 only for development tools that are not distributed.
+- **Blocked:** GPL, AGPL, CC BY-NC, PolyForm, no license file, and any license not on the list. LGPL needs an exception.
+- **Blocked models:** XTTS-v2, F5-TTS, MusicGen, OmniVoice, Fish S2 Pro, Voxtral TTS, InsightFace detectors.
+- **FFmpeg:** only the system binary, as a separate process.
+- **Exceptions:** an entry in the policy with package, version, license, use, reason and date, approved by Germán in the PR. GSAP may request one if something too useful to miss appears.
+- **Copied code:** its copyright notice goes in `THIRD_PARTY_NOTICES.md`.
+
+Specific traps we have already found:
 
 | Trap                                                                                                 | Control                                                                          |
 | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -123,9 +132,9 @@ In a promotion of your own app, the text must make clear that it is yours or tha
 | npm, PyPI and asset licenses                         | `pnpm licenses list --json`, `pip-licenses` and `scripts/check-licenses.ts` |
 | Blocked names in lockfiles, imports and compositions | `scripts/check-licenses.ts`                                                 |
 | Secrets                                              | `gitleaks`                                                                  |
-| Vulnerabilities                                      | `pnpm audit --prod` and `osv-scanner`                                       |
+| Vulnerabilities                                      | Not in CI yet. `pnpm audit --prod` by hand                                  |
 | Contracts and transitions                            | `vitest` with `fast-check`                                                  |
-| Hostile tests                                        | `tests/contract/injection`                                                  |
+| Hostile tests                                        | `vitest` with `tests/fixtures/injection`                                    |
 
 ### Before rendering
 

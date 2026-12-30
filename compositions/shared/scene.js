@@ -36,28 +36,35 @@ const keyWord = (words) => {
   return size(words[top].text) > 4 ? top : -1;
 };
 
-/**
- * Turns the line into words that pop when they are spoken. It only uses transform and opacity, so that the line
- * is measured once and does not move.
- */
-const popWords = (line, words) => {
+/** Pixels that a word can grow on each side. Lines that pop leave this padding. */
+const POP_PX = 24;
+
+/** Splits the line into words, before measuring it. */
+const splitWords = (line, words) => {
   const key = keyWord(words);
   line.replaceChildren(
-    ...words.flatMap(({ text, start }, i) => {
+    ...words.flatMap(({ text }, i) => {
       const span = document.createElement("span");
       span.className = i === key ? "word key" : "word";
       span.textContent = text;
-      span.animate(
-        [
-          { opacity: 0.28, transform: "none" },
-          { opacity: 1, transform: "translateY(-6px) scale(1.16)", offset: 0.45 },
-          { opacity: 1, transform: "none" },
-        ],
-        { delay: start, duration: 200, easing: "ease-out", fill: "both" },
-      );
       return [span, " "];
     }),
   );
+};
+
+/** Each word pops when it is spoken. It only uses transform and opacity, so that the line does not move. */
+const popWords = (line, words) => {
+  for (const [i, span] of line.querySelectorAll(".word").entries()) {
+    const scale = Math.min(1.16, 1 + (2 * POP_PX) / span.offsetWidth);
+    span.animate(
+      [
+        { opacity: 0.28, transform: "none" },
+        { opacity: 1, transform: `translateY(-6px) scale(${scale})`, offset: 0.45 },
+        { opacity: 1, transform: "none" },
+      ],
+      { delay: words[i].start, duration: 200, easing: "ease-out", fill: "both" },
+    );
+  }
 };
 
 /** Shows the word groups one after another inside `container`. With `pop`, each word stands out when it is spoken. */
@@ -67,9 +74,10 @@ window.showChunks = (container, { maxPx, maxHeight, enter, pop = false }) => {
     line.className = "line";
     line.dataset.safe = "";
     line.textContent = text;
-    if (pop) popWords(line, words);
+    if (pop) splitWords(line, words);
     container.append(line);
     shrinkToFit(line, maxPx, maxHeight);
+    if (pop) popWords(line, words);
     line.animate(enter, { delay: start, duration: 180, easing: "cubic-bezier(.2, .9, .3, 1)", fill: "both" });
     if (end < totalMs)
       line.animate([{ visibility: "visible" }, { visibility: "hidden" }], {
