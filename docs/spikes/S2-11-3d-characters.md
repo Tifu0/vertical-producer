@@ -8,11 +8,11 @@ Measured on 2026-12-30 with HyperFrames 0.10.82 and Three.js 0.188.0 (MIT). The 
 
 Cloud container with 4 cores, `--no-browser-gpu`, two workers:
 
-| Stretch         | Lighting                       | Seconds per second of video | Peak memory |
-| --------------- | ------------------------------ | --------------------------- | ----------- |
-| Whole scene     | Standard material, shadows     | 33 and 34                   | 1.5 GB      |
-| Seconds 4 to 6  | Standard material, shadows     | 20                          | 1.4 GB      |
-| Seconds 4 to 6  | Lambert material, same shadows | 16                          | 1.4 GB      |
+| Stretch        | Lighting                       | Seconds per second of video | Peak memory |
+| -------------- | ------------------------------ | --------------------------- | ----------- |
+| Whole scene    | Standard material, shadows     | 33 and 34                   | 1.5 GB      |
+| Seconds 4 to 6 | Standard material, shadows     | 20                          | 1.4 GB      |
+| Seconds 4 to 6 | Lambert material, same shadows | 16                          | 1.4 GB      |
 
 A 45 s story would take about 25 minutes there. The 2D templates take 2.1 to 2.5 s per second of video on the same kind of machine.
 
