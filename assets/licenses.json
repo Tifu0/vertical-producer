@@ -4,5 +4,17 @@
     "source": "https://www.npmjs.com/package/@fontsource-variable/archivo/v/6.0.1",
     "sha256": "39e5ac09cbca157a9ae3551dcb5423fdc78967238dd0caff002ea7a32f32ad82",
     "added": "2026-12-30"
+  },
+  "sfx/tap.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "a204f55c364de7a261b9fa802cbb9ffac7949b44ac9fc07a8e1a5fbac619c339",
+    "added": "2026-12-30"
+  },
+  "sfx/whoosh.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "6b9d99e8c65002230c35e70097d1c8f27d7b561b87fb01a5883bef00cb85b5f4",
+    "added": "2026-12-30"
   }
 }

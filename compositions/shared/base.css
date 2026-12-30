@@ -49,3 +49,8 @@ body {
   margin: 0;
   text-wrap: balance;
 }
+
+/* Without inline-block, transform has no effect on a word. */
+.word {
+  display: inline-block;
+}

@@ -12,6 +12,7 @@ import { type Cue, mixScenes } from "../master/mix.js";
 import { safePath } from "../paths.js";
 import { contentChecks, readManifest } from "../qa/content.js";
 import { qualityReport } from "../qa/index.js";
+import { gestureSounds } from "../render/compile.js";
 import { renderScene } from "../render/scene-cache.js";
 
 /** Minimum gap after the last word, so the cut does not clip it. */
@@ -83,6 +84,8 @@ export async function renderVariant(
     } else if (scene.renderer === "hyperframes" && take) {
       videos.push(await renderScene(root, scene, fps, take.words));
       voices.push({ file: take.wav, at, duration: take.duration });
+      for (const sound of gestureSounds(scene, take.words))
+        sfx.push({ file: safePath(root, sound.asset), at: at + sound.at, gainDb: sound.gainDb });
     } else throw new Error(`${scene.id}: its sound is missing`);
     for (const cue of scene.sfx)
       sfx.push({ file: safePath(root, cue.asset), at: at + cue.offset_sec, gainDb: cue.gain_db });
