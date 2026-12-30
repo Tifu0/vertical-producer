@@ -1,0 +1,69 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { CAPTION_AREA, captureCaptions } from "../../src/clip/captions.js";
+import type { ClipScene } from "../../src/clip/layout.js";
+import { ffmpegBytes } from "../../src/ffmpeg.js";
+import { compileCaptions } from "../../src/render/compile.js";
+
+const ROOT = join(import.meta.dirname, "../../../..");
+const scene = (extra: Partial<ClipScene>): ClipScene => ({
+  ...{
+    id: "sc_test",
+    renderer: "clip",
+    duration_sec: 2,
+    caption_text: "gjpqy, ¿pagué?",
+    claim_ids: [],
+    sfx: [],
+  },
+  ...{ source_sha256: "0".repeat(64), in_sec: 0, out_sec: 2, layout: "face_track", crops: [] },
+  ...{ tts_spoken_text: null, ...extra },
+});
+
+/** First and last row of the frame with something drawn, once the text has come in. */
+async function rows(clip: ClipScene): Promise<[number, number]> {
+  const folder = mkdtempSync(join(tmpdir(), "vs-captions-"));
+  try {
+    await captureCaptions(compileCaptions(ROOT, clip, []), 30, 2, folder);
+    const last =
+      readdirSync(folder)
+        .filter((n) => n.endsWith(".png"))
+        .sort()
+        .at(-1) ?? "";
+    const input = [
+      "-i",
+      join(folder, last),
+      "-vf",
+      "alphaextract",
+      "-f",
+      "rawvideo",
+      "-pix_fmt",
+      "gray",
+      "pipe:1",
+    ];
+    const alpha = ffmpegBytes(input);
+    const { width, height, y } = CAPTION_AREA;
+    expect(alpha).toHaveLength(width * height);
+    const drawn = Array.from({ length: height }, (_, row) => row).filter((row) =>
+      alpha.subarray(row * width, (row + 1) * width).some((value) => value > 0),
+    );
+    expect(readFileSync(join(folder, "list.txt"), "utf8")).toContain(last);
+    return [y + (drawn[0] ?? 0), y + (drawn.at(-1) ?? 0)];
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+test("the outline and the descenders are not cut off at the bottom", async () => {
+  const [, bottom] = await rows(scene({}));
+  expect(bottom).toBeLessThan(CAPTION_AREA.y + CAPTION_AREA.height - 1);
+  expect(bottom).toBeGreaterThan(1248);
+}, 30_000);
+
+test("in the stacked layouts the captions go over the seam, away from the face", async () => {
+  const area = { x: 0, y: 0, w: 1920, h: 1080 };
+  const [top, bottom] = await rows(scene({ layout: "screen_over_cam", crops: [area, area] }));
+  expect(top).toBeGreaterThan(450);
+  expect(bottom).toBeLessThan(760);
+}, 30_000);

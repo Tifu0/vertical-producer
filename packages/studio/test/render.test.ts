@@ -205,3 +205,17 @@ test("during the render no request goes out and GSAP does not exist", async () =
   expect(hits).toBe(0);
   expect(frames(output)).toBe(frames(await renderScene(root, scene("captions"), 30)));
 }, 120_000);
+
+test("after a pause the caption waits for its word, even if the transcript is spelled differently", () => {
+  const caption_text = "Está en CaixaBank. Luego sigo.";
+  const words = [
+    { word: "Está", start: 0, end: 0.4 },
+    { word: "en", start: 0.4, end: 0.6 },
+    { word: "Kaishavan", start: 0.6, end: 1.2 },
+    { word: "Luego", start: 2.5, end: 2.8 },
+    { word: "sigo.", start: 2.8, end: 3.2 },
+  ];
+  const files = compileScene(root, scene("captions", { caption_text, duration_sec: 4 }), 30, words);
+  const data = String(files.find((f) => f.name === "data.js")?.data);
+  expect(data).toContain('"text":"Luego sigo.","start":2500');
+});

@@ -1,0 +1,83 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { layoutFilter } from "../../src/clip/layout.js";
+import { ffmpeg, ffmpegBytes } from "../../src/ffmpeg.js";
+import type { FaceSamples } from "../../src/ingest/faces.js";
+
+let dir: string;
+let dual: string;
+const W = 1080;
+const RED = [255, 0, 0];
+const BLUE = [0, 0, 255];
+
+beforeAll(() => {
+  dir = mkdtempSync(join(tmpdir(), "vs-layout-"));
+  dual = join(dir, "dual.mp4");
+  // Dual recording: blue screen on the left and, on the right, a red camera with a lime "face" that moves.
+  const face = "color=lime:s=200x200:r=30:d=4";
+  const graph = `color=blue:s=1920x1080:r=30:d=4[a];color=red:s=1920x1080:r=30:d=4[b];${face}[f];[a][b]hstack[s];[s][f]overlay=x='2000+400*t':y=400`;
+  ffmpeg(["-f", "lavfi", "-i", graph, "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", dual]);
+});
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+const faces: FaceSamples = Array.from({ length: 8 }, (_, i) => ({
+  at: i / 2,
+  faces: [{ x: 2000 + 200 * i, y: 400, w: 200, h: 200, score: 0.9 }],
+}));
+const source = { width: 3840, height: 1080, shots: [], faces };
+const SCREEN = { x: 0, y: 0, w: 1920, h: 1080 };
+const CAMERA = { x: 1920, y: 0, w: 1920, h: 1080 };
+
+/** Colour of a pixel of the finished frame at one second of the clip. */
+function pixels(scene: Parameters<typeof layoutFilter>[0], at: number) {
+  const filter = `${layoutFilter(scene, source, 30)};[v]select='gte(t,${at})'[out]`;
+  const input = ["-ss", String(scene.in_sec), "-i", dual, "-filter_complex", filter, "-map", "[out]"];
+  const raw = ffmpegBytes([...input, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]);
+  expect(raw).toHaveLength(W * 1920 * 3);
+  return (x: number, y: number) => [...raw.subarray((y * W + x) * 3, (y * W + x) * 3 + 3)];
+}
+const near = (color: number[], expected: number[]) =>
+  color.forEach((c, i) => {
+    expect(Math.abs(c - (expected[i] ?? 0))).toBeLessThan(40);
+  });
+const clip = { in_sec: 0.5, out_sec: 3.5 };
+
+test("face_track follows the face inside the chosen area", () => {
+  for (const at of [0, 1.25, 2.9]) {
+    const pixel = pixels({ ...clip, layout: "face_track", crops: [CAMERA] }, at);
+    const row = Array.from({ length: W / 20 }, (_, i) => pixel(i * 20, 890));
+    // The whole face is there: 200 px of the source are 355 in the frame.
+    expect(row.filter(([r = 0, g = 0]) => g > 200 && r < 60).length).toBeGreaterThanOrEqual(17);
+    near(pixel(540, 100), RED);
+  }
+});
+
+test("split_v gives each area half of the frame", () => {
+  const pixel = pixels({ ...clip, layout: "split_v", crops: [SCREEN, CAMERA] }, 1);
+  near(pixel(540, 20), BLUE);
+  near(pixel(540, 940), BLUE);
+  near(pixel(540, 980), RED);
+});
+
+test("screen_over_cam shows the whole screen and fills the rest with the camera", () => {
+  const pixel = pixels({ ...clip, layout: "screen_over_cam", crops: [SCREEN, CAMERA] }, 1);
+  near(pixel(5, 5), BLUE);
+  near(pixel(1075, 600), BLUE);
+  near(pixel(540, 620), RED);
+  near(pixel(540, 1910), RED);
+});
+
+test("blur_fit shows the whole picture over a blurred copy", () => {
+  const pixel = pixels({ ...clip, layout: "blur_fit", crops: [] }, 1);
+  near(pixel(5, 960), BLUE);
+  near(pixel(1075, 960), RED);
+  const [r = 0, , b = 0] = pixel(5, 100);
+  expect(r + b).toBeGreaterThan(20);
+});
+
+test("an area outside the video is rejected", () => {
+  const crops = [{ ...CAMERA, x: 2000 }];
+  expect(() => layoutFilter({ ...clip, layout: "face_track", crops }, source, 30)).toThrow("3840×1080");
+});
