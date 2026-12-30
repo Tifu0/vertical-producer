@@ -68,10 +68,15 @@ def test_returns_text_and_word_timings(tone):
             {"word": "Germán.", "start": 0.5, "end": 1},
             {"word": "Adiós.", "start": 1, "end": 1.4},
         ],
+        "voice": [],
         "speech": True,
     }
     assert model.options["language"] == "es"
     assert model.options["word_timestamps"] is True
+
+
+def word_dict(text, start, end):
+    return {"word": text, "start": start, "end": end}
 
 
 class ForgetfulModel:
@@ -103,12 +108,28 @@ def test_a_skipped_sentence_is_listened_to_again(monkeypatch):
     assert result["text"] == "Uno. dos tres."
 
 
+def test_words_do_not_reach_into_a_pause():
+    words = [word_dict("la", 1, 2.9), word_dict("beca", 3, 4.2), word_dict("me", 4.2, 4.4)]
+    settled = transcribe.fit_to_voice(words, [(0.9, 2.2), (3.4, 5)])
+    assert [(w["start"], w["end"]) for w in settled] == [(1, 2.2), (3.4, 4.2), (4.2, 4.4)]
+
+
+def test_a_word_heard_where_there_is_no_voice_keeps_its_time():
+    assert transcribe.fit_to_voice([word_dict("eh", 2.5, 2.8)], [(0, 2), (3, 4)]) == [word_dict("eh", 2.5, 2.8)]
+
+
+def test_short_silences_do_not_hide_a_skipped_sentence():
+    # Two seconds of voice in short bursts are still one stretch.
+    spans = [(1, 1.8), (2.1, 3)]
+    assert transcribe.skipped([], transcribe.joined(spans)) == [pytest.approx((0.9, 3.1))]
+
+
 def test_the_voice_detector_finds_nothing_in_a_tone(tone):
     assert transcribe.speech_spans(transcribe.decode(tone)) == []
 
 
 def test_silence_gives_an_empty_list(tone):
-    assert transcribe.transcribe(FakeModel([]), tone, "en") == {"text": "", "words": [], "speech": False}
+    assert transcribe.transcribe(FakeModel([]), tone, "en") == {"text": "", "words": [], "voice": [], "speech": False}
 
 
 def test_text_invented_over_music_does_not_count_as_speech(tone):

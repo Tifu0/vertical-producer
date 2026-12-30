@@ -18,19 +18,19 @@ const scene = (extra: Partial<ClipScene>): ClipScene => ({
     sfx: [],
   },
   ...{ source_sha256: "0".repeat(64), in_sec: 0, out_sec: 2, layout: "face_track", crops: [] },
-  ...{ tts_spoken_text: null, ...extra },
+  ...{ tts_spoken_text: null, cuts: [], zooms: [], hook_title: null, ...extra },
 });
 
 /** First and last row of the frame with something drawn, once the text has come in. */
-async function rows(clip: ClipScene): Promise<[number, number]> {
+async function rows(clip: ClipScene, picture = -1): Promise<[number, number]> {
   const folder = mkdtempSync(join(tmpdir(), "vs-captions-"));
   try {
-    await captureCaptions(compileCaptions(ROOT, clip, []), 30, 2, folder);
+    await captureCaptions(compileCaptions(ROOT, clip, []), 30, clip.duration_sec, folder);
     const last =
       readdirSync(folder)
         .filter((n) => n.endsWith(".png"))
         .sort()
-        .at(-1) ?? "";
+        .at(picture) ?? "";
     const input = [
       "-i",
       join(folder, last),
@@ -66,4 +66,14 @@ test("in the stacked layouts the captions go over the seam, away from the face",
   const [top, bottom] = await rows(scene({ layout: "screen_over_cam", crops: [area, area] }));
   expect(top).toBeGreaterThan(450);
   expect(bottom).toBeLessThan(760);
+}, 30_000);
+
+test("the hook title is at the top of the safe area at first and then goes away", async () => {
+  const clip = scene({ duration_sec: 4, out_sec: 4, hook_title: "Perdí la mitad de mi dinero con 18 años" });
+  // Sixth picture: the entrance has ended. The last one is after the title.
+  const [top] = await rows(clip, 6);
+  expect(top).toBeGreaterThanOrEqual(CAPTION_AREA.y);
+  expect(top).toBeLessThan(320);
+  const [after] = await rows(clip);
+  expect(after).toBeGreaterThan(900);
 }, 30_000);

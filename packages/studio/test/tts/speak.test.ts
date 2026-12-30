@@ -14,6 +14,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
 const heard = (text: string): Transcript => ({
   text,
   words: text ? [{ word: text, start: 0, end: 1 }] : [],
+  voice: [],
   speech: text !== "",
 });
 const line = { text: "Pagas cuarenta y nueve euros", voiceId: "a", locale: "es" } as const;

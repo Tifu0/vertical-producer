@@ -24,7 +24,7 @@ function song(name: string, { seconds = 25, silence = 0, hz = 220 } = {}): strin
   return `workspace/${name}`;
 }
 
-const instrumental = async () => ({ text: "", words: [], speech: false });
+const instrumental = async () => ({ text: "", words: [], voice: [], speech: false });
 const info = { mood: "upbeat", bpm: 120, source: "ACE-Step 1.5" } as const;
 
 test("a track goes in normalized, without the trailing silence and with its registry entry", async () => {
@@ -38,7 +38,7 @@ test("a track goes in normalized, without the trailing silence and with its regi
 }, 30_000);
 
 test("with a voice in either language it is not added", async () => {
-  const sung = async (_: string, locale: "es" | "en") => ({ text: "la", words: [], speech: locale === "en" });
+  const sung = async (_: string, locale: "es" | "en") => ({ text: "la", words: [], voice: [], speech: locale === "en" });
   await expect(addTrack(dir, song("a.wav"), info, sung)).rejects.toThrow("seems to contain a voice");
   expect(listTracks(dir, {})).toEqual([]);
 }, 30_000);

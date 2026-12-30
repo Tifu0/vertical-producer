@@ -39,7 +39,7 @@ const USAGE = `Usage: vs <command>
   render <manifest> [--brief <json>]
                    voice, render, mix and run quality control
   qa <mp4> --manifest <json> [--brief <json>]
-                   run the 21 checks and leave a contact sheet`;
+                   run the 22 checks and leave a contact sheet`;
 
 type Print = (line: string) => void;
 

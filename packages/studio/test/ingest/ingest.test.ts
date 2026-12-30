@@ -15,6 +15,7 @@ const tools = () =>
     transcribe: vi.fn<Tools["transcribe"]>(async () => ({
       text: "",
       words: [{ word: "Hola\u202e.", start: 0.1, end: 0.6 }],
+      voice: [{ start: 0.05, end: 0.65 }],
       speech: true,
     })),
     detectFaces: vi.fn<Tools["detectFaces"]>(async () => [{ at: 0, faces: [] }]),
@@ -59,6 +60,7 @@ test("stores the facts of the video as untrusted data and leaves the original al
     lines: [{ start: 0.1, end: 0.6, text: "Hola." }],
   });
   expect(openSource(root, before)).toMatchObject({ words: [{ word: "Hola." }], faces: [{ at: 0 }] });
+  expect(openSource(root, before).voice).toEqual([{ start: 0.05, end: 0.65 }]);
 });
 
 test("a shot change is found even if the picture format changes with it", () => {

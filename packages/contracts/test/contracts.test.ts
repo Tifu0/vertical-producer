@@ -31,6 +31,12 @@ describe("VariantManifest", () => {
   test("accepts both modes", () => {
     expect(VariantManifest.safeParse(manifest()).error).toBeUndefined();
     expect(VariantManifest.safeParse(clipManifest()).error).toBeUndefined();
+    const edited = changed(clipManifest, (m) => {
+      Object.assign(m.scenes[0], { layout: "face_track", duration_sec: 9, hook_title: "Un título" });
+      m.scenes[0].cuts = [{ from_sec: 7, to_sec: 8 }];
+      m.scenes[0].zooms = [{ from_sec: 9, to_sec: 11 }];
+    });
+    expect(VariantManifest.safeParse(edited).error).toBeUndefined();
   });
 
   test.each<[string, () => any, (m: any) => void]>([
@@ -110,6 +116,39 @@ describe("VariantManifest", () => {
       clipManifest,
       (m) => {
         m.scenes[0].out_sec = 20;
+      },
+    ],
+    [
+      "removed pauses that the duration does not count",
+      clipManifest,
+      (m) => {
+        m.scenes[0].cuts = [{ from_sec: 7, to_sec: 8 }];
+      },
+    ],
+    [
+      "removed pauses out of order",
+      clipManifest,
+      (m) => {
+        m.scenes[0].duration_sec = 8;
+        m.scenes[0].cuts = [
+          { from_sec: 9, to_sec: 10 },
+          { from_sec: 7, to_sec: 8 },
+        ];
+      },
+    ],
+    [
+      "a zoom outside the section",
+      clipManifest,
+      (m) => {
+        m.scenes[0].layout = "face_track";
+        m.scenes[0].zooms = [{ from_sec: 14, to_sec: 16 }];
+      },
+    ],
+    [
+      "a zoom in a layout with two areas",
+      clipManifest,
+      (m) => {
+        m.scenes[0].zooms = [{ from_sec: 7, to_sec: 8 }];
       },
     ],
   ])("rejects %s", (_name, base, edit) => {

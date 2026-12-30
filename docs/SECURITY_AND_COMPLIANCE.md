@@ -133,7 +133,7 @@ Valid manifest, assets that exist and are licensed, backed claims, banned words,
 
 ### Before showing it to you
 
-The 21 checks of `QAReport`. If one fails, the variant does not reach the review.
+The 22 checks of `QAReport`. If one fails, the variant does not reach the review.
 
 ### Before publishing
 
