@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { ffmpeg } from "../src/ffmpeg.js";
-import { compileScene, type HyperframesScene } from "../src/render/compile.js";
+import { compileScene, gestureSounds, type HyperframesScene } from "../src/render/compile.js";
 import { renderProject } from "../src/render/hyperframes.js";
 import { renderScene, sceneKey } from "../src/render/scene-cache.js";
 
@@ -41,7 +41,7 @@ const mockup = scene("app_mockup", {
 });
 
 const journey = scene("app_mockup", {
-  template_vars: { title: "Todo en una pantalla", taps: "80.0 95.0, -" },
+  template_vars: { title: "Todo en una pantalla", taps: "80.0 95.0, -", focus: "50.0 40.0" },
   media_assets: ["workspace/app.png", "workspace/app.png", "workspace/app.png"],
   duration_sec: 3,
 });
@@ -150,6 +150,36 @@ test("each gesture happens when the voice says its cue", () => {
   expect(times()).toEqual([2000, 4000]);
   expect(() => times("mapa | menú")).toThrow('"menú"');
   expect(() => times("menú")).toThrow("2 cues");
+});
+
+test("each word has the moment when it is spoken, inside its group", () => {
+  const words = [
+    { word: "Mira", start: 0.2, end: 0.6 },
+    { word: "el", start: 0.6, end: 0.7 },
+    { word: "mapa", start: 1.5, end: 2 },
+  ];
+  const files = compileScene(
+    root,
+    scene("captions", { caption_text: "Mira el mapa", duration_sec: 3 }),
+    30,
+    words,
+  );
+  const data = files.find((f) => f.name === "data.js")?.data.toString() ?? "";
+  const { chunks } = JSON.parse(data.slice(data.indexOf("{"), data.lastIndexOf("}") + 1));
+  expect(chunks[0].words).toEqual([
+    { text: "Mira", start: 0 },
+    { text: "el", start: 600 },
+    { text: "mapa", start: 1500 },
+  ]);
+});
+
+test("each gesture sounds when it is seen, and only a tap clicks", () => {
+  expect(gestureSounds(journey, [])).toEqual([
+    { asset: "assets/sfx/tap.wav", at: 1, gainDb: -6 },
+    { asset: "assets/sfx/whoosh.wav", at: 1, gainDb: -12 },
+    { asset: "assets/sfx/whoosh.wav", at: 2, gainDb: -12 },
+  ]);
+  expect(gestureSounds(mockup, [])).toEqual([]);
 });
 
 test.each([

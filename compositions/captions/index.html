@@ -25,6 +25,10 @@
         line-height: 1.08;
         text-align: center;
       }
+
+      .key {
+        color: var(--signal);
+      }
     </style>
   </head>
   <body>
@@ -61,6 +65,7 @@
         maxPx: 92,
         maxHeight: 210,
         enter: [{ opacity: 0, transform: "translateY(-24px)" }, { opacity: 1, transform: "none" }],
+        pop: true,
       });
       });
     </script>

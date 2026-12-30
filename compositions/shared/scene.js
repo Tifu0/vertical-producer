@@ -29,13 +29,45 @@ window.shrinkToFit = (element, maxPx, maxHeight) => {
   element.style.overflowWrap = "anywhere";
 };
 
-/** Shows the word groups one after another inside `container`. */
-window.showChunks = (container, { maxPx, maxHeight, enter }) => {
-  for (const { text, start, end } of scene.chunks) {
+/** The word of a group that stands out: a figure or, without one, the longest. */
+const keyWord = (words) => {
+  const size = (word) => (/\d/.test(word) ? 100 : word.replace(/[^\p{L}]/gu, "").length);
+  const top = words.reduce((best, { text }, i) => (size(text) > size(words[best].text) ? i : best), 0);
+  return size(words[top].text) > 4 ? top : -1;
+};
+
+/**
+ * Turns the line into words that pop when they are spoken. It only uses transform and opacity, so that the line
+ * is measured once and does not move.
+ */
+const popWords = (line, words) => {
+  const key = keyWord(words);
+  line.replaceChildren(
+    ...words.flatMap(({ text, start }, i) => {
+      const span = document.createElement("span");
+      span.className = i === key ? "word key" : "word";
+      span.textContent = text;
+      span.animate(
+        [
+          { opacity: 0.28, transform: "none" },
+          { opacity: 1, transform: "translateY(-6px) scale(1.16)", offset: 0.45 },
+          { opacity: 1, transform: "none" },
+        ],
+        { delay: start, duration: 200, easing: "ease-out", fill: "both" },
+      );
+      return [span, " "];
+    }),
+  );
+};
+
+/** Shows the word groups one after another inside `container`. With `pop`, each word stands out when it is spoken. */
+window.showChunks = (container, { maxPx, maxHeight, enter, pop = false }) => {
+  for (const { text, start, end, words } of scene.chunks) {
     const line = document.createElement("p");
     line.className = "line";
     line.dataset.safe = "";
     line.textContent = text;
+    if (pop) popWords(line, words);
     container.append(line);
     shrinkToFit(line, maxPx, maxHeight);
     line.animate(enter, { delay: start, duration: 180, easing: "cubic-bezier(.2, .9, .3, 1)", fill: "both" });

@@ -113,7 +113,7 @@ A cut that splits a word stops `vs render` before rendering and says which secon
 ### 3.2 Campaigns · Mode B · `zero_source`
 
 1. `vs inspect <repo|url>` extracts facts with deterministic code to `product_facts.json`: name, description, colours, fonts, screenshots and visible texts. Everything is marked as untrusted. The texts are the ones a person would see: Chrome opens the README and the HTML without scripts or network and discards what the CSS hides. What looks like an order to an agent, a credential or an email is not copied: only its file and the count remain in `dropped`, and the agent must tell Germán. An app that builds its texts with JavaScript only contributes its README and metadata; for that case, `vs inspect <url>` opens it running.
-2. `vs capture <flow> --brief <json>` follows a journey of up to 16 steps with Playwright at 390×844 with `deviceScaleFactor: 3`, only on URLs allowed in the brief and with demo data. It takes photos, not video: they stay sharp when zooming in, always render the same and adapt to the voice. `app_mockup` draws the finger, the zoom and the change of screen, so the app's own transitions are not seen. `capture.json` holds the `media_assets` and the `taps` of each theme, ready to copy into the scene. The agent adds `cues`, the phrase of the caption that goes with each tap, so that the screen changes when the voice says it. If the app loads its data after opening, a `wait` step says which element to wait for; without it, the photo could show the loading screen.
+2. `vs capture <flow> --brief <json>` follows a journey of up to 16 steps with Playwright at 390×844 with `deviceScaleFactor: 3`, only on URLs allowed in the brief and with demo data. It takes photos, not video: they stay sharp when zooming in, always render the same and adapt to the voice. `app_mockup` draws the finger, the zoom and the change of screen, so the app's own transitions are not seen. `capture.json` holds the `media_assets` and the `taps` of each theme, ready to copy into the scene. The agent adds `cues`, the phrase of the caption that goes with each tap, so that the screen changes when the voice says it, and can add `focus`, the point of the last photo where the camera ends. If the app loads its data after opening, a `wait` step says which element to wait for; without it, the photo could show the loading screen.
 3. The agent chooses an archetype and writes three manifests. Each claim about the product must cite an entry in `allowed_claims`.
 4. TTS, music from the local bank, CC0 SFX and render.
 
@@ -338,7 +338,8 @@ They come from what was learned on your channel and can be adjusted per profile:
 - Original music reduces the risk of Content ID claims, but does not eliminate it.
 - _Ducking_ with `sidechaincompress`, 30 ms micro-fades at each cut. Before mixing, the voice is brought to -16 LUFS and the music to -24, and the voice takes about another 10 dB off it. That way the balance does not depend on how each file arrives.
 - The manifest sets the duration of each scene. If the voiceover does not fit, `vs render` fails before rendering and says what `duration_sec` each scene needs.
-- The captions come from `caption_text` and the transcription only provides the timings.
+- The captions come from `caption_text` and the transcription only provides the timings. In `captions` and `app_mockup` each word also stands out when it is spoken.
+- `vs render` adds the sound of each gesture of `app_mockup` by itself. They are not in the manifest, because their moment depends on the voice. They come from `assets/sfx`, whose licenses CI checks.
 
 ### 8.6 Master
 
