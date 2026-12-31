@@ -64,10 +64,10 @@ export function batchHistory(db: DatabaseSync): BatchQuota[] {
 export function planBatches(left: Fractions, history: readonly BatchQuota[]): number {
   const limits = Object.keys(Fractions.shape) as (keyof Fractions)[];
   const fits = limits.map((limit) => {
-    // If more is left at the end than at the start, the limit was renewed and the cost is unknown.
+    // Renewed limits (negative) and batches where agy was not used (zero) give no usable cost sample.
     const costs = history
       .map(({ before, after }) => before[limit] - after[limit])
-      .filter((cost) => cost >= 0)
+      .filter((cost) => cost > 0)
       .slice(0, RECENT);
     while (costs.length < RECENT) costs.push(ASSUMED_COST);
     const median = costs.sort((a, b) => a - b)[Math.floor(RECENT / 2)] ?? ASSUMED_COST;

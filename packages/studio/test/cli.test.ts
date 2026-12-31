@@ -35,6 +35,7 @@ test.each([
   [["sheet", "abc", "--at", "3", "--in", "1", "--out", "2"]],
   [["words", "abc", "--in", "3"]],
   [["batch", "start"]],
+  [["batch", "discard"]],
   [["batch", "approve", "bat_a11"]],
   [["ingest", "video.mp4"]],
   [["ingest", "video.mp4", "--rights", "found-it"]],

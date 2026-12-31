@@ -57,3 +57,9 @@ test("a batch during which the limit was renewed is ignored", () => {
   const renewed = { before: left(0.3), after: left(0.9) };
   expect(planBatches(left(0.75), [renewed, renewed, renewed, renewed, renewed])).toBe(10);
 });
+
+test("zero-cost batches (where agy was not used) do not poison the estimate", () => {
+  const unused = Array.from({ length: 5 }, () => batch(0, 0));
+  expect(planBatches(left(0.75), unused)).toBe(10);
+  expect(planBatches(left(0.75), [batch(0, 0), batch(0, 0), batch(0, 0)])).toBe(10);
+});

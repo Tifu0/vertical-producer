@@ -1,13 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, statfsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { freemem, homedir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrations, schemaVersion } from "./db.js";
 import { findYtDlp, newestYtDlp, type YtDlp } from "./ingest/download.js";
+import { freeDiskBytes, isLockHeld, MIN_FREE_GB } from "./lock.js";
 import { databasePath, workspaceDir } from "./paths.js";
 
 const GB = 1024 ** 3;
-const MIN_FREE_GB = 10;
+const MIN_FREE_MEM_GB = 4;
 const WORKSPACE_WARN_GB = 32;
 const WORKSPACE_MAX_GB = 40;
 const MIN_NODE = [22, 19] as const;
@@ -19,6 +21,9 @@ export type Facts = {
   ytDlp: readonly YtDlp[];
   freeBytes: number;
   workspaceBytes: number;
+  freeMemoryBytes: number;
+  lockHeld: boolean;
+  useG1Credits: boolean | null;
   pendingMigrations: number;
 };
 type Check = { id: string; status: "ok" | "warn" | "fail"; detail: string };
@@ -36,6 +41,30 @@ function sizeOf(dir: string): number {
     .reduce((total, entry) => total + statSync(join(entry.parentPath, entry.name)).size, 0);
 }
 
+function readG1Credits(): boolean | null {
+  const home = homedir();
+  const candidates = [
+    join(home, ".gemini", "config", "config.json"),
+    join(home, ".gemini", "antigravity", "settings.json"),
+  ];
+  let sawFalse = false;
+  for (const file of candidates) {
+    if (!existsSync(file)) continue;
+    try {
+      const parsed = JSON.parse(readFileSync(file, "utf8")) as {
+        useG1Credits?: unknown;
+        userSettings?: { useG1Credits?: unknown };
+      };
+      const value = parsed.userSettings?.useG1Credits ?? parsed.useG1Credits;
+      if (value === true) return true;
+      if (value === false) sawFalse = true;
+    } catch {
+      return null;
+    }
+  }
+  return sawFalse ? false : null;
+}
+
 function pendingMigrations(root: string): number {
   const total = migrations("local").length;
   if (!existsSync(databasePath(root))) return total;
@@ -48,14 +77,16 @@ function pendingMigrations(root: string): number {
 }
 
 export function readFacts(root: string): Facts {
-  const disk = statfsSync(root);
   return {
     node: process.versions.node,
     ffmpeg: versionOf("ffmpeg"),
     ffprobe: versionOf("ffprobe"),
     ytDlp: findYtDlp(),
-    freeBytes: disk.bavail * disk.bsize,
+    freeBytes: freeDiskBytes(root),
     workspaceBytes: sizeOf(workspaceDir(root)),
+    freeMemoryBytes: freemem(),
+    lockHeld: isLockHeld(root),
+    useG1Credits: readG1Credits(),
     pendingMigrations: pendingMigrations(root),
   };
 }
@@ -65,6 +96,7 @@ export function diagnose(facts: Facts): { ok: boolean; checks: Check[] } {
   const nodeOk = major > MIN_NODE[0] || (major === MIN_NODE[0] && minor >= MIN_NODE[1]);
   const free = facts.freeBytes / GB;
   const used = facts.workspaceBytes / GB;
+  const freeMem = facts.freeMemoryBytes / GB;
   const ytDlp = newestYtDlp(facts.ytDlp);
   const x264 = facts.ffmpeg?.includes("--enable-libx264") ?? false;
 
@@ -98,6 +130,26 @@ export function diagnose(facts: Facts): { ok: boolean; checks: Check[] } {
       id: "workspace",
       status: used >= WORKSPACE_MAX_GB ? "fail" : used >= WORKSPACE_WARN_GB ? "warn" : "ok",
       detail: `${used.toFixed(1)} of ${WORKSPACE_MAX_GB} GB`,
+    },
+    {
+      id: "memory",
+      status: freeMem >= MIN_FREE_MEM_GB ? "ok" : "warn",
+      detail: `${freeMem.toFixed(1)} GB free (recommended ${MIN_FREE_MEM_GB} GB before heavy jobs)`,
+    },
+    {
+      id: "lock",
+      status: facts.lockHeld ? "warn" : "ok",
+      detail: facts.lockHeld ? "another heavy job holds the lock" : "free",
+    },
+    {
+      id: "g1-credits",
+      status: facts.useG1Credits === true ? "fail" : facts.useG1Credits === false ? "ok" : "warn",
+      detail:
+        facts.useG1Credits === true
+          ? "enabled: disable useG1Credits in agy settings"
+          : facts.useG1Credits === false
+            ? "disabled"
+            : "not found in known agy settings files; confirm useG1Credits is disabled",
     },
     {
       id: "database",
