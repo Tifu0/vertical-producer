@@ -25,7 +25,7 @@ Write the three plots in two sentences each before any manifest: what happens an
 - **Every line** adds a problem, a lie or a joke. If it can be removed, remove it. The ending changes how the beginning is understood.
 - **Series:** if Germán wants the characters again, copy their entry of `cast` unchanged from the earlier manifest and give them a new plot.
 - **Parody:** altered names are fine. Never the real name, logo or characters. Tell Germán if one still looks too close and let him decide.
-- **Never** animals or children suffering to win views, nor a story aimed at children.
+- **Never** animals or children suffering to win views, nor a story aimed at children. Characters who flirt, live together or threaten each other as a joke are adults, and look like it.
 
 ## 3. Write the three manifests
 
