@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { databasePath } from "./paths.js";
 
 export function openDatabase(path: string): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true });
@@ -38,4 +39,20 @@ export function migrate(db: DatabaseSync, files: readonly string[]): number {
     db.exec("ROLLBACK");
     throw error;
   }
+}
+
+/** Opens the database of this folder up to date and closes it at the end. */
+export function withDatabase<T>(root: string, job: (db: DatabaseSync) => T): T {
+  const db = openMigrated(root);
+  try {
+    return job(db);
+  } finally {
+    db.close();
+  }
+}
+
+export function openMigrated(root: string): DatabaseSync {
+  const db = openDatabase(databasePath(root));
+  migrate(db, localMigrations());
+  return db;
 }
