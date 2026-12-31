@@ -11,7 +11,7 @@ import {
   storyManifest,
 } from "../../contracts/test/fixtures.js";
 import { batchProblems } from "../src/batch/check.js";
-import { finishBatch, renderBatch, startBatch, validateBatch } from "../src/commands/batch.js";
+import { discardBatch, finishBatch, renderBatch, startBatch, validateBatch } from "../src/commands/batch.js";
 import { openDatabase } from "../src/db.js";
 import { databasePath } from "../src/paths.js";
 import { batchHistory, type Fractions } from "../src/quota.js";
@@ -342,4 +342,37 @@ test("an unknown batch and a path as an identifier are rejected", () => {
   mkdirSync(join(root, "workspace"), { recursive: true });
   expect(() => validateBatch(root, "bat_nope")).toThrow("bat_nope");
   expect(() => validateBatch(root, "../../etc")).toThrow();
+});
+
+test("a generating or in-review batch can be discarded and rejects pending variants", async () => {
+  const blocked = open();
+  await expect(renderBatch(root, blocked, fakeRender(() => false).render, print)).rejects.toThrow(
+    /3 QA failures/,
+  );
+  discardBatch(root, blocked, print);
+  expect(batchStatus()).toBe("discarded");
+  expect(rows()).toMatchObject([{ status: "rejected" }, { status: "rejected" }, { status: "rejected" }]);
+  await expect(renderBatch(root, blocked, fakeRender(() => true).render, print)).rejects.toThrow("discarded");
+  expect(() => discardBatch(root, blocked, print)).toThrow(/transition not allowed/);
+
+  const reviewed = open();
+  await renderBatch(root, reviewed, fakeRender(() => true).render, print);
+  finishBatch(root, reviewed, () => left(0.8), print);
+  discardBatch(root, reviewed, print);
+  expect(() => discardBatch(root, "bat_nope", print)).toThrow("bat_nope");
+});
+
+test("an approved batch cannot be discarded", async () => {
+  const id = open();
+  await renderBatch(root, id, fakeRender(() => true).render, print);
+  finishBatch(root, id, () => left(0.8), print);
+  const db = openDatabase(databasePath(root));
+  const winner = String(db.prepare("SELECT id FROM variants WHERE batch_id = ?").get(id)?.id);
+  db.prepare("UPDATE variants SET status = 'winner' WHERE id = ?").run(winner);
+  db.prepare("UPDATE content_batches SET status = 'approved', winner_variant_id = ? WHERE id = ?").run(
+    winner,
+    id,
+  );
+  db.close();
+  expect(() => discardBatch(root, id, print)).toThrow(/transition not allowed/);
 });

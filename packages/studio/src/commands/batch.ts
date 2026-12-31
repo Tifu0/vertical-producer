@@ -5,7 +5,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { assertTransition, BATCH, CampaignBrief, Id, VARIANT, type VariantManifest } from "@vs/contracts";
 import { narrate } from "../audio/tts/narrate.js";
 import { batchProblems, briefProblems } from "../batch/check.js";
-import { openMigrated, withDatabase } from "../db.js";
+import { openMigrated, transaction, withDatabase } from "../db.js";
 import { storedSource } from "../ingest/index.js";
 import { withHeavyLock } from "../lock.js";
 import { safePath } from "../paths.js";
@@ -70,6 +70,11 @@ export function startBatch(root: string, briefPath: string, usage: () => Fractio
 /** Fixed by the batch, so that a manifest copied from another one cannot overwrite its video. */
 const variantId = (batch: string, slot: number) => `var_${batch.slice(4)}_${slot}`;
 
+const sameFile = (a: string, b: string) =>
+  process.platform === "win32"
+    ? resolve(a).toLowerCase() === resolve(b).toLowerCase()
+    : resolve(a) === resolve(b);
+
 /** The clips must come from the video of the brief, with the rights that the brief declares. */
 function sourceProblems(root: string, manifest: VariantManifest, brief: CampaignBrief): string[] {
   if (brief.mode !== "source_clip") return [];
@@ -78,7 +83,7 @@ function sourceProblems(root: string, manifest: VariantManifest, brief: Campaign
   if (used.size === 0) return ["there is no section of the video"];
   return [...used].flatMap((sha256) => {
     const source = storedSource(root, sha256);
-    if (source.url !== ref && source.file !== resolve(ref))
+    if (source.url !== ref && !sameFile(source.file, ref))
       return [`${sha256.slice(0, 12)} is not the video of the brief`];
     return source.rights === rights
       ? []
@@ -226,7 +231,24 @@ export function finishBatch(root: string, id: string, usage: () => Fractions, pr
   print(`${id} is ready for review`);
 }
 
-const ACTIONS = ["start", "validate", "render", "finish"] as const;
+/** Closes a generating or in-review batch so blocked or abandoned work leaves the active queue. */
+export function discardBatch(root: string, id: string, print: Print): void {
+  Id.parse(id);
+  withDatabase(root, (db) =>
+    transaction(db, () => {
+      const row = db.prepare("SELECT status FROM content_batches WHERE id = ?").get(id);
+      if (!row) throw new Error(`unknown batch: ${id}`);
+      assertTransition(BATCH, String(row.status), "discarded");
+      db.prepare("UPDATE content_batches SET status = 'discarded' WHERE id = ?").run(id);
+      db.prepare(
+        "UPDATE variants SET status = 'rejected' WHERE batch_id = ? AND status IN ('draft','qa_failed','ready_review')",
+      ).run(id);
+    }),
+  );
+  print(`${id} is discarded`);
+}
+
+const ACTIONS = ["start", "validate", "render", "finish", "discard"] as const;
 
 /** `null` if the arguments are not valid. */
 export function parseBatch(args: readonly string[]) {
@@ -241,6 +263,7 @@ export async function batch(
 ): Promise<number> {
   if (action === "start") startBatch(root, target, readUsage, print);
   if (action === "finish") finishBatch(root, target, readUsage, print);
+  if (action === "discard") discardBatch(root, target, print);
   if (action === "validate") {
     const problems = validateBatch(root, target);
     for (const problem of problems) print(problem);

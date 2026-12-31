@@ -57,13 +57,16 @@ const USAGE = `Usage: vs <command>
                    normalize a video to the final format
   render <manifest> [--brief <json>]
                    voice, render, mix and run quality control
-  batch start <brief> open a batch of three variants and say where their manifests go
+  batch start <brief>
+                   open a batch of three variants and say where their manifests go
   batch validate <batch>
                    check the three manifests and how different they are
   batch render <batch>
                    render the variants that are missing or have changed
   batch finish <batch>
                    hand the three variants over for review and record the quota used
+  batch discard <batch>
+                   discard a generating or in-review batch and reject pending variants
   review <batch>   compare the three variants on one page
   patch <json>     apply the corrections of a review and render the next version
   approve <variant>
