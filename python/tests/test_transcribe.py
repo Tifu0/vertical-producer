@@ -1,3 +1,4 @@
+import io
 import json
 import math
 import struct
@@ -163,6 +164,31 @@ def test_main_writes_json(tone, monkeypatch, capsys):
     monkeypatch.setattr(transcribe, "load_model", lambda _: model)
     transcribe.main([str(tone), "--lang", "es", "--models", "m"])
     assert json.loads(capsys.readouterr().out)["text"] == "Sí."
+
+
+def test_serve_loads_model_once_for_multiple_requests(tone, monkeypatch, capsys):
+    loads = []
+
+    def fake_load(_):
+        loads.append(1)
+        return FakeModel([SimpleNamespace(avg_logprob=-0.3, text=" Sí.", words=[word(" Sí.", 0, 1)])])
+
+    monkeypatch.setattr(transcribe, "load_model", fake_load)
+    payload = "\n".join(
+        [
+            json.dumps({"audio": str(tone), "lang": "es"}),
+            json.dumps({"audio": str(tone.parent / "missing.wav"), "lang": "en"}),
+            json.dumps({"audio": str(tone), "lang": "en"}),
+        ]
+    )
+    monkeypatch.setattr(sys, "stdin", io.StringIO(f"{payload}\n"))
+    transcribe.main(["--models", "m", "--serve"])
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert len(loads) == 1
+    assert lines[0]["ok"] is True
+    assert lines[0]["result"]["text"] == "Sí."
+    assert lines[1]["ok"] is False
+    assert lines[2]["ok"] is True
 
 
 def test_faster_whisper_loads_without_pyav():

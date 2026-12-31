@@ -1,4 +1,16 @@
-import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  closeSync,
+  existsSync,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname } from "node:path";
 import { ffmpeg } from "../ffmpeg.js";
 
 const LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11";
@@ -25,6 +37,29 @@ export function measureLoudness(file: string): Loudness {
     threshold: Number(json.input_thresh),
     offset: Number(json.target_offset),
   };
+}
+
+/** Caches loudness by content hash so repeated mixes skip redundant FFmpeg passes. */
+export function cachedLoudness(file: string, cacheFile: string): Loudness {
+  const key = createHash("sha256").update(readFileSync(file)).digest("hex");
+  let entries: Record<string, Loudness> = {};
+  if (existsSync(cacheFile)) {
+    try {
+      entries = JSON.parse(readFileSync(cacheFile, "utf8")) as Record<string, Loudness>;
+    } catch {
+      entries = {};
+    }
+  }
+  const hit = entries[key];
+  if (hit && Number.isFinite(hit.lufs)) return hit;
+  const measured = measureLoudness(file);
+  if (Number.isFinite(measured.lufs)) {
+    entries[key] = measured;
+    mkdirSync(dirname(cacheFile), { recursive: true });
+    writeFileSync(`${cacheFile}.part`, JSON.stringify(entries));
+    renameSync(`${cacheFile}.part`, cacheFile);
+  }
+  return measured;
 }
 
 /** Second pass: normalizes with what the first one measured. */

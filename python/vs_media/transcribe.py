@@ -178,13 +178,38 @@ def transcribe(model: Any, audio: Path, language: str) -> dict[str, Any]:
     }
 
 
+def serve(models: Path) -> None:
+    """Keep the model loaded and answer one JSONL request per line on stdin."""
+    model = load_model(models)
+    for raw in sys.stdin:
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            req = json.loads(line)
+            lang = req["lang"]
+            if lang not in ("es", "en"):
+                msg = f"unsupported lang: {lang}"
+                raise ValueError(msg)  # noqa: TRY301
+            result = transcribe(model, Path(req["audio"]), lang)
+            print(json.dumps({"ok": True, "result": result}), flush=True)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
+            print(json.dumps({"ok": False, "error": str(exc)}), flush=True)
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """Write the result as JSON to standard output."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("audio", type=Path)
-    parser.add_argument("--lang", choices=["es", "en"], required=True)
+    parser.add_argument("audio", nargs="?", type=Path)
+    parser.add_argument("--lang", choices=["es", "en"])
     parser.add_argument("--models", type=Path, required=True)
+    parser.add_argument("--serve", action="store_true")
     args = parser.parse_args(argv)
+    if args.serve:
+        serve(args.models)
+        return
+    if args.audio is None or args.lang is None:
+        parser.error("audio and --lang are required unless --serve is set")
     result = transcribe(load_model(args.models), args.audio, args.lang)
     # ASCII: on Windows the output is not always UTF-8.
     print(json.dumps(result))

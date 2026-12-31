@@ -12,7 +12,7 @@ import { openSource } from "../ingest/index.js";
 import { withHeavyLock } from "../lock.js";
 import { encodeMaster } from "../master/encode.js";
 import { type Cue, mixScenes } from "../master/mix.js";
-import { safePath } from "../paths.js";
+import { safePath, workspaceDir } from "../paths.js";
 import { contentChecks, readManifest } from "../qa/content.js";
 import { qualityReport } from "../qa/index.js";
 import { compileScene, gestureSounds } from "../render/compile.js";
@@ -126,8 +126,9 @@ export async function renderVariant(
   const mix = join(safePath(root, folder), "mix.mkv");
   const mp4 = `${folder}/master.mp4`;
   const music = music_track ? { file: safePath(root, music_track), ducking: music_ducking } : null;
+  const lufsCache = join(workspaceDir(root), "cache", "lufs.json");
   try {
-    mixScenes({ videos, duration: at, voices, music, sfx }, mix);
+    mixScenes({ videos, duration: at, voices, music, sfx, lufsCache }, mix);
     encodeMaster(mix, safePath(root, mp4));
   } finally {
     for (const file of [mix, `${mix}.txt`]) rmSync(file, { force: true });
