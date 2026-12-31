@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { assertTransition, CampaignBrief, VARIANT, VariantManifest, voiceOf } from "@vs/contracts";
+import { assertTransition, CampaignBrief, VARIANT, VariantManifest } from "@vs/contracts";
+import { fitToVoice } from "../audio/tts/fit.js";
 import { narrate, VOICES } from "../audio/tts/narrate.js";
 import { briefProblems } from "../batch/check.js";
 import { withDatabase } from "../db.js";
-import { mediaDuration } from "../ffmpeg.js";
 import { withHeavyLock } from "../lock.js";
 import { safePath } from "../paths.js";
 import { accountsOf } from "../publishing/accounts.js";
@@ -16,8 +16,6 @@ import { insertVariant, type StoredVariant, variantById } from "../review/varian
 import { type Render, renderVariant } from "./render.js";
 
 type Print = (line: string) => void;
-/** Room to breathe after each voice, as in the originals. */
-const AFTER_VOICE_SEC = 0.4;
 
 /** `null` if the arguments are not valid. */
 export function parseLocalize(args: readonly string[]) {
@@ -32,31 +30,6 @@ export function parseLocalize(args: readonly string[]) {
   } catch {
     return null;
   }
-}
-
-/** English is shorter or longer than Spanish: each voiced scene lasts what its new voice needs. */
-async function fitToVoice(root: string, manifest: VariantManifest, voice: typeof narrate) {
-  const { tts } = manifest.audio;
-  const narrated = manifest.scenes.filter((scene) => scene.renderer === "hyperframes");
-  if (!tts || narrated.length === 0) return manifest;
-  const lines = narrated.map((scene) => ({
-    ...{ text: scene.tts_spoken_text, voiceId: voiceOf(manifest, scene), locale: manifest.locale },
-  }));
-  const takes = await voice(root, tts.engine, lines);
-  const lasts = new Map(takes.map(({ wav }, i) => [narrated[i]?.id, mediaDuration(wav) + AFTER_VOICE_SEC]));
-  return {
-    ...manifest,
-    scenes: manifest.scenes.map((scene) => {
-      const duration_sec = Math.ceil((lasts.get(scene.id) ?? scene.duration_sec) * 10) / 10;
-      const scale = duration_sec / scene.duration_sec;
-      if (!lasts.has(scene.id)) return scene;
-      return {
-        ...scene,
-        duration_sec,
-        sfx: scene.sfx.map((cue) => ({ ...cue, offset_sec: cue.offset_sec * scale })),
-      };
-    }),
-  };
 }
 
 function spanishWinner(root: string, id: string): StoredVariant {
