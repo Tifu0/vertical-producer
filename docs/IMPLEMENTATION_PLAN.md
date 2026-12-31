@@ -15,7 +15,19 @@ flowchart LR
   T[TikTok and Meta sign-up] -.-> S4
 ```
 
-It is best to start the account sign-ups during sprint 2, because they do not depend on the code.
+## Status · v1 closed as a functional MVP (2026-12-31)
+
+Germán closed v1 with its code complete: three variants per batch, comparison, corrections, approval, English version and publishing. What has **not** been tried for real:
+
+| Pending                                                                | Task           | When                                  |
+| ---------------------------------------------------------------------- | -------------- | ------------------------------------- |
+| Publishing on any network, and the whole path from a batch to the post | S4-01 to S4-09 | When the first account exists         |
+| The English version of a real video                                    | S3-04          | When there is an English account      |
+| The question of `vs approve` in Claude Code, `agy` and Codex           | S3-05          | With the first video that is approved |
+| Comments on the video itself                                           | S3-02          | Optional, its steps are written       |
+| Photos and new templates of the campaigns                              | S2-10          | Checked on the PC from 2027-01-01     |
+
+Until then, only the simulated platforms of the tests have been used.
 
 ---
 
@@ -226,11 +238,36 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 - **Includes:** `vs review <batch>` leaves `batch_compare.html` with the three variants in columns: hook, duration, QA warnings and AI label per network. It also prints what a `ReviewPatch` needs about each one.
 
-### S3-02 · FrameJam connection · Done, except your first pin
+### S3-02 · Comments on the video with FrameJam · After the MVP · [PC] [You]
 
-- **Includes:** `.mcp.json` with [FrameJam](https://github.com/moritzkremb/framejam) 0.7.0 (MIT) and the `/apply-review` skill. It goes through `cmd` because on Windows `npx` is not a program that can be opened directly.
-- **Checked:** in the cloud, a pin sent through its API reaches the agent with its second, its text and its frame. On the PC, the server starts and its page opens.
-- **Missing:** **[PC] [You]** a pin placed by you on the page, in Claude Code and in Antigravity.
+Meanwhile, `/apply-review` works from comments in the chat, and it already says how to use FrameJam. [FrameJam](https://github.com/moritzkremb/framejam) 0.7.0 is MIT.
+
+**Already checked:** in the cloud, a pin sent through its API reached the agent with its second, its text and its frame. On the PC, its server started and the review page opened.
+
+**Steps:**
+
+1. Add `.mcp.json`. On Windows it goes through `cmd`, because `npx` is not a program that can be opened directly; this form has not been tried yet.
+
+   ```json
+   {
+     "mcpServers": {
+       "framejam": {
+         "command": "cmd",
+         "args": ["/c", "npx", "-y", "framejam@0.7.0", "--stdio"],
+         "env": {
+           "FRAMEJAM_NO_UPDATE_CHECK": "1",
+           "FRAMEJAM_CATALOG_URL": "off"
+         }
+       }
+     }
+   }
+   ```
+
+2. Add to the traps of [SECURITY §3.7](SECURITY_AND_COMPLIANCE.md#37-software-and-model-licenses) that FrameJam installs GSAP for its own page. It runs as a separate program, outside the lockfile, and none of it enters a video.
+3. On the PC, open a finished batch with `/apply-review`. You place one pin on a video, first from Claude Code and then from Antigravity.
+4. Follow that pin to the end: `vs patch` renders the next version and `add_version` shows it in the same review.
+
+**Done:** the pin reaches the agent with its second and its frame in both tools. If one of them fails, that tool keeps using the chat.
 
 ### S3-03 · Applying patches · Done
 

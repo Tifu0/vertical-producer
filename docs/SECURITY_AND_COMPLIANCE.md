@@ -98,15 +98,14 @@ CI applies [`config/license-policy.json`](../config/license-policy.json) to npm,
 
 Specific traps we have already found:
 
-| Trap                                                                                                 | Control                                                                                   |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `kokoro-onnx` pulls in `phonemizer` (GPL-3.0)                                                        | Blocked by name and review of transitive dependencies                                     |
-| OpenShorts (MIT) installs `ultralytics` (AGPL-3.0)                                                   | Blocked by name; that module is not copied                                                |
-| HyperFrames (Apache-2.0) includes GSAP and suggests Kokoro and MusicGen                              | Render test that fails if GSAP loads; its voice and music commands are forbidden          |
-| FrameJam (MIT) installs GSAP for its own page and examples                                           | Runs as a separate program through `npx`, outside the lockfile. None of it enters a video |
-| ZONOS3-Mini offers eSpeak NG as an extra                                                             | The `phonemize` group is not installed                                                    |
-| `claude-remotion-editor` is MIT but depends on Remotion, and the origin of each Lottie is not stated | Touch gestures are drawn with our own CSS                                                 |
-| `pycaps` on PyPI is a different project                                                              | Blocked by name                                                                           |
+| Trap                                                                                                 | Control                                                                          |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `kokoro-onnx` pulls in `phonemizer` (GPL-3.0)                                                        | Blocked by name and review of transitive dependencies                            |
+| OpenShorts (MIT) installs `ultralytics` (AGPL-3.0)                                                   | Blocked by name; that module is not copied                                       |
+| HyperFrames (Apache-2.0) includes GSAP and suggests Kokoro and MusicGen                              | Render test that fails if GSAP loads; its voice and music commands are forbidden |
+| ZONOS3-Mini offers eSpeak NG as an extra                                                             | The `phonemize` group is not installed                                           |
+| `claude-remotion-editor` is MIT but depends on Remotion, and the origin of each Lottie is not stated | Touch gestures are drawn with our own CSS                                        |
+| `pycaps` on PyPI is a different project                                                              | Blocked by name                                                                  |
 
 ### 3.8 Personal data
 

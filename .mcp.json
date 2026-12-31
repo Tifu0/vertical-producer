@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "framejam": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "framejam@0.7.0", "--stdio"],
-      "env": { "FRAMEJAM_NO_UPDATE_CHECK": "1", "FRAMEJAM_CATALOG_URL": "off" }
-    }
-  }
-}
