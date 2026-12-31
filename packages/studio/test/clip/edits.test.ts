@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { editSounds, longestStill } from "../../src/clip/edits.js";
+import { editSounds, insertTimes, longestStill } from "../../src/clip/edits.js";
 
-const scene = { in_sec: 100, out_sec: 112, cuts: [], zooms: [], popups: [], hook_title: null };
+const scene = { in_sec: 100, out_sec: 112, cuts: [], zooms: [], inserts: [], popups: [], hook_title: null };
 
 test("a section without edits is one long still stretch", () => {
   expect(longestStill(scene, [], 30)).toEqual({ length: 12, at: 0 });
@@ -40,4 +40,12 @@ test("each effect has its sound at its moment of the finished clip", () => {
     ["hit.wav", 6],
     ["pop.wav", 8],
   ]);
+});
+
+test("an insert covers the same frames of the finished clip, brings a sound and counts as a change", () => {
+  const inserts = [{ kind: "image" as const, asset: "workspace/a.png", from_sec: 105, to_sec: 107 }];
+  const edited = { ...scene, cuts: [{ from_sec: 102, to_sec: 103 }], inserts };
+  expect(insertTimes(edited, 30)).toMatchObject([{ first: 120, frames: 60 }]);
+  expect(editSounds(edited, 30)).toMatchObject([{ asset: "assets/sfx/whoosh.wav", at: 4 }]);
+  expect(longestStill(edited, [], 30)).toEqual({ length: 5, at: 6 });
 });

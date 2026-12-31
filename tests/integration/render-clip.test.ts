@@ -74,8 +74,12 @@ test("an edited section is shorter and a section without changes gives a warning
   const [first] = edited.scenes;
   const cuts = [{ from_sec: 2.5, to_sec: 3.5 }];
   const zooms = [{ from_sec: 5, to_sec: 6, style: "hit" }];
+  const inserts = [
+    { kind: "figure", from_sec: 3.6, to_sec: 4.6, text: "17.400 €", label: "En bolsa", trend: "up" },
+  ];
   const popups = [{ at_sec: 6.2, text: "-50 %", emoji: "📉" }];
-  Object.assign(first, { cuts, zooms, popups, duration_sec: 5.5, hook_title: "Un título" });
+  Object.assign(first, { cuts, zooms, popups, inserts, duration_sec: 5.5, hook_title: "Un título" });
+  if (first) first.caption_text = "Esto es una prueba de recorte: 17.400 € en bolsa.";
   edited.scenes = [first];
   const { mp4, report } = await renderVariant(root, edited, null, noVoice);
   expect(report.checks.filter((c) => c.status !== "pass")).toMatchObject([{ id: "banned_words" }]);

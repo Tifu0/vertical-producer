@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bareWord, type VariantManifest } from "@vs/contracts";
+import { bareWord, type Insert, type VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
 import { POPUP_SEC, popupTimes, SOUND, TITLE_SEC } from "../clip/edits.js";
@@ -289,6 +289,16 @@ export function compileCaptions(
   ];
   const data = { duration, chunks, lift: captionLift(scene), title, titleEnd, popups, moving };
   return project(root, "clip_captions", data, 0);
+}
+
+/** One moment of full screen. Everything in it moves, so all its frames are photographed. */
+export function compileInsert(root: string, insert: Insert, duration: number): ProjectFile[] {
+  const moving = [{ start: 0, end: duration * 1000 }];
+  if (insert.kind !== "image") return project(root, "clip_insert", { duration, insert, moving }, 0);
+  if (!IMAGE.test(extname(insert.asset))) throw new Error(`${insert.asset} is not a supported image`);
+  const media = `media${extname(insert.asset)}`;
+  const files = project(root, "clip_insert", { duration, insert: { kind: "image", media }, moving }, 0);
+  return [...files, { name: media, data: readFileSync(safePath(root, insert.asset)) }];
 }
 
 const font = (root: string, name: string): ProjectFile => ({

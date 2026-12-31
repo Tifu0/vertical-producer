@@ -474,6 +474,129 @@
                   "additionalProperties": false
                 }
               },
+              "inserts": {
+                "default": [],
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "from_sec": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "to_sec": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "image"
+                        },
+                        "asset": {
+                          "type": "string",
+                          "pattern": "^(workspace|assets)\\/[\\w./-]+$"
+                        }
+                      },
+                      "required": ["from_sec", "to_sec", "kind", "asset"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "from_sec": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "to_sec": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "figure"
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 12
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "trend": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["up", "down"]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["from_sec", "to_sec", "kind", "text", "label"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "from_sec": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "to_sec": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "bars"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "bars": {
+                          "minItems": 2,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 14
+                              },
+                              "text": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 12
+                              },
+                              "value": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": ["label", "text", "value"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["from_sec", "to_sec", "kind", "label", "bars"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
               "popups": {
                 "default": [],
                 "maxItems": 12,
