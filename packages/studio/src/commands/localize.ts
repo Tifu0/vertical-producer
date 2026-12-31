@@ -69,6 +69,8 @@ function spanishWinner(root: string, id: string): StoredVariant {
 
 type Options = { id: string; texts: unknown; hold: boolean };
 
+const MAX_QA_FAILURES = 3;
+
 export async function localizeVariant(
   root: string,
   { id, texts, hold }: Options,
@@ -77,6 +79,11 @@ export async function localizeVariant(
 ): Promise<boolean> {
   const winner = spanishWinner(root, id);
   const { profile_id: profile, batch_id, campaign_id } = winner.manifest;
+  const brief = CampaignBrief.parse(
+    JSON.parse(readFileSync(safePath(root, `workspace/batches/${batch_id}/brief.json`), "utf8")),
+  );
+  if (!brief.derived_locales.includes("en"))
+    throw new Error("English is not enabled in brief.derived_locales");
   // Without an account there is nowhere to publish it, and voice and render would be wasted.
   const store = await openStore(root, secrets, fetch);
   const accounts = await accountsOf(store.sql, { profile, locale: "en" }).finally(store.close);
@@ -85,12 +92,11 @@ export async function localizeVariant(
   const translated = translate(winner.manifest, Translation.parse(texts), VOICES.en);
   const { variant_id } = translated;
   const known = withDatabase(root, (db) =>
-    db.prepare("SELECT status FROM variants WHERE id = ?").get(variant_id),
+    db.prepare("SELECT status, qa_failures FROM variants WHERE id = ?").get(variant_id),
   );
   if (known?.status === "winner") throw new Error(`${variant_id} already exists: it can be published`);
-  const brief = CampaignBrief.parse(
-    JSON.parse(readFileSync(safePath(root, `workspace/batches/${batch_id}/brief.json`), "utf8")),
-  );
+  if (Number(known?.qa_failures) >= MAX_QA_FAILURES)
+    throw new Error(`${variant_id} stops after ${MAX_QA_FAILURES} QA failures: tell Germán what fails`);
   // Before the voice, which takes minutes.
   VariantManifest.parse(translated);
   const manifest = await fitToVoice(root, translated, voice);

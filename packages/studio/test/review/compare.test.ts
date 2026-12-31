@@ -3,10 +3,15 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { manifest } from "../../../contracts/test/fixtures.js";
+import { approve } from "../../src/commands/approve.js";
+import { localizeVariant } from "../../src/commands/localize.js";
 import { review } from "../../src/commands/review.js";
 import { ffmpeg } from "../../src/ffmpeg.js";
+import { connectManual } from "../../src/publishing/accounts.js";
+import { openStore, tokenKey } from "../../src/publishing/store.js";
 import { withPage } from "../../src/render/page.js";
 import { comparePage } from "../../src/review/compare.js";
+import { fakePc } from "../publishing/fixture.js";
 import { fakeRender, newRoot, reviewBatch } from "./fixture.js";
 
 let root: string;
@@ -64,4 +69,50 @@ test("a video that is not the one that passed QA is not shown", async () => {
   writeFileSync(join(root, `workspace/renders/${ids[1]}/v1/master.mp4`), "another");
   await expect(review(batch, root, () => {})).rejects.toThrow(/not the video that passed QA/);
   await expect(review("bat_nope", root, () => {})).rejects.toThrow(/unknown/);
+});
+
+test("review surfaces a held English variant on an approved batch", async () => {
+  const { batch, ids } = await reviewBatch(root);
+  const pc = fakePc(root);
+  const { sql, close } = await openStore(root, pc.secrets, pc.tools.fetch);
+  await connectManual(
+    { ...pc.tools, sql, key: () => tokenKey(pc.secrets) },
+    "x",
+    { profile: "prof_a11", locale: "en" },
+    "@clips_en",
+  );
+  close();
+  await approve(
+    String(ids[0]),
+    root,
+    () => {},
+    async () => {},
+  );
+  const wav = join(root, "workspace/take.wav");
+  ffmpeg(["-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", "2.5", wav]);
+  const texts = {
+    "/scenes/0/caption_text": "Hook",
+    "/scenes/0/tts_spoken_text": "Hook.",
+    "/scenes/1/caption_text": "End",
+    "/scenes/1/tts_spoken_text": "End.",
+    "/platform_copy/youtube/title": "T",
+    "/platform_copy/youtube/description": "D",
+    "/platform_copy/instagram/caption": "C",
+    "/platform_copy/tiktok/caption": "C",
+    "/platform_copy/x/text": "Hello",
+  };
+  await localizeVariant(
+    root,
+    { id: String(ids[0]), texts, hold: true },
+    {
+      render: fakeRender(),
+      voice: async (_r, _e, lines) => lines.map(() => ({ wav, words: [] })),
+      secrets: pc.secrets,
+    },
+    () => {},
+  );
+  const lines: string[] = [];
+  expect(await review(batch, root, (line) => lines.push(line))).toBe(0);
+  expect(lines[0]).toContain("english.html");
+  expect(JSON.parse(lines[1] ?? "")).toMatchObject({ variant_id: `${ids[0]}_en`, version: 1 });
 });

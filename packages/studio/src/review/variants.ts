@@ -48,6 +48,17 @@ export function underReview(db: DatabaseSync, batch: string): StoredVariant[] {
     .map(toVariant);
 }
 
+/** Held derived (English) versions waiting for Germán on an already approved batch. */
+export function heldReview(db: DatabaseSync, batch: string): StoredVariant[] {
+  return db
+    .prepare(
+      `SELECT ${COLUMNS} FROM variants
+       WHERE batch_id = ? AND status = 'ready_review' AND derived_from IS NOT NULL ORDER BY variant_slot`,
+    )
+    .all(batch)
+    .map(toVariant);
+}
+
 export function variantById(db: DatabaseSync, id: string): StoredVariant {
   const row = db.prepare(`SELECT ${COLUMNS} FROM variants WHERE id = ?`).get(id);
   if (!row) throw new Error(`unknown variant: ${id}`);

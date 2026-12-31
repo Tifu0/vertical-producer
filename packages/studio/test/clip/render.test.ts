@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VariantManifest } from "@vs/contracts";
@@ -53,6 +53,11 @@ test("after two removed pauses the picture and the sound are still together", as
   expect(Number(flash?.[1])).toBeCloseTo(1.8, 2);
   expect(Math.abs(Number(flash?.[1]) - Number(beep?.[1]))).toBeLessThan(0.05);
   expect(Math.abs(mediaDuration(video) - mediaDuration(audio))).toBeLessThan(0.02);
+
+  // Removing the cached audio must invalidate the cache hit instead of returning a missing path.
+  rmSync(audio);
+  const rebuilt = await renderClip(root, scene, 30, opened);
+  expect(existsSync(rebuilt.audio)).toBe(true);
 }, 60_000);
 
 test("a popup cannot share its place with the title", () => {

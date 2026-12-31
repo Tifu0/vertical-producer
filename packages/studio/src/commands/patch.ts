@@ -1,12 +1,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { assertTransition, CampaignBrief, ReviewPatch, VARIANT } from "@vs/contracts";
 import { narrate } from "../audio/tts/narrate.js";
-import { briefProblems } from "../batch/check.js";
+import { batchProblems, briefProblems } from "../batch/check.js";
 import { transaction, withDatabase } from "../db.js";
 import { withHeavyLock } from "../lock.js";
 import { safePath } from "../paths.js";
 import { applyPatch } from "../review/patch.js";
-import { insertVariant, type StoredVariant, variantById } from "../review/variants.js";
+import { insertVariant, type StoredVariant, underReview, variantById } from "../review/variants.js";
 import { type Render, renderVariant } from "./render.js";
 
 type Print = (line: string) => void;
@@ -44,6 +44,15 @@ export async function patchVariant(
   const problems = briefProblems(manifest, brief, {
     ...{ variant_id, batch_id, campaign_id, profile_id, version, locale },
   });
+  if (!base.manifest.derived_from) {
+    const siblings = withDatabase(root, (db) =>
+      underReview(db, base.batchId)
+        .filter((one) => one.id !== base.id)
+        .map((one) => one.manifest),
+    );
+    const rights = brief.mode === "source_clip" ? brief.source.rights : "own";
+    problems.push(...batchProblems([...siblings, manifest], rights));
+  }
   if (problems.length > 0) throw new Error(problems.join("\n"));
   const result = await render(root, manifest, brief);
   for (const c of result.report.checks.filter((c) => c.status !== "pass"))
