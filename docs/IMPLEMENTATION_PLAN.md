@@ -226,11 +226,11 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 - **Includes:** `vs review <batch>` leaves `batch_compare.html` with the three variants in columns: hook, duration, QA warnings and AI label per network. It also prints what a `ReviewPatch` needs about each one.
 
-### S3-02 · FrameJam connection · [PC]
+### S3-02 · FrameJam connection · Done, except your first pin
 
-- **Files:** `.mcp.json`. The `/apply-review` skill already says how to use it, and works without it from comments in the chat.
-- **Reference:** [FrameJam](https://github.com/moritzkremb/framejam) 0.7.0 (MIT). Tools `open_review`, `wait_for_feedback`, `get_feedback` and `add_version`.
-- **Done:** a pin reaches the agent with its second and its frame, in Claude Code and in Antigravity.
+- **Includes:** `.mcp.json` with [FrameJam](https://github.com/moritzkremb/framejam) 0.7.0 (MIT) and the `/apply-review` skill. It goes through `cmd` because on Windows `npx` is not a program that can be opened directly.
+- **Checked:** in the cloud, a pin sent through its API reaches the agent with its second, its text and its frame. On the PC, the server starts and its page opens.
+- **Missing:** **[PC] [You]** a pin placed by you on the page, in Claude Code and in Antigravity.
 
 ### S3-03 · Applying patches · Done
 
