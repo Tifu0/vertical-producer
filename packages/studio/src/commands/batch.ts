@@ -30,10 +30,15 @@ const hashOf = (manifest: VariantManifest) =>
   createHash("sha256").update(JSON.stringify(manifest)).digest("hex");
 const errorText = (error: unknown) => (error as Error).message;
 
-function withDatabase<T>(root: string, job: (db: DatabaseSync) => T): T {
+function openMigrated(root: string): DatabaseSync {
   const db = openDatabase(databasePath(root));
+  migrate(db, localMigrations());
+  return db;
+}
+
+function withDatabase<T>(root: string, job: (db: DatabaseSync) => T): T {
+  const db = openMigrated(root);
   try {
-    migrate(db, localMigrations());
     return job(db);
   } finally {
     db.close();
@@ -186,14 +191,30 @@ function saveResult(
 export async function renderBatch(root: string, id: string, render: Render, print: Print): Promise<boolean> {
   const { brief, manifests, problems } = readBatch(root, id);
   if (problems.length > 0) throw new Error(problems.join("\n"));
+  // One connection for the whole batch: opening and closing it takes about 0.3 s on Windows.
+  const db = openMigrated(root);
+  try {
+    return await renderPending(root, db, { id, brief, manifests }, render, print);
+  } finally {
+    db.close();
+  }
+}
+
+type Batch = { id: string; brief: CampaignBrief; manifests: VariantManifest[] };
+
+async function renderPending(
+  root: string,
+  db: DatabaseSync,
+  { id, brief, manifests }: Batch,
+  render: Render,
+  print: Print,
+): Promise<boolean> {
+  assertGenerating(db, id);
   let passed = 0;
   for (const [i, manifest] of manifests.entries()) {
     const slot = i + 1;
-    const old = withDatabase(root, (db) => {
-      assertGenerating(db, id);
-      assertFewFailures(db, id);
-      return rowOf(db, manifest.variant_id);
-    });
+    assertFewFailures(db, id);
+    const old = rowOf(db, manifest.variant_id);
     if (old?.manifest_sha256 === hashOf(manifest)) {
       if (old.status === "ready_review") passed++;
       else print(`${slot}: failed QA and its manifest has not changed`);
@@ -206,13 +227,13 @@ export async function renderBatch(root: string, id: string, render: Render, prin
       print(`${slot}: ${errorText(error)}`);
       continue;
     }
-    withDatabase(root, (db) => saveResult(db, slot, manifest, result));
+    saveResult(db, slot, manifest, result);
     if (result.report.verdict === "pass") passed++;
     print(`${slot}: ${result.report.verdict} ${result.mp4}`);
     for (const c of result.report.checks.filter((c) => c.status !== "pass"))
       print(`${slot}: ${c.status} ${c.id}: ${c.measured} (expected ${c.expected})`);
   }
-  withDatabase(root, (db) => assertFewFailures(db, id));
+  assertFewFailures(db, id);
   return passed === SLOTS.length;
 }
 
