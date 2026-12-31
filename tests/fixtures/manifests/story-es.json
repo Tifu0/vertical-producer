@@ -103,7 +103,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.3,
+      "duration_sec": 1.9,
       "caption_text": "¿Quién se ha comido mi pizza?",
       "tts_spoken_text": "¿Quién se ha comido mi pizza?",
       "shot": {
@@ -142,7 +142,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.3,
+      "duration_sec": 2.7,
       "caption_text": "Ni idea. Habrá sido el gato.",
       "tts_spoken_text": "Ni idea. Habrá sido el gato.",
       "shot": {
@@ -181,7 +181,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.8,
+      "duration_sec": 2.7,
       "caption_text": "Luna, nosotros no tenemos gato.",
       "tts_spoken_text": "Luna, nosotros no tenemos gato.",
       "shot": {
@@ -217,7 +217,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.1,
+      "duration_sec": 3.7,
       "caption_text": "¡Claro! Por eso nadie lo ha visto. Es listísimo.",
       "tts_spoken_text": "¡Claro! Por eso nadie lo ha visto. Es listísimo.",
       "shot": {
@@ -259,7 +259,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.7,
+      "duration_sec": 2.6,
       "caption_text": "¿Y por qué hueles a tomate y a queso?",
       "tts_spoken_text": "¿Y por qué hueles a tomate y a queso?",
       "shot": {
@@ -304,7 +304,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.3,
+      "duration_sec": 3.7,
       "caption_text": "Es mi perfume nuevo. Se llama noche en Nápoles.",
       "tts_spoken_text": "Es mi perfume nuevo. Se llama noche en Nápoles.",
       "shot": {
@@ -346,7 +346,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.9,
+      "duration_sec": 4.6,
       "caption_text": "Muy bien. Pues vamos a la calle a buscar a ese gato.",
       "tts_spoken_text": "Muy bien. Pues vamos a la calle a buscar a ese gato.",
       "shot": {
@@ -388,7 +388,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 6.5,
+      "duration_sec": 5.3,
       "caption_text": "Gatito, gatito… Vaya, no está. Qué pena. ¿Volvemos?",
       "tts_spoken_text": "Gatito, gatito… Vaya, no está. Qué pena. ¿Volvemos?",
       "shot": {
@@ -431,7 +431,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.1,
+      "duration_sec": 3.5,
       "caption_text": "Espera. No te muevas. Tienes algo en el pelo.",
       "tts_spoken_text": "Espera. No te muevas. Tienes algo en el pelo.",
       "shot": {
@@ -474,7 +474,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.7,
+      "duration_sec": 3.2,
       "caption_text": "¡Uy! ¿Y esto cómo ha llegado hasta aquí?",
       "tts_spoken_text": "¡Uy! ¿Y esto cómo ha llegado hasta aquí?",
       "shot": {
@@ -517,7 +517,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.1,
+      "duration_sec": 2.7,
       "caption_text": "No sé. Habrá sido el gato.",
       "tts_spoken_text": "No sé. Habrá sido el gato.",
       "shot": {
@@ -556,7 +556,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 5.0,
+      "duration_sec": 3.9,
       "caption_text": "Vale, fui yo, pero te guardé la última porción.",
       "tts_spoken_text": "Vale, fui yo, pero te guardé la última porción.",
       "shot": {
@@ -599,7 +599,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.3,
+      "duration_sec": 3.5,
       "caption_text": "Anda, trae. La próxima vez pedimos dos.",
       "tts_spoken_text": "Anda, trae. La próxima vez pedimos dos.",
       "shot": {

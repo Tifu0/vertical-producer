@@ -200,6 +200,29 @@ describe("staged", () => {
     });
   }, 120_000);
 
+  test("an emoji never leaves the safe area while it swings, on either side", async () => {
+    await withPage(async (page) => {
+      for (const speaker of ["bruno", "luna"]) {
+        await openProject(
+          page,
+          compile(
+            shot((s) => Object.assign(s, { speaker, beats: [{ cue: "pizza", popup: { emoji: "🍕" } }] })),
+          ),
+        );
+        const boxes = await page.evaluate(() => {
+          const emoji = document.querySelector(".popup .emoji") as HTMLElement;
+          return Array.from({ length: 35 }, (_, i) => {
+            for (const animation of document.getAnimations()) animation.currentTime = 1600 + i * 40;
+            const { left, right } = emoji.getBoundingClientRect();
+            return { left, right };
+          });
+        });
+        expect(Math.min(...boxes.map((box) => box.left))).toBeGreaterThanOrEqual(65);
+        expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(1080 - 120);
+      }
+    });
+  }, 120_000);
+
   const framings = ["wide", "medium", "close_up"] as const;
   test.each(framings.flatMap((f) => [[f, "soft_blocks"] as const, [f, "ink_toon"] as const]))(
     "%s in %s: the captions never cover the face, and it stays above the app buttons",
