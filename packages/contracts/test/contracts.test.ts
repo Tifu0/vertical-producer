@@ -422,6 +422,21 @@ describe("inputs", () => {
     ).toBe(false);
   });
 
+  test("whatever sells something needs verified claims, whatever its objective", () => {
+    const campaign = (product: object, claims: object[] = [], objective = "organic_growth") => {
+      const { source: _, ...rest } = brief();
+      const all = { ...rest, objective, mode: "zero_source", product, allowed_claims: claims };
+      return CampaignBrief.safeParse(all).success;
+    };
+    const topic = { kind: "topic", ref: "una cafetería" };
+    const claim = { id: "claim_abre", text: "Abre los domingos", evidence: "Germán" };
+    expect(campaign(topic)).toBe(false);
+    expect(campaign(topic, [claim])).toBe(true);
+    expect(campaign({ ...topic, sells: false })).toBe(true);
+    expect(campaign({ ...topic, sells: false }, [], "lead_gen")).toBe(false);
+    expect(campaign({ kind: "url", ref: "https://example.com", sells: false }, [claim])).toBe(false);
+  });
+
   test("a review only touches allowed fields", () => {
     for (const p of [
       "/scenes/0/caption_text",

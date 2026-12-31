@@ -87,7 +87,7 @@ No filter detects every injection. The defence that counts is that, even if the 
 
 CI applies [`config/license-policy.json`](../config/license-policy.json) to npm, PyPI, fonts, music and effects. The blocked packages and the exceptions are listed there and only there. **Code and weights are reviewed separately**, and models are reviewed by hand.
 
-- **Allowed:** MIT, Apache-2.0, BSD-2, BSD-3 and their permissive equivalents. CC0 for sound effects and music. OFL-1.1 **only** for fonts. MPL-2.0 only for development tools that are not distributed.
+- **Allowed:** MIT, Apache-2.0, BSD-2, BSD-3 and their permissive equivalents. CC0 for sound effects, music and stock photos. OFL-1.1 **only** for fonts. MPL-2.0 only for development tools that are not distributed.
 - **Blocked:** GPL, AGPL, CC BY-NC, PolyForm, no license file, and any license not on the list. LGPL needs an exception.
 - **Blocked models:** XTTS-v2, F5-TTS, MusicGen, OmniVoice, Fish S2 Pro, Voxtral TTS, InsightFace detectors.
 - **FFmpeg:** only the system binary, as a separate process.

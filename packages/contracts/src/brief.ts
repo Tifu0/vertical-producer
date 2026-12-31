@@ -44,6 +44,8 @@ export const CampaignBrief = z
         kind: z.enum(["topic", "repo", "url"]),
         ref: z.string().min(3),
         capture_origins: z.array(z.url({ protocol: /^https?$/ })).default([]),
+        /** `false` only for a topic that offers nothing, such as a curiosity. */
+        sells: z.boolean().default(true),
       }),
     }),
     Base.extend({ mode: z.literal("story"), story: StoryIdea }),
@@ -59,7 +61,15 @@ export const CampaignBrief = z
         path: ["source", "rights_note"],
         message: "explain the license or permission",
       });
-    if (b.objective === "app_promo" && b.allowed_claims.length === 0)
+    const product = b.mode === "zero_source" ? b.product : null;
+    if (product && product.kind !== "topic" && !product.sells)
+      ctx.addIssue({
+        code: "custom",
+        path: ["product", "sells"],
+        message: "an app or a website is a product",
+      });
+    const promotes = b.objective === "app_promo" || b.objective === "lead_gen" || product?.sells;
+    if (promotes && b.allowed_claims.length === 0)
       ctx.addIssue({
         code: "custom",
         path: ["allowed_claims"],

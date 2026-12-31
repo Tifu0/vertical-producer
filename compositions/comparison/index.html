@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Comparison</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      #table {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-auto-rows: 138px;
+        gap: 16px 20px;
+        height: auto;
+      }
+
+      .cell {
+        display: grid;
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 16px;
+        align-items: center;
+        box-sizing: border-box;
+        padding: 0 20px;
+        border-radius: 26px;
+        background: rgb(255 248 231 / 14%);
+        font-weight: 750;
+      }
+
+      .cell p {
+        margin: 0;
+        line-height: 1.04;
+      }
+
+      .right {
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      .head {
+        grid-template-columns: minmax(0, 1fr);
+        background: none;
+        color: var(--paper);
+        font-weight: 900;
+        text-align: center;
+      }
+
+      .head.right {
+        background: var(--signal);
+        color: var(--ink);
+      }
+
+      svg {
+        width: 48px;
+        height: 48px;
+        fill: none;
+        stroke: #ff8f7a;
+        stroke-width: 9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .right svg {
+        stroke: #13805a;
+      }
+
+      #captions .line {
+        /* Room for the words to pop. */
+        padding: 0 24px;
+        bottom: 0;
+        color: var(--signal);
+        font-weight: 850;
+        line-height: 1.02;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="root"
+      data-width="1080"
+      data-height="1920"
+      data-start="0"
+      data-duration="{{duration}}"
+      data-fps="{{fps}}"
+      data-no-timeline
+    >
+      <div class="glow"></div>
+      <div class="safe" id="table"></div>
+      <div class="safe" id="captions"></div>
+    </div>
+    <script src="data.js"></script>
+    <script src="scene.js"></script>
+    <script>
+      buildScene(() => {
+        const SHAPES = { left: "M10 10 38 38M38 10 10 38", right: "M7 26 19 38 41 11" };
+        const SVG = "http://www.w3.org/2000/svg";
+        const cell = (side, text, head) => {
+          const box = document.createElement("div");
+          box.className = `cell ${side}${head ? " head" : ""}`;
+          box.dataset.safe = "";
+          if (!head) {
+            const mark = document.createElementNS(SVG, "svg");
+            mark.setAttribute("viewBox", "0 0 48 48");
+            const path = document.createElementNS(SVG, "path");
+            path.setAttribute("d", SHAPES[side]);
+            mark.append(path);
+            box.append(mark);
+          }
+          const words = document.createElement("p");
+          words.textContent = text;
+          box.append(words);
+          document.querySelector("#table").append(box);
+          shrinkToFit(words, head ? 62 : 44, 116);
+          return box;
+        };
+        const points = (text) => text.split("|").map((point) => point.trim());
+        const right = points(scene.vars.right_points);
+        for (const side of ["left", "right"]) cell(side, scene.vars[side], true);
+        points(scene.vars.left_points).forEach((text, i) => {
+          // First what is wrong and, a moment later, the answer.
+          [cell("left", text), cell("right", right[i])].forEach((box, n) => {
+            box.animate(
+              [
+                { opacity: 0, transform: "translateY(-30px) scale(.8)" },
+                { opacity: 1, transform: "none" },
+              ],
+              { delay: scene.tapTimes[i] + n * 200, duration: 220, easing: "cubic-bezier(.2, .8, .3, 1)", fill: "both" },
+            );
+          });
+        });
+        // The first group is already complete at frame 0: it is the cover.
+        if (scene.chunks[0]) scene.chunks[0].start = -180;
+        showChunks(document.querySelector("#captions"), {
+          maxPx: 84,
+          maxHeight: 180,
+          enter: [{ opacity: 0, transform: "translateY(-20px)" }, { opacity: 1, transform: "none" }],
+          pop: true,
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -182,7 +182,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 - **Depends on:** S2-07.
 - **Files:** `packages/contracts/src/brief.ts`, `compositions/{broll_kinetic,comparison}/`, `packages/studio/src/campaign/stock.ts`, `.claude/skills/app-promo/SKILL.md`.
-- **Reference:** Pexels and Pixabay under their terms, with a 24 h cache.
+- **Reference:** Openverse, only CC0, with a 24 h cache. It replaces Pexels and Pixabay, which need an account and a key.
 - **Before:** a brief that sells something without `allowed_claims` is rejected, whatever its `objective`; stock without its license record fails QA; an image supplied by hand does not need a capture.
 - **Done:** three variants for a product that is not an app, with at least two different archetypes.
 
@@ -342,7 +342,6 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 - [ ] Choose a long video for Mode A, yours or from a creator who allows clips, and an app with a demo section for Mode B.
 - [ ] One or two reference videos per flow, to get the style right.
 - [ ] A premise for the first story.
-- [ ] Free Pexels and Pixabay keys, if stock video is used.
 
 ### Before sprint 4
 

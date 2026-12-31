@@ -7,7 +7,14 @@ export const Locale = z.enum(["es", "en"]);
 export type Locale = z.infer<typeof Locale>;
 export const Platform = z.enum(["youtube", "instagram", "tiktok", "x"]);
 export const Mode = z.enum(["source_clip", "zero_source", "story"]);
-export const Archetype = z.enum(["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]);
+export const Archetype = z.enum([
+  "active_clip",
+  "app_demo",
+  "broll_kinetic",
+  "comparison",
+  "hybrid",
+  "story_3d",
+]);
 /** Basis on which someone else's video may be used. */
 export const Rights = z.enum(["own", "licensed", "permission"]);
 export type Rights = z.infer<typeof Rights>;

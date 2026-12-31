@@ -10,6 +10,7 @@ import { quota } from "./commands/quota.js";
 import { parseRender, render } from "./commands/render.js";
 import { parseSay, say } from "./commands/say.js";
 import { parseSheet, sheet } from "./commands/sheet.js";
+import { parseStock, stock } from "./commands/stock.js";
 import { parseVault, vault } from "./commands/vault.js";
 import { localMigrations, migrate, openDatabase } from "./db.js";
 import { diagnose, readFacts } from "./doctor.js";
@@ -38,6 +39,9 @@ const USAGE = `Usage: vs <command>
                    pauses that can be removed from a section, ready for its scene
   say [--dry-run] [--lang en] "<text>"
                    voice the text; with --dry-run only show what the voice will say
+  stock search "<words>"
+                   CC0 photos on a sheet; the words work better in English
+  stock add <id>   download one of them and write down its license
   vault list [--mood <mood>] [--bpm 110-125]
                    tracks in the music bank that can be used
   vault add <track> --mood <mood> --bpm <tempo>
@@ -95,6 +99,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (list && section) return orError(list(section, root, print), print);
   const batchOptions = command === "batch" ? parseBatch(args.slice(1)) : null;
   if (batchOptions) return orError(batch(batchOptions, root, print), print);
+  const stockOptions = command === "stock" ? parseStock(args.slice(1)) : null;
+  if (stockOptions) return orError(stock(stockOptions, root, print), print);
   const vaultOptions = command === "vault" ? parseVault(args.slice(1)) : null;
   if (vaultOptions) return orError(vault(vaultOptions, root, print), print);
   const qaOptions = command === "qa" ? parseQa(args.slice(1)) : null;

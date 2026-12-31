@@ -48,7 +48,7 @@
     },
     "visual_archetype": {
       "type": "string",
-      "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]
+      "enum": ["active_clip", "app_demo", "broll_kinetic", "comparison", "hybrid", "story_3d"]
     },
     "hook_strategy": {
       "type": "string",

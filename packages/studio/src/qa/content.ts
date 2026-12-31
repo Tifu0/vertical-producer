@@ -5,6 +5,7 @@ import { type CampaignBrief, insertTexts, VariantManifest } from "@vs/contracts"
 import { z } from "zod";
 import { type Asset, checkLicenses, policy } from "../../../../scripts/license-rules.js";
 import { BANK, readBank } from "../audio/vault.js";
+import { readStock, STOCK } from "../campaign/stock.js";
 import { safePath } from "../paths.js";
 import { type Check, check } from "./check.js";
 
@@ -76,7 +77,8 @@ function licenseProblems(root: string, manifest: VariantManifest): string[] {
   );
   const used = [...new Set([...sounds, ...images].filter((path) => path !== null))];
 
-  // Our own captures live in workspace/ and are covered by the rights in the brief. Sound needs a registry entry.
+  // Our own captures and the images Germán supplies are covered by the rights in the brief. Sound and stock need a
+  // registry entry.
   const problems = sounds
     .filter((path) => path?.startsWith("workspace/") && !path.startsWith(BANK))
     .map((path) => `${path}: music and effects come from assets/ or the bank`);
@@ -87,10 +89,13 @@ function licenseProblems(root: string, manifest: VariantManifest): string[] {
   const registry = {
     ...JSON.parse(readFileSync(join(root, "assets", "licenses.json"), "utf8")),
     ...readBank(root),
+    ...readStock(root),
   } as Record<string, Asset>;
   const files = used
     .filter(
-      (path) => (path.startsWith("assets/") || path.startsWith(BANK)) && existsSync(safePath(root, path)),
+      (path) =>
+        ["assets/", BANK, STOCK].some((folder) => path.startsWith(folder)) &&
+        existsSync(safePath(root, path)),
     )
     .map((path) => {
       const sha256 = createHash("sha256")
