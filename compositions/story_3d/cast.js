@@ -107,11 +107,11 @@ export function character(kit, parent, look) {
     return brow;
   });
   ball(face, [0.07, 0.055, 0.07], [0, -0.055, 0.01], look.skin, 0.6);
-  const lips = ball(face, [0.15, 0.02, 0.03], [0, -0.155, 0.004], "#1a060a", 0.6);
+  const lips = ball(face, [0.15, 0.02, 0.03], [0, -0.155, 0.004], "#4a1420", 0.6);
   const tongue = ball(face, [0.08, 0.02, 0.02], [0, -0.17, 0.014], "#e8697a", 0.6);
   // The corners of the mouth: they turn up or down with the mood.
   const corners = [-1, 1].map((s) =>
-    ball(face, [0.05, 0.022, 0.02], [s * 0.07, -0.155, 0.004], "#1a060a", 0.6),
+    ball(face, [0.05, 0.022, 0.02], [s * 0.07, -0.155, 0.004], "#4a1420", 0.6),
   );
   return { place, root, body, head, face, legs, arms, eyes, brows, lips, tongue, corners, hip };
 }
