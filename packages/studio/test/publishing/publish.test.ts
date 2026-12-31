@@ -51,7 +51,7 @@ const connect = (...platforms: string[]) =>
     for (const platform of platforms)
       if (platform === "x" || platform === "instagram")
         await connectManual(
-          { ...pc.tools, sql, key },
+          { ...pc.tools, sql, key: async () => key },
           platform,
           { profile: "prof_a11", locale: "es" },
           "@clips",

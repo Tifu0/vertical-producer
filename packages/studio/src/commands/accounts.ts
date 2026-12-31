@@ -69,7 +69,7 @@ export async function accounts(
       return rows.every((r) => r.status === "active") ? 0 : 1;
     }
     const session: Session = {
-      ...{ sql: store.sql, secrets, fetch, now: () => new Date(), askSecret, key: await tokenKey(secrets) },
+      ...{ sql: store.sql, secrets, fetch, now: () => new Date(), askSecret, key: () => tokenKey(secrets) },
       open: (url) => {
         print(`Open this page if the browser does not: ${url}`);
         openInBrowser(url);

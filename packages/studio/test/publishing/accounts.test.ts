@@ -80,3 +80,10 @@ test("the command says what each platform allows", () => {
   expect(parseAccounts(`connect tiktok ${rest} --manual @a`.split(" "))).not.toBeNull();
   expect(parseAccounts("connect youtube --locale fr --profile prof_a11".split(" "))).toBeNull();
 });
+
+test("a command that refuses leaves no key behind", async () => {
+  const askSecret = () => Promise.reject(new Error("not a terminal"));
+  const command = "connect instagram --locale es --profile prof_a11";
+  await expect(run(command, { askSecret })).rejects.toThrow(/not a terminal/);
+  expect(pc.kept.size).toBe(0);
+});

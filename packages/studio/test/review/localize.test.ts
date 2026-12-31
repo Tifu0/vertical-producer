@@ -56,7 +56,7 @@ const voice: typeof narrate = async (folder, _engine, lines) => {
 };
 const englishAccount = async () => {
   const { sql, close } = await openStore(root, pc.secrets, pc.tools.fetch);
-  const session = { ...pc.tools, sql, key: await tokenKey(pc.secrets) };
+  const session = { ...pc.tools, sql, key: () => tokenKey(pc.secrets) };
   await connectManual(session, "x", { profile: "prof_a11", locale: "en" }, "@clips_en");
   close();
 };

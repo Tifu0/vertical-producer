@@ -24,7 +24,8 @@ const INSTAGRAM_TOKEN_MS = 60 * 24 * 3_600_000;
 export type Owner = { profile: string; locale: Locale };
 export type Session = {
   sql: Sql;
-  key: CryptoKey;
+  /** Only asked for when there are tokens to seal: a command that refuses must not leave a new key behind. */
+  key: () => Promise<CryptoKey>;
   secrets: Secrets;
   fetch: Fetch;
   now: () => Date;
@@ -118,7 +119,7 @@ async function save({ sql, key, now }: Session, platform: Platform, owner: Owner
        updated_at = excluded.updated_at`,
     {
       ...{ id, profile: owner.profile, platform, locale: owner.locale, mode, external: externalId, handle },
-      ...(tokens ? await seal(key, id, tokens) : none),
+      ...(tokens ? await seal(await key(), id, tokens) : none),
       now: now().toISOString(),
     },
   );
