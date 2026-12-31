@@ -236,12 +236,10 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 - **Includes:** `vs patch <json>`. The corrected version is a new variant, `…_v2`, and the reviewed one is only replaced when the new one passes QA.
 
-### S3-04 · Localization into English
+### S3-04 · Localization into English · Done, except on the PC
 
-- **Depends on:** S3-03.
-- **Files:** `packages/studio/src/localize.ts`, `compositions/captions/`.
-- **Before:** the longest English does not leave the safe area; the scene adjusts to the new audio; in Mode A the audio is kept; without an English account nothing is generated.
-- **Done:** the winner of each mode has a derived version with QA passed.
+- **Includes:** `vs localize <variant> [<json> [--hold]]`. Each voiced scene lasts what its new voice needs; a clip keeps its audio and its times.
+- **Missing:** **[PC]** the winner of a real batch, with QA passed. A story needs a second English voice, chosen by ear.
 
 ### S3-05 · Approval · Done, except on the PC
 
@@ -259,59 +257,37 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Experiment:** app in Sandbox with your account as a test user. Check in order: verification of the prefix `https://<worker>.workers.dev/m/`, `PULL_FROM_URL`, `FILE_UPLOAD`, the draft appearing, publishing publicly from the phone, and the `video.list` and `user.info.stats` permissions.
 - **Done:** note with real responses and a decision: `tiktok_inbox` or upload with the browser (`specs.md` §7.6).
 
-### S4-02 · Worker and storage · [You]
+### S4-02 · Worker and storage · Code done, optional · [You]
 
-- **Depends on:** S1-02.
-- **Files:** `workers/publisher/{wrangler.jsonc,src/index.ts,src/media.ts,src/pages.ts}`, `packages/studio/src/cloud.ts`.
-- **Reference:** Wrangler (MIT or Apache-2.0). Free limits: 100,000 requests a day, 10 ms of CPU and 50 subrequests.
-- **Before:** partial, final and invalid `Range`; `HEAD`; nonexistent path; 5 GB cap; there is never a redirect.
-- **Done:** a 100 MB MP4 downloads whole and in ranges from outside. CPU measured below 10 ms.
+- **Includes:** `workers/publisher`, `vs cloud connect` and `vs cloud secrets`. Its [README](../workers/publisher/README.md) has the steps. Wrangler is not a dependency of the project, because it brings an LGPL library: it runs with `npx`.
+- **Change:** v1 works without it (`specs.md` §2).
+- **Missing:** **[You]** the account. A 100 MB MP4 that downloads whole and in ranges from outside, and the CPU of each step below 10 ms.
 
-### S4-03 · Tokens
+### S4-03 · Tokens · Done
 
-- **Depends on:** S4-02.
-- **Files:** `packages/publisher/src/{crypto,tokens,oauth}.ts`, `packages/studio/src/commands/accounts.ts`.
-- **Reference:** the pattern of storing both tokens on each rotation from [tiktok-direct-post](https://github.com/luandv92/tiktok-direct-post) (MIT).
-- **Before:** two processes renew at once; crash before saving; token moved to another row; repeated `state`; decoy token searched for in every output.
-- **Done:** `vs accounts connect <platform> --locale es` and `vs accounts status`.
+- **Includes:** `vs accounts connect`, `vs accounts status` and `vs keys rotate`.
 
-### S4-04 · Queue
+### S4-04 · Queue · Done
 
-- **Depends on:** S4-02.
-- **Files:** `packages/publisher/src/{queue,store-d1-binding,store-d1-rest,errors}.ts`, `packages/studio/src/commands/publish.ts`.
-- **Before:** with a fake clock: two runners and one job, expired lease, `Retry-After`, six failures, ambiguous result, cancelling in time and too late. Chaos test: killing the process at each step never publishes twice.
-- **Done:** the tests pass against both D1 connections and `vs publish list` shows the status.
+- **Includes:** `vs publish queue`, `run`, `list`, `cancel`, `done`, `retry`, `pause` and `resume`. The chaos test kills the process at each step, over the local file and both connections to D1, and nothing is published twice.
 
-### S4-05 · YouTube · [You]
+### S4-05 · YouTube · Code done · [You]
 
-- **Depends on:** S4-03, S4-04.
-- **Files:** `packages/publisher/src/adapters/youtube.ts`.
-- **Reference:** [resumable upload guide](https://developers.google.com/youtube/v3/guides/using_resumable_upload_protocol). `fetch`, no SDK.
-- **Before:** interruption midway and resume, expired session, quota exhausted, `publishAt` in the past, correct label for a voiceover and for a realistic scene.
-- **Done:** a scheduled private video appears in Studio as a Short, with the correct time and label.
+- **Missing:** a scheduled private video appears in Studio as a Short, with the correct time and label.
 
-### S4-06 · Instagram · [You]
+### S4-06 · Instagram · Code done · [You]
 
-- **Depends on:** S4-03, S4-04.
-- **Files:** `packages/publisher/src/adapters/instagram.ts`.
-- **Reference:** [Content Publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/) on `graph.instagram.com`.
-- **Before:** container in `ERROR` and `EXPIRED`, response lost when publishing, limit of 50, renewal at 14 days.
-- **Done:** a Reel published on time with the PC off.
+- **Missing:** a Reel published on time, with the tunnel or with the Worker, and whether `is_ai_generated` reaches it.
 
-### S4-07 · TikTok and assisted kit
+### S4-07 · TikTok and assisted kit · Code done · [You]
 
-- **Depends on:** S4-01, S4-04.
-- **Files:** `packages/publisher/src/adapters/{tiktok,manual}.ts`, `packages/studio/src/commands/publish-kit.ts`, `.claude/skills/publish/SKILL.md`.
-- **Before:** five pending drafts; every documented error response; the X text is encoded and has no links.
-- **Done:** a draft in your inbox or, if Sandbox fails, a video uploaded by the agent from your browser and confirmed by you. `vs publish kit` opens X with the text written and the MP4 folder, and reminds you of the AI label and the music; the agent attaches the video and, with your confirmation, publishes. If X warns or asks for verification, it stops and you finish it.
+- **Includes:** `vs publish kit` and the `/publish` skill.
+- **Missing:** a draft in your inbox or, if Sandbox fails, a video uploaded by the agent from your browser and confirmed by you.
 
-### S4-08 · Local fallback · [PC]
+### S4-08 · Local fallback · Code done · [PC]
 
-- **Depends on:** S4-05, S4-06, S4-07.
-- **Files:** `packages/studio/src/commands/publish-local.ts`.
-- **Reference:** `cloudflared` (Apache-2.0), installed separately.
-- **Before:** the table in `specs.md` §7.4, one test per row.
-- **Done:** with the Worker disabled, `vs publish run --local` publishes without duplicating.
+- **Includes:** `vs publish run [--local] [--wait]`, with `cloudflared` (Apache-2.0) installed separately.
+- **Missing:** with the Worker disabled, a real job goes out from the PC without duplicating.
 
 ### S4-09 · End-to-end test · [PC] [You]
 
@@ -327,7 +303,7 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 ### During sprint 1
 
 - [ ] Free up space until there are about 80 GB free. 60 is enough to start.
-- [ ] Install pnpm. Wrangler is installed with the project.
+- [ ] Install pnpm.
 
 ### During sprint 2 (for the first real test)
 
@@ -338,12 +314,6 @@ None of this is code. I will tell you when each block is due. **Never paste keys
 ### Before sprint 4
 
 Only the accounts for clipping in Spanish. Those of the other flows and of English are created when that one works.
-
-**Cloudflare**
-
-- [ ] Free account and `workers.dev` subdomain. Choose a neutral name, because it will be public.
-- [ ] Enable R2. It usually asks for a card or PayPal even though it does not charge within the free tier. **If you prefer not to add one, the local fallback covers Instagram and TikTok with the PC on.**
-- [ ] API token limited to the D1 and the bucket.
 
 **Google / YouTube**
 
@@ -356,17 +326,25 @@ Only the accounts for clipping in Spanish. Those of the other flows and of Engli
 
 - [ ] An account for clipping in Spanish, converted to Creator or Business (free).
 - [ ] App in Meta for Developers with "Instagram API with Instagram Login". Add your accounts with a role in the app.
-- [ ] Callback address `https://<worker>.workers.dev/oauth/instagram/callback`.
+- [ ] Generate the token of the account in the panel of the app. `vs accounts connect instagram` asks for it.
+- [ ] Without the Worker: `winget install Cloudflare.cloudflared`. It needs no account.
 
 **TikTok**
 
 - [ ] An account for clipping in Spanish.
 - [ ] App in TikTok for Developers with Login Kit and Content Posting API, in **Sandbox**, with your accounts as test users.
-- [ ] Verify the Worker's URL prefix.
+- [ ] Redirect address of Login Kit for desktop: `http://127.0.0.1:*/callback/`.
+- [ ] Only with the Worker: verify its URL prefix.
 
 **X**
 
 - [ ] An account for clipping in Spanish. No developer account is needed. It should be a new account for this purpose: X may suspend it for automating its website.
+
+**Cloudflare, optional.** Only for publishing on Instagram and TikTok with the PC off. Steps in the [README of the Worker](../workers/publisher/README.md).
+
+- [ ] Free account and `workers.dev` subdomain. Choose a neutral name, because it will be public.
+- [ ] Enable R2. It usually asks for a card or PayPal even though it does not charge within the free tier.
+- [ ] API token limited to the D1 and the bucket.
 
 ---
 
@@ -389,7 +367,7 @@ Only the accounts for clipping in Spanish. Those of the other flows and of Engli
 | `hook_strategy`, `visual_archetype`, `locale` and `creative_tags_json` | Comparing creative decisions                        |
 | Rejected variants, versions and patches                                | Learning from what you discard too                  |
 | `remote_post_id` per account                                           | Matching metrics with videos                        |
-| Read permissions requested from day one                                | Avoiding empty charts and reconnections             |
+| Read permissions requested from day one, except on TikTok              | Avoiding empty charts and reconnections             |
 | `analytics_snapshots` with `metric_schema_version`                     | Not mixing series if a platform changes a metric    |
 | `attribution_code`                                                     | Measuring sign-ups or installs                      |
 | `quota_json` per batch                                                 | Knowing which format gives the most per quota spent |

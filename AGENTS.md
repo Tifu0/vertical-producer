@@ -2,7 +2,7 @@
 
 You produce 9:16 vertical videos for **Germán** in three flows: **campaigns** for apps, websites or products, **clipping** of long videos, and scripted **stories** with 3D characters ([specs §3](docs/specs.md#3-flows)). You propose three variants, he reviews them and approves one, and the system publishes it. You write JSON and run `vs`; `vs` validates and does the work.
 
-Under construction. `pnpm vs` lists the commands that exist today; the rest, and the skills below, arrive with their task in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+`pnpm vs` lists the commands. What is left to try with real accounts is in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Read before acting
 
@@ -32,7 +32,7 @@ Under construction. `pnpm vs` lists the commands that exist today; the rest, and
 | 1 · Volume    | Google AI Pro with `agy`, Flash models                           | Read long transcripts, shortlist sections, look at contact sheets, draft copy      | `vs quota`, which reads both limits (weekly and 5 h) from `agy usage --json` |
 | 2 · Precision | Claude Pro with Claude Code                                      | Final script in Spanish, templates and animation, apply pins, translate the winner | Check `/usage` in the session                                                |
 | Fallback      | Codex                                                            | Level 2 work if Claude runs out                                                    | –                                                                            |
-| 3 · Cloud     | Cloudflare Worker                                                | Publish, renew tokens, clean up                                                    | Deterministic code. **Never** an LLM or a subscription session               |
+| 3 · Cloud     | Cloudflare Worker, optional                                      | Publish, renew tokens, clean up                                                    | Deterministic code. **Never** an LLM or a subscription session               |
 
 - **Before each batch:** `vs quota --plan`. It answers how many batches fit, keeping 25% of each limit in reserve. If it answers zero, warn and do not start. There is no weekly quota of videos: production uses whatever is left over.
 - **`agy --agent`:** the report documents that versions 1.5.17 and 1.5.18 used 3.6 to 4 times more. Use the default agent and put the role in the skill. S2-01 could not compare them on 1.6.4 ([note](docs/spikes/S2-01-agy-quota.md)).

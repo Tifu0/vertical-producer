@@ -30,8 +30,8 @@ export const PublishJob = z.discriminatedUnion("platform", [
   }),
   JobBase.extend({
     platform: z.literal("instagram"),
-    executor: z.enum(["cloud", "local"]),
-    r2_key: R2Key,
+    executor: z.enum(["cloud", "local", "manual"]),
+    r2_key: R2Key.nullable(),
     caption: z.string().max(2200),
     share_to_feed: z.boolean(),
   }),

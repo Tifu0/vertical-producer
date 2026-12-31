@@ -12,8 +12,9 @@ export function openDatabase(path: string): DatabaseSync {
   return db;
 }
 
-export function localMigrations(): string[] {
-  const dir = dirname(fileURLToPath(import.meta.resolve("@vs/contracts/migrations/local/0001_init.sql")));
+/** `cloud` holds the accounts and the queue, which may also live in a file of this PC. */
+export function migrations(name: "local" | "cloud"): string[] {
+  const dir = dirname(fileURLToPath(import.meta.resolve(`@vs/contracts/migrations/${name}/0001_init.sql`)));
   return readdirSync(dir)
     .filter((f) => /^\d{4}_.+\.sql$/.test(f))
     .sort()
@@ -48,7 +49,7 @@ export function withDatabase<T>(root: string, job: (db: DatabaseSync) => T): T {
 
 export function openMigrated(root: string): DatabaseSync {
   const db = openDatabase(databasePath(root));
-  migrate(db, localMigrations());
+  migrate(db, migrations("local"));
   return db;
 }
 

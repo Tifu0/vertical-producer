@@ -12,7 +12,7 @@ Starting research: [RESEARCH_REPORT.md](RESEARCH_REPORT.md) (in Spanish). When t
 | D2  | **X is published from your browser.** `vs` prepares the MP4 and the text; the agent uploads and publishes them with you present (§7.6). Germán accepts the risk of suspension. | Each post through the API costs [$0.015 and there is no free tier](https://docs.x.com/x-api/getting-started/pricing.md).                                                                                                                                                                                                                     |
 | D3  | **TikTok uses Inbox with an app in Sandbox**; if it does not work, the agent uploads it from your browser (§7.6).                                                              | The [review guidelines](https://developers.tiktok.com/doc/app-review-guidelines) reject apps "for private or personal use", so we do not count on approval. The [Sandbox](https://developers.tiktok.com/docs/en/add-a-sandbox) allows up to 10 own accounts without review. **Unverified:** that Sandbox delivers Inbox drafts (task S4-01). |
 | D4  | **YouTube is always uploaded from the PC** with `status.publishAt`.                                                                                                            | Google runs the schedule. It uses no cloud.                                                                                                                                                                                                                                                                                                  |
-| D5  | **Instagram and TikTok go out from the cloud**: both download the video from a URL, without binary streaming in Workers.                                                       | [`PULL_FROM_URL` in Inbox](https://developers.tiktok.com/doc/content-posting-api-reference-upload-video) and `video_url` on Instagram.                                                                                                                                                                                                       |
+| D5  | **Instagram and TikTok can go out from the cloud**, and from the PC without it (§7.4): both download the video from a URL, without binary streaming in Workers.                | [`PULL_FROM_URL` in Inbox](https://developers.tiktok.com/doc/content-posting-api-reference-upload-video) and `video_url` on Instagram.                                                                                                                                                                                                       |
 | D6  | **Free subdomain `*.workers.dev`.** The Worker serves the MP4s from R2.                                                                                                        | There is no own domain.                                                                                                                                                                                                                                                                                                                      |
 | D7  | **If the cloud fails, the PC publishes** with the same code and the same lease.                                                                                                | Germán's decision. See §7.4.                                                                                                                                                                                                                                                                                                                 |
 | D8  | **GSAP forbidden.** Animation with CSS, WAAPI, Anime.js (MIT) and lottie-web (MIT).                                                                                            | Its [license](https://gsap.com/community/standard-license/) is not MIT/Apache/BSD. Possible exception through the process in [SECURITY_AND_COMPLIANCE.md §3.7](SECURITY_AND_COMPLIANCE.md#37-software-and-model-licenses).                                                                                                                   |
@@ -67,10 +67,12 @@ flowchart LR
 
 ### Where each piece of data lives
 
-| Database                             | Tables                                                   | Who writes                             |
-| ------------------------------------ | -------------------------------------------------------- | -------------------------------------- |
-| Local SQLite (`workspace/studio.db`) | `profiles`, `campaigns`, `content_batches`, `variants`   | `vs`                                   |
-| Cloudflare D1                        | `social_accounts`, `publish_jobs`, `analytics_snapshots` | `vs` (when queueing) and the publisher |
+| Database                                                 | Tables                                                   | Who writes                             |
+| -------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------- |
+| Local SQLite (`workspace/studio.db`)                     | `profiles`, `campaigns`, `content_batches`, `variants`   | `vs`                                   |
+| `workspace/publish.db` or, once connected, Cloudflare D1 | `social_accounts`, `publish_jobs`, `analytics_snapshots` | `vs` (when queueing) and the publisher |
+
+**Cloudflare is optional.** Until `vs cloud connect`, the accounts and the queue live in `workspace/publish.db`, with the same migrations, and the PC publishes everything while it is on. Connecting moves both tables to D1 and sets the local file aside, so there is never a second queue that could publish again.
 
 Each table has a single owner and is not replicated. `publish_jobs.variant_id` points to the local database without a foreign key; the payload is self-sufficient, so the Worker never needs the local database.
 
@@ -135,7 +137,7 @@ A label is easy to change, so the first sentence (or the hook title of a clip) m
 
 ### 3.5 Localization into English
 
-When the winner is approved, `vs localize <variant> --to en` creates a derived variant:
+When the winner is approved, `vs localize <variant> <json>` creates a derived variant. Without the JSON, it prints the path of each text; the agent returns them in English. Only texts and voices can change: the picture stays the approved one. `vs` rejects it if any text that is seen or heard is missing.
 
 | Source | What changes in the English version                                                                     |
 | ------ | ------------------------------------------------------------------------------------------------------- |
@@ -143,7 +145,7 @@ When the winner is approved, `vs localize <variant> --to en` creates a derived v
 | Mode C | The same as Mode B, with one English voice per character.                                               |
 | Mode A | Captions and copy in English; **the original Spanish audio is kept**. No dubbing in v1.                 |
 
-The derived version goes through the full QA and is queued without another approval, as Germán asked. It is only generated if there is an active account with `locale = 'en'`, so as not to spend quota on something unpublishable. `--hold` keeps it waiting if you want to see it first. The same MP4 is never uploaded to two accounts on the same platform.
+The derived version goes through the full QA and is a `winner` without another approval, as Germán asked; queueing it still asks him, like any `vs publish`. It is only generated if there is an active account with `locale = 'en'`, so as not to spend quota on something unpublishable. `--hold` keeps it waiting if you want to see it first, and then `vs approve` closes it. The same MP4 is never uploaded to two accounts on the same platform.
 
 ### 3.6 Stories · Mode C · `story`
 
@@ -245,7 +247,9 @@ The transitions are in [`states.ts`](../packages/contracts/src/states.ts) as dat
 | TikTok    | `queued → preparing → processing → inbox_sent`. Moves to `published` with `vs publish done <job>`                                                      |
 | X         | `queued → manual_pending → published` with `vs publish done <job> --url …`                                                                             |
 
-On YouTube, `published_at` is the scheduled time and `vs publish sync` confirms afterwards that the video is public.
+On YouTube, `published_at` is the scheduled time: Google makes the video public by itself. If the scheduled time has passed when the upload starts, it is published at once; a job that is more than 24 h late fails, because that moment is gone.
+
+`vs publish cancel` works until the platform has the video, and on Instagram until the last step. `vs publish pause --all` stops every account.
 
 **Claiming a job** is a single SQL statement ([`queue.ts`](../packages/contracts/src/queue.ts)). If it returns no row, another runner has it.
 
@@ -266,18 +270,20 @@ Limits checked before claiming: 50 Instagram posts in 24 h (the documentation ci
 
 ### 7.4 Local fallback
 
-`vs publish run --local` runs the same adapters on the PC against the same D1, through its REST API.
+`vs publish run` runs the same adapters on the PC, against the local queue or against D1 through its REST API. With `--local` it also takes the jobs of the Worker, once nobody holds their lease. With `--wait` it stays until the queue is empty.
 
-| What fails                          | What happens                                                                                                                           |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| The Worker                          | The PC changes `executor` to `local` and claims with the same lease. No risk of duplicates.                                            |
-| R2, or you do not want to enable it | TikTok switches to `FILE_UPLOAD` from the PC. Instagram receives the video through a temporary `cloudflared` tunnel or becomes manual. |
-| D1                                  | The rotating tokens are not touched. YouTube waits, and Instagram and TikTok switch to the assisted kit.                               |
-| The PC is off                       | Instagram and TikTok continue. YouTube is already scheduled at Google.                                                                 |
+| What fails                          | What happens                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The Worker                          | The PC changes `executor` to `local` and claims with the same lease. No risk of duplicates.                                                                              |
+| R2, or you do not want to enable it | TikTok receives the file from the PC with `FILE_UPLOAD`. Instagram downloads it through a temporary `cloudflared` tunnel, which only serves that video.                  |
+| D1                                  | The rotating tokens are not touched and nothing goes out. Whatever cannot wait is posted by hand from `workspace/renders`, and closed with `vs publish done` afterwards. |
+| The PC is off                       | Instagram and TikTok continue. YouTube is already scheduled at Google.                                                                                                   |
 
 ### 7.5 OAuth tokens
 
 AES-256-GCM encryption with WebCrypto. Format `v1.<iv>.<data>`, with `account_id|field` as authenticated data, so that a token cannot be moved to another row.
+
+**Connecting an account.** There is no OAuth route in the cloud. YouTube and TikTok return to a temporary server on the PC, `http://127.0.0.1:<port>/callback/`, with a single-use `state` and PKCE (TikTok wants the challenge in hexadecimal). Instagram accepts no local address, so its 60-day token is generated in the panel of the Meta app and typed, hidden, into `vs accounts connect`. Secrets are only asked for in a terminal: an agent cannot see them or answer.
 
 Renewal:
 
@@ -286,11 +292,11 @@ Renewal:
 3. In **a single statement**: `prev_refresh_token_enc = refresh_token_enc`, new tokens, `token_version + 1`, lease released.
 4. If the process dies between 2 and 3, the current token is tried, then the previous one and, if both fail, `needs_reauth`.
 
-| Platform  | When to renew                                                                   | Permissions requested from v1                                                                          |
-| --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| YouTube   | On use. OAuth app in _Production_, because in _Testing_ it expires after 7 days | `youtube.upload`, `youtube.readonly`, `yt-analytics.readonly`                                          |
-| Instagram | Less than 14 of the 60 days left                                                | `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_insights` |
-| TikTok    | Less than 2 h left, according to `expires_in`                                   | `user.info.basic`, `video.upload`; also `video.list` and `user.info.stats` if Sandbox grants them      |
+| Platform  | When to renew                                                                   | Permissions requested from v1                                                                            |
+| --------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| YouTube   | On use. OAuth app in _Production_, because in _Testing_ it expires after 7 days | `youtube.upload`, `youtube.readonly`, `yt-analytics.readonly`                                            |
+| Instagram | Less than 14 of the 60 days left                                                | `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_insights`   |
+| TikTok    | Less than 2 h left, according to `expires_in`                                   | `user.info.basic`, `video.upload`. v2 will need `video.list` and `user.info.stats`, and connecting again |
 
 ### 7.6 Uploading with the browser
 
@@ -389,15 +395,15 @@ The first frame lasts 21 ms longer, to match the AAC encoder delay that an edit 
 
 ## 9. Cloud Worker
 
-| Route                            | Function                                                                                |
-| -------------------------------- | --------------------------------------------------------------------------------------- |
-| `GET /`, `/privacy`, `/terms`    | Public pages the platforms ask for                                                      |
-| `GET\|HEAD /m/<token>.mp4`       | Serves the MP4 from R2 with `Range`, without redirects and with `X-Robots-Tag: noindex` |
-| `GET /oauth/<platform>/callback` | Receives the code, validates `state` and PKCE, encrypts and stores the tokens           |
-| `scheduled()` every minute       | Advances one step of the queue                                                          |
-| `scheduled()` every day          | Renews tokens and deletes from R2 what is already published                             |
+| Route                         | Function                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `GET /`, `/privacy`, `/terms` | Public pages the platforms ask for                                                      |
+| `GET\|HEAD /m/<token>.mp4`    | Serves the MP4 from R2 with `Range`, without redirects and with `X-Robots-Tag: noindex` |
+| `GET /m/tiktok<code>.txt`     | The code with which TikTok verifies the prefix, if it is set                            |
+| `scheduled()` every minute    | Advances one step of the queue                                                          |
+| `scheduled()` every day       | Renews tokens and deletes from R2 what is already published                             |
 
-There is no public route to queue or read jobs. `vs` writes to D1 and R2 with a Cloudflare token limited to those two resources.
+There is no public route to queue or read jobs, nor to receive OAuth codes (§7.5). The daily renewal is only for Instagram: the others renew on use. `vs` writes to D1 and R2 with a Cloudflare token limited to those two resources.
 
 **R2 at €0:** the free tier is [10 GB a month](https://developers.cloudflare.com/r2/pricing/), but enabling it [usually requires a card or PayPal](https://dev.to/yeagoo/cloudflare-r2-hands-on-guide-set-up-free-10gb-storage-zero-egress-object-storage-and-325n) and overage is billed. That is why `vs` refuses to upload if the total would exceed 5 GB, the Worker deletes each video 24 h after publishing and the bucket expires everything after 7 days.
 
@@ -405,10 +411,11 @@ There is no public route to queue or read jobs. `vs` writes to D1 and R2 with a 
 
 Each point has a task that resolves it before building on top.
 
-| Unknown                                                   | Task  | If it fails                                     |
-| --------------------------------------------------------- | ----- | ----------------------------------------------- |
-| ACE-Step in 4 GB                                          | S1-10 | Generate on CPU at night, or a CC0 bank         |
-| Quota cost per batch and the `--agent` bug in `agy` 1.6.4 | S2-01 | Default agent and roles in the skill            |
-| TikTok Sandbox + Inbox + `workers.dev` prefix             | S4-01 | `FILE_UPLOAD` from the PC; then, browser (§7.6) |
-| Instagram with standard access on own account             | S4-06 | Assisted                                        |
-| 10 ms of Worker CPU                                       | S4-02 | Move that step to the PC                        |
+| Unknown                                                                         | Task  | If it fails                                     |
+| ------------------------------------------------------------------------------- | ----- | ----------------------------------------------- |
+| ACE-Step in 4 GB                                                                | S1-10 | Generate on CPU at night, or a CC0 bank         |
+| Quota cost per batch and the `--agent` bug in `agy` 1.6.4                       | S2-01 | Default agent and roles in the skill            |
+| TikTok Sandbox + Inbox + `workers.dev` prefix                                   | S4-01 | `FILE_UPLOAD` from the PC; then, browser (§7.6) |
+| Instagram with standard access on own account                                   | S4-06 | Assisted                                        |
+| Whether Reels accept `is_ai_generated`: Meta lists it for containers in general | S4-06 | Label it by hand in the app                     |
+| 10 ms of Worker CPU                                                             | S4-02 | Move that step to the PC                        |

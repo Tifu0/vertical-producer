@@ -5,7 +5,9 @@
   "type": "module",
   "exports": "./src/cli.ts",
   "dependencies": {
+    "@napi-rs/keyring": "2.1.3",
     "@vs/contracts": "workspace:*",
+    "@vs/publisher": "workspace:*",
     "hyperframes": "0.10.82",
     "playwright-core": "1.66.1",
     "three": "0.188.0",

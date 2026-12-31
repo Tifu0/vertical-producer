@@ -4,7 +4,7 @@ import { confirmed } from "../review/confirm.js";
 import { assertSameVideo, variantById } from "../review/variants.js";
 import { repeatedPlot } from "../story/plots.js";
 
-/** The chosen variant wins and the other two are rejected, or nothing changes. */
+/** The chosen variant wins and the other two are rejected, or nothing changes. An English version replaces nobody. */
 export async function approve(
   id: string,
   root: string,
@@ -26,11 +26,12 @@ export async function approve(
 
   withDatabase(root, (db) =>
     transaction(db, () => {
-      const batch = db.prepare("SELECT status FROM content_batches WHERE id = ?").get(variant.batchId);
-      assertTransition(BATCH, String(batch?.status), "approved");
       // The confirmation can take minutes: a correction may have replaced this version meanwhile.
       assertTransition(VARIANT, variantById(db, id).status, "winner");
       db.prepare("UPDATE variants SET status = 'winner' WHERE id = ?").run(id);
+      if (variant.manifest.derived_from) return;
+      const batch = db.prepare("SELECT status FROM content_batches WHERE id = ?").get(variant.batchId);
+      assertTransition(BATCH, String(batch?.status), "approved");
       db.prepare(
         "UPDATE variants SET status = 'rejected' WHERE batch_id = ? AND status = 'ready_review'",
       ).run(variant.batchId);

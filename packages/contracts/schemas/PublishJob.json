@@ -146,11 +146,18 @@
         },
         "executor": {
           "type": "string",
-          "enum": ["cloud", "local"]
+          "enum": ["cloud", "local", "manual"]
         },
         "r2_key": {
-          "type": "string",
-          "pattern": "^m\\/[a-f0-9]{32}\\.mp4$"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^m\\/[a-f0-9]{32}\\.mp4$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "caption": {
           "type": "string",

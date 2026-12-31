@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statfsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { localMigrations, schemaVersion } from "./db.js";
+import { migrations, schemaVersion } from "./db.js";
 import { findYtDlp, newestYtDlp, type YtDlp } from "./ingest/download.js";
 import { databasePath, workspaceDir } from "./paths.js";
 
@@ -37,7 +37,7 @@ function sizeOf(dir: string): number {
 }
 
 function pendingMigrations(root: string): number {
-  const total = localMigrations().length;
+  const total = migrations("local").length;
   if (!existsSync(databasePath(root))) return total;
   const db = new DatabaseSync(databasePath(root), { readOnly: true });
   try {

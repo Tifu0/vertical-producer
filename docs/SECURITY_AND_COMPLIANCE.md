@@ -6,7 +6,7 @@ Complements [specs.md](specs.md). It summarizes rules and licenses as we read th
 
 | Asset                               | Where it is                                  | If lost                          |
 | ----------------------------------- | -------------------------------------------- | -------------------------------- |
-| OAuth tokens                        | D1, encrypted                                | Posts by others on your accounts |
+| OAuth tokens                        | Queue (local or D1), encrypted               | Posts by others on your accounts |
 | Encryption key and Cloudflare token | Windows Credential Manager and Worker secret | Access to all of the above       |
 | Accounts and brand reputation       | Platforms                                    | Penalties or closure             |
 | Unpublished videos and recordings   | PC; R2 temporarily                           | Leak of personal data            |
@@ -51,10 +51,12 @@ No filter detects every injection. The defence that counts is that, even if the 
 ### 3.3 Credential leaks
 
 - **PC:** `@napi-rs/keyring` (MIT), which stores in the Windows Credential Manager. Nothing in `.env` or in the repository.
-- **Cloud:** Wrangler secrets. Cloudflare token limited to that D1 and that bucket.
+- **Cloud:** Wrangler secrets, which `vs cloud secrets` passes through its standard input. Cloudflare token limited to that D1 and that bucket.
 - **At rest:** AES-256-GCM with the row and field authenticated.
-- **OAuth:** single-use `state`, PKCE where the platform supports it, and exact redirect.
-- **Logs:** a single logger that replaces tokens, `Authorization` headers and URL parameters. A test introduces a decoy token and looks for traces of it in logs, errors, the database and `--dry-run`.
+- **OAuth:** single-use `state`, PKCE and a server that only listens on `127.0.0.1` while you give your consent. No code goes through the cloud.
+- **Typing a secret:** only in a terminal and without showing it. If the agent runs the command, it fails.
+- **Tunnel:** `cloudflared` only exposes a server that knows one video, under its 128-bit name, and closes with the command.
+- **Logs:** errors go through `redact`, which replaces tokens, `Authorization` headers and URL parameters. A test introduces a decoy token and looks for traces of it in logs, errors, the database and `--dry-run`.
 - **Git:** `gitleaks` (MIT) reads the whole history on every PR. A finding that is a deliberate test case goes in `.gitleaksignore` by its fingerprint. `workspace/` ignored.
 - **If there is a leak:** `vs publish pause --all`, revoke on the platform, change the key with `vs keys rotate` and reconnect.
 

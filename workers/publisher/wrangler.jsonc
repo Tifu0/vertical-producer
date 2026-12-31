@@ -1,0 +1,15 @@
+{
+  "name": "vertical-publisher",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["* * * * *", "17 4 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vertical-publisher",
+      "migrations_dir": "../../packages/contracts/migrations/cloud"
+    }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "vertical-publisher" }]
+}

@@ -1,11 +1,8 @@
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import { normalize } from "../audio/normalize/index.js";
-import { narrate } from "../audio/tts/narrate.js";
+import { narrate, VOICES } from "../audio/tts/narrate.js";
 import { withHeavyLock } from "../lock.js";
-
-/** Rodrigo and Wyatt. Provisional: they sound robotic to Germán. */
-const VOICES = { es: "default_87250baa043e5bba", en: "default_34370fd91e3484ef" } as const;
 
 /** `null` if the arguments are not valid. */
 export function parseSay(args: readonly string[]) {

@@ -2,9 +2,10 @@ import type { ReviewPatch, VariantManifest } from "@vs/contracts";
 import { readManifest } from "../qa/content.js";
 
 type Node = Record<string, unknown>;
+type Op = ReviewPatch["ops"][number];
 
 /** One operation, on a copy. The contract has already limited the paths; here only their existence is checked. */
-function applyOp(root: Node, op: ReviewPatch["ops"][number]): void {
+function applyOp(root: Node, op: Op): void {
   const keys = op.path.slice(1).split("/");
   const last = keys.pop() ?? "";
   const fail = () => new Error(`${op.comment_id}: ${op.path} does not exist`);
@@ -31,10 +32,15 @@ function applyOp(root: Node, op: ReviewPatch["ops"][number]): void {
 /** `var_x_1` and `var_x_1_v2` are versions of the same variant. */
 const nextId = (id: string, version: number) => `${id.replace(/_v\d+$/, "")}_v${version}`;
 
-/** The next version of a manifest, in order and all or nothing. Whether it is valid is decided later, as with any other. */
-export function applyPatch(manifest: VariantManifest, ops: ReviewPatch["ops"]): VariantManifest {
+/** In order and all or nothing. Whether the result is valid is decided later, as with any other manifest. */
+export function applyOps(manifest: VariantManifest, ops: readonly Op[]): VariantManifest {
   const next = structuredClone(manifest);
   for (const op of ops) applyOp(next as unknown as Node, op);
+  return readManifest(next);
+}
+
+/** The next version of a manifest. */
+export function applyPatch(manifest: VariantManifest, ops: readonly Op[]): VariantManifest {
   const version = manifest.version + 1;
-  return readManifest({ ...next, version, variant_id: nextId(manifest.variant_id, version) });
+  return applyOps({ ...manifest, version, variant_id: nextId(manifest.variant_id, version) }, ops);
 }

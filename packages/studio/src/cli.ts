@@ -1,12 +1,16 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { accounts, parseAccounts } from "./commands/accounts.js";
 import { approve } from "./commands/approve.js";
 import { batch, parseBatch } from "./commands/batch.js";
 import { capture, parseCapture } from "./commands/capture.js";
+import { cloud, parseCloud, rotateKey } from "./commands/cloud.js";
 import { ingest, parseIngest } from "./commands/ingest.js";
 import { inspect } from "./commands/inspect.js";
+import { localize, parseLocalize } from "./commands/localize.js";
 import { patch } from "./commands/patch.js";
 import { listPauses, listWords, parseSection } from "./commands/pauses.js";
+import { parsePublish, publish } from "./commands/publish.js";
 import { parseQa, qa } from "./commands/qa.js";
 import { quota } from "./commands/quota.js";
 import { parseRender, render } from "./commands/render.js";
@@ -15,7 +19,7 @@ import { parseSay, say } from "./commands/say.js";
 import { parseSheet, sheet } from "./commands/sheet.js";
 import { parseStock, stock } from "./commands/stock.js";
 import { parseVault, vault } from "./commands/vault.js";
-import { localMigrations, migrate, openDatabase } from "./db.js";
+import { migrate, migrations, openDatabase } from "./db.js";
 import { diagnose, readFacts } from "./doctor.js";
 import { withHeavyLock } from "./lock.js";
 import { encodeMaster } from "./master/encode.js";
@@ -64,6 +68,25 @@ const USAGE = `Usage: vs <command>
   patch <json>     apply the corrections of a review and render the next version
   approve <variant>
                    choose the winner of a batch; Germán confirms it
+  localize <variant> [<json> [--hold]]
+                   the winner in English; without the JSON, the texts to translate
+  accounts connect <platform> --locale es|en --profile <profile> [--manual <@name>]
+                   connect an account; --manual if its videos are uploaded by hand
+  accounts status  accounts, and until when their permission lasts
+  publish queue <variant> --at 2027-01-31T18:00 [--dry-run]
+                   schedule an approved variant on its accounts
+  publish run [--wait] [--local] [--dry-run]
+                   publish from this PC; with --local, also what the cloud had
+  publish list | cancel <job> | retry <job> | done <job> [--url <link>]
+                   follow the queue and change it by hand
+  publish kit <job>
+                   open what is needed to post by hand
+  publish pause --all | resume
+                   stop everything, and go on
+  cloud connect --account <id> --database <id> --worker <url> [--bucket <name>]
+                   move the queue to Cloudflare
+  cloud secrets    give the Worker its secrets
+  keys rotate      seal the tokens again with another key
   qa <mp4> --manifest <json> [--brief <json>]
                    run the 22 checks and leave a contact sheet`;
 
@@ -96,6 +119,14 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (command === "review" && input && args.length === 2) return orError(review(input, root, print), print);
   if (command === "patch" && input && args.length === 2) return orError(patch(input, root, print), print);
   if (command === "approve" && input && args.length === 2) return orError(approve(input, root, print), print);
+  const localizeOptions = command === "localize" ? parseLocalize(args.slice(1)) : null;
+  if (localizeOptions) return orError(localize(localizeOptions, root, print), print);
+  const accountOptions = command === "accounts" ? parseAccounts(args.slice(1)) : null;
+  if (accountOptions) return orError(accounts(accountOptions, root, print), print);
+  const publishOptions = command === "publish" ? parsePublish(args.slice(1)) : null;
+  if (publishOptions) return orError(publish(publishOptions, root, print), print);
+  const cloudOptions = command === "cloud" ? parseCloud(args.slice(1)) : null;
+  if (cloudOptions) return orError(cloud(cloudOptions, root, print), print);
   const captureOptions = command === "capture" ? parseCapture(args.slice(1)) : null;
   if (captureOptions) return orError(capture(captureOptions, root, print), print);
   const renderOptions = command === "render" ? parseRender(args.slice(1)) : null;
@@ -119,7 +150,7 @@ export async function run(args: readonly string[], root: string, print: Print): 
     case "db migrate": {
       const db = openDatabase(databasePath(root));
       try {
-        print(`Migrations applied: ${migrate(db, localMigrations())}`);
+        print(`Migrations applied: ${migrate(db, migrations("local"))}`);
       } finally {
         db.close();
       }
@@ -132,6 +163,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
       else for (const c of report.checks) print(`${c.status.padEnd(5)} ${c.id.padEnd(10)} ${c.detail}`);
       return report.ok ? 0 : 1;
     }
+    case "keys rotate":
+      return orError(rotateKey(root, print), print);
     case "quota":
     case "quota --plan":
       return quota(args.includes("--plan"), root, print);
