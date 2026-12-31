@@ -60,11 +60,12 @@ export function batchProblems(variants: readonly VariantManifest[], rights: Righ
   return problems;
 }
 
-type Ids = Pick<VariantManifest, "variant_id" | "batch_id" | "campaign_id" | "profile_id">;
+type Ids = Pick<VariantManifest, "variant_id" | "batch_id" | "campaign_id" | "profile_id"> &
+  Partial<Pick<VariantManifest, "version" | "locale">>;
 
 /** What a manifest must share with its brief and its batch. */
 export function briefProblems(manifest: VariantManifest, brief: CampaignBrief, ids: Ids): string[] {
-  const expected = { ...ids, mode: brief.mode, locale: brief.primary_locale, version: 1 };
+  const expected = { mode: brief.mode, locale: brief.primary_locale, version: 1, ...ids };
   const problems = Object.entries(expected).flatMap(([key, value]) =>
     manifest[key as keyof typeof expected] === value ? [] : [`${key}: must be ${value}`],
   );

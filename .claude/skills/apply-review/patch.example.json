@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "review_id": "rev_a69504dcc1",
+  "variant_id": "var_20261231_ddc21f_1",
+  "base_version": 1,
+  "base_manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "ops": [
+    {
+      "op": "replace",
+      "path": "/scenes/0/caption_text",
+      "value": "Tu dinero, en un vistazo",
+      "comment_id": "c_5debc09273"
+    }
+  ],
+  "unresolved": [{ "comment_id": "c_77aa10b2c4", "question": "¿Más rápido el corte o la voz?" }]
+}

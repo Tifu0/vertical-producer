@@ -228,17 +228,13 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 ### S3-02 · FrameJam connection · [PC]
 
-- **Files:** `.mcp.json`, `.claude/skills/apply-review/SKILL.md`.
+- **Files:** `.mcp.json`. The `/apply-review` skill already says how to use it, and works without it from comments in the chat.
 - **Reference:** [FrameJam](https://github.com/moritzkremb/framejam) 0.7.0 (MIT). Tools `open_review`, `wait_for_feedback`, `get_feedback` and `add_version`.
-- **Before:** recorded response of a real review as a test case.
 - **Done:** a pin reaches the agent with its second and its frame, in Claude Code and in Antigravity.
 
-### S3-03 · Applying patches
+### S3-03 · Applying patches · Done
 
-- **Depends on:** S3-02.
-- **Files:** `packages/studio/src/review/{patch,affected}.ts`.
-- **Before:** old hash, forbidden field, patch that breaks the duration, two patches at once, and an ambiguous comment that ends up in `unresolved`.
-- **Done:** changing a text re-renders only its scene; the frames of the others are identical.
+- **Includes:** `vs patch <json>`. The corrected version is a new variant, `…_v2`, and the reviewed one is only replaced when the new one passes QA.
 
 ### S3-04 · Localization into English
 

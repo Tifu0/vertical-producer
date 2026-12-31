@@ -24,7 +24,15 @@ export async function review(batch: string, root: string, print: (line: string) 
   }));
   writeFileSync(safePath(root, page), comparePage(variants.title, candidates));
   print(page);
-  for (const { id, version, manifestSha256, mp4 } of variants.list)
-    print(JSON.stringify({ variant_id: id, version, manifest_sha256: manifestSha256, mp4 }));
+  for (const { id, version, manifestSha256, mp4, manifest } of variants.list) {
+    let at = 0;
+    // A pin comes with its second; a patch needs the scene.
+    const scenes = manifest.scenes.map((scene, i) => {
+      const from = at;
+      at += scene.duration_sec;
+      return `${i} ${scene.id} ${from.toFixed(1)}-${at.toFixed(1)}`;
+    });
+    print(JSON.stringify({ variant_id: id, version, manifest_sha256: manifestSha256, mp4, scenes }));
+  }
   return 0;
 }

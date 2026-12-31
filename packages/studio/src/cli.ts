@@ -4,6 +4,7 @@ import { batch, parseBatch } from "./commands/batch.js";
 import { capture, parseCapture } from "./commands/capture.js";
 import { ingest, parseIngest } from "./commands/ingest.js";
 import { inspect } from "./commands/inspect.js";
+import { patch } from "./commands/patch.js";
 import { listPauses, listWords, parseSection } from "./commands/pauses.js";
 import { parseQa, qa } from "./commands/qa.js";
 import { quota } from "./commands/quota.js";
@@ -59,6 +60,7 @@ const USAGE = `Usage: vs <command>
   batch finish <batch>
                    hand the three variants over for review and record the quota used
   review <batch>   compare the three variants on one page
+  patch <json>     apply the corrections of a review and render the next version
   qa <mp4> --manifest <json> [--brief <json>]
                    run the 22 checks and leave a contact sheet`;
 
@@ -89,6 +91,7 @@ export async function run(args: readonly string[], root: string, print: Print): 
     return orError(master(input, output, root, print), print);
   if (command === "inspect" && input && args.length === 2) return orError(inspect(input, root, print), print);
   if (command === "review" && input && args.length === 2) return orError(review(input, root, print), print);
+  if (command === "patch" && input && args.length === 2) return orError(patch(input, root, print), print);
   const captureOptions = command === "capture" ? parseCapture(args.slice(1)) : null;
   if (captureOptions) return orError(capture(captureOptions, root, print), print);
   const renderOptions = command === "render" ? parseRender(args.slice(1)) : null;

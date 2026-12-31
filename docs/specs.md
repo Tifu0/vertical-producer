@@ -130,7 +130,7 @@ A label is easy to change, so the first sentence (or the hook title of a clip) m
 1. `vs review <batch>` checks that each MP4 is still the one that passed QA, generates `batch_compare.html` (three columns, no server or external resources) and returns the paths of the MP4s.
 2. The agent opens each variant with `open_review({ title, videoPath })` and waits with `wait_for_feedback({ reviewId })`. That call returns `pending` after ~50 s; it is repeated up to 12 times and then stops.
 3. The agent translates the pins into a `ReviewPatch`. A comment it cannot translate goes to `unresolved` and it asks you; it does not make it up.
-4. `vs patch` applies the patch, renders only the affected scenes, joins again and runs the full QA. Then, `add_version({ reviewId, videoPath, note })`.
+4. `vs patch` applies the patch, renders only the affected scenes, joins again and runs the full QA. If it fails, the reviewed version stays. Then, `add_version({ reviewId, videoPath, note })`.
 5. `vs approve <variant>` asks for your confirmation (§3.1 of `SECURITY_AND_COMPLIANCE.md`).
 
 ### 3.5 Localization into English
