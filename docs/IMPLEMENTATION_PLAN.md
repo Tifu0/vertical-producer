@@ -19,14 +19,14 @@ flowchart LR
 
 Germán closed v1 with its code complete: three variants per batch, comparison, corrections, approval, English version and publishing. What has **not** been tried for real:
 
-| Pending                                                                | Task           | When                                  |
-| ---------------------------------------------------------------------- | -------------- | ------------------------------------- |
-| Publishing on any network, and the whole path from a batch to the post | S4-01 to S4-09 | When the first account exists         |
+| Pending                                                                | Task           | When                                                             |
+| ---------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------- |
+| Publishing on any network, and the whole path from a batch to the post | S4-01 to S4-09 | When the first account exists                                    |
 | The English version of a real video                                    | S3-04          | When an English account makes sense (not Mode A without dubbing) |
-| The question of `vs approve` in Claude Code, `agy` and Codex           | S3-05          | With the first video that is approved |
-| Comments on the video itself                                           | S3-02          | Optional, its steps are written       |
-| Photos and new templates of the campaigns                              | S2-10          | Checked on the PC from 2027-01-01     |
-| Clips with full-screen inserts reviewed by Germán                      | S2-15          | Pending Germán's review               |
+| The question of `vs approve` in Claude Code, `agy` and Codex           | S3-05          | With the first video that is approved                            |
+| Comments on the video itself                                           | S3-02          | Optional, its steps are written                                  |
+| Photos and new templates of the campaigns                              | S2-10          | Checked on the PC from 2027-01-01                                |
+| Clips with full-screen inserts reviewed by Germán                      | S2-15          | Pending Germán's review                                          |
 
 Until then, only the simulated platforms of the tests have been used.
 

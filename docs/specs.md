@@ -17,8 +17,8 @@ Starting research: [RESEARCH_REPORT.md](RESEARCH_REPORT.md) (in Spanish). When t
 | D7  | **If the cloud fails, the PC publishes** with the same code and the same lease.                                                                                                | Germán's decision. See §7.4.                                                                                                                                                                                                                                                                                                                 |
 | D8  | **GSAP forbidden.** Animation with CSS, WAAPI, Anime.js (MIT) and lottie-web (MIT).                                                                                            | Its [license](https://gsap.com/community/standard-license/) is not MIT/Apache/BSD. Possible exception through the process in [SECURITY_AND_COMPLIANCE.md §3.7](SECURITY_AND_COMPLIANCE.md#37-software-and-model-licenses).                                                                                                                   |
 | D9  | **The AI label is decided per platform and per criterion**, not by the fact of having used AI.                                                                                 | Germán's decision. See §6.                                                                                                                                                                                                                                                                                                                   |
-| D10 | **Spanish first on the four platforms; English only when worthwhile.** No English clipping with Spanish audio.                                                                   | Germán's decision (re-aligned 2026-12-31): reuse winners only where language matches expectations (dubbing required for Mode A EN).                                                                                                                                                                                                            |
-| D11 | **Recorded voiceovers first in v1, plus a local voice-cloning spike.** ZONOS3-Mini stays only as a provisional fallback/draft engine.                                          | Germán's decision (2026-12-31): ZONOS3-Mini catalogue voices sound robotic and lack documented origin/permission.                                                                                                                                                                                                                              |
+| D10 | **Spanish first on the four platforms; English only when worthwhile.** No English clipping with Spanish audio.                                                                 | Germán's decision (re-aligned 2026-12-31): reuse winners only where language matches expectations (dubbing required for Mode A EN).                                                                                                                                                                                                          |
+| D11 | **Recorded voiceovers first in v1, plus a local voice-cloning spike.** ZONOS3-Mini stays only as a provisional fallback/draft engine.                                          | Germán's decision (2026-12-31): ZONOS3-Mini catalogue voices sound robotic and lack documented origin/permission.                                                                                                                                                                                                                            |
 | D12 | **Native Windows first.** WSL2 only for what does not work on Windows. Docker is not needed in v1.                                                                             | FFmpeg, NVENC, Playwright and the agents already work on Windows. With 16 GB of RAM and 60 GB free, Docker takes resources away.                                                                                                                                                                                                             |
 
 ### Corrections to the report
@@ -80,11 +80,11 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 What each flow is for and their order are in [PRODUCT.md](PRODUCT.md). Everything after the manifest (render, QA, review, localization, publishing) is shared, and a flow only adds what the others cannot give it.
 
-| Flow              | Starts from                                      | Mode                     | Status / section            |
-| ----------------- | ------------------------------------------------ | ------------------------ | --------------------------- |
-| **Campaigns**     | An app, a website or a product                   | B · `zero_source`        | Code ready · §3.2           |
-| **Stories**       | A script with a cast of 3D (or planned 2D) chars | C · `story`              | 3D ready; 2D planned · §3.6 |
-| **Clipping**      | A long video, his or a creator's                 | A · `source_clip`        | Code ready; more automation planned · §3.1 |
+| Flow          | Starts from                                      | Mode              | Status / section                           |
+| ------------- | ------------------------------------------------ | ----------------- | ------------------------------------------ |
+| **Campaigns** | An app, a website or a product                   | B · `zero_source` | Code ready · §3.2                          |
+| **Stories**   | A script with a cast of 3D (or planned 2D) chars | C · `story`       | 3D ready; 2D planned · §3.6                |
+| **Clipping**  | A long video, his or a creator's                 | A · `source_clip` | Code ready; more automation planned · §3.1 |
 
 Each flow has its own `profile`, with its accounts, voice and style. While English has no accounts (or `derived_locales` excludes `en`), §3.5 generates no English versions.
 
@@ -141,11 +141,11 @@ Target workflow (re-aligned 2026-12-31): propose three **ideas/scripts or fast d
 
 When the winner is approved and English is worthwhile for that flow (`derived_locales` includes `en` and there is an active `en` account), `vs localize <variant> <json>` creates a derived variant. Without the JSON, it prints the path of each text; the agent returns them in English. Only texts and voices can change: the picture stays the approved one. `vs` rejects it if any text that is seen or heard is missing.
 
-| Source | What changes in the English version                                                                                                                                      |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Mode B | On-screen texts, English voice and copy. The duration of each scene is recalculated with the new audio.                                                                  |
+| Source | What changes in the English version                                                                                                                                        |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mode B | On-screen texts, English voice and copy. The duration of each scene is recalculated with the new audio.                                                                    |
 | Mode C | One English voice per character. **Current limitation:** `narrate.ts` only configures one English voice (`VOICES.en`), so multi-speaker stories need a second voice first. |
-| Mode A | **Held until dubbing exists** (re-aligned 2026-12-31). Do not ship English captions over Spanish audio.                                                                  |
+| Mode A | **Held until dubbing exists** (re-aligned 2026-12-31). Do not ship English captions over Spanish audio.                                                                    |
 
 The derived version goes through the full QA and is a `winner` without another approval, as Germán asked; queueing it still asks him, like any `vs publish`. It is only generated if there is an active account with `locale = 'en'`, so as not to spend quota on something unpublishable. `--hold` keeps it waiting if you want to see it first, and then `vs approve` closes it. The same MP4 is never uploaded to two accounts on the same platform.
 

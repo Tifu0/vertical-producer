@@ -10,11 +10,11 @@ Germán, working alone with one laptop and his AI subscriptions. His only manual
 
 Comfortable, high-quality vertical video generation at €0 extra cost across three categories:
 
-| Flow          | What it must achieve                                              |
-| ------------- | ----------------------------------------------------------------- |
-| **Campaigns** | Bring users to his apps and websites                              |
-| **Stories**   | Monetize its accounts with high-energy 3D or 2D AI stories        |
-| **Clipping**  | Monetize its accounts with automated clipping of long videos      |
+| Flow          | What it must achieve                                         |
+| ------------- | ------------------------------------------------------------ |
+| **Campaigns** | Bring users to his apps and websites                         |
+| **Stories**   | Monetize its accounts with high-energy 3D or 2D AI stories   |
+| **Clipping**  | Monetize its accounts with automated clipping of long videos |
 
 ## Trade-offs
 
