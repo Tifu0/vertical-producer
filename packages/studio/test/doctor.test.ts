@@ -11,7 +11,6 @@ const healthy: Facts = {
   workspaceBytes: 5 * GB,
   freeMemoryBytes: 8 * GB,
   lockHeld: false,
-  useG1Credits: false,
   pendingMigrations: 0,
 };
 const statusOf = (facts: Partial<Facts>, id: string) =>
@@ -35,8 +34,6 @@ test.each<[string, Partial<Facts>, string, string]>([
   ["workspace at 41 GB", { workspaceBytes: 41 * GB }, "workspace", "fail"],
   ["low free memory", { freeMemoryBytes: 3 * GB }, "memory", "warn"],
   ["heavy lock held", { lockHeld: true }, "lock", "warn"],
-  ["useG1Credits enabled", { useG1Credits: true }, "g1-credits", "fail"],
-  ["useG1Credits unverifiable", { useG1Credits: null }, "g1-credits", "warn"],
   ["unmigrated database", { pendingMigrations: 1 }, "database", "fail"],
 ])("%s", (_name, facts, id, expected) => {
   expect(statusOf(facts, id)).toBe(expected);

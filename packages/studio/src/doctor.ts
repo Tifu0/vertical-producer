@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { freemem, homedir } from "node:os";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { freemem } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrations, schemaVersion } from "./db.js";
@@ -23,7 +23,6 @@ export type Facts = {
   workspaceBytes: number;
   freeMemoryBytes: number;
   lockHeld: boolean;
-  useG1Credits: boolean | null;
   pendingMigrations: number;
 };
 type Check = { id: string; status: "ok" | "warn" | "fail"; detail: string };
@@ -39,30 +38,6 @@ function sizeOf(dir: string): number {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .reduce((total, entry) => total + statSync(join(entry.parentPath, entry.name)).size, 0);
-}
-
-function readG1Credits(): boolean | null {
-  const home = homedir();
-  const candidates = [
-    join(home, ".gemini", "config", "config.json"),
-    join(home, ".gemini", "antigravity", "settings.json"),
-  ];
-  let sawFalse = false;
-  for (const file of candidates) {
-    if (!existsSync(file)) continue;
-    try {
-      const parsed = JSON.parse(readFileSync(file, "utf8")) as {
-        useG1Credits?: unknown;
-        userSettings?: { useG1Credits?: unknown };
-      };
-      const value = parsed.userSettings?.useG1Credits ?? parsed.useG1Credits;
-      if (value === true) return true;
-      if (value === false) sawFalse = true;
-    } catch {
-      return null;
-    }
-  }
-  return sawFalse ? false : null;
 }
 
 function pendingMigrations(root: string): number {
@@ -86,7 +61,6 @@ export function readFacts(root: string): Facts {
     workspaceBytes: sizeOf(workspaceDir(root)),
     freeMemoryBytes: freemem(),
     lockHeld: isLockHeld(root),
-    useG1Credits: readG1Credits(),
     pendingMigrations: pendingMigrations(root),
   };
 }
@@ -140,16 +114,6 @@ export function diagnose(facts: Facts): { ok: boolean; checks: Check[] } {
       id: "lock",
       status: facts.lockHeld ? "warn" : "ok",
       detail: facts.lockHeld ? "another heavy job holds the lock" : "free",
-    },
-    {
-      id: "g1-credits",
-      status: facts.useG1Credits === true ? "fail" : facts.useG1Credits === false ? "ok" : "warn",
-      detail:
-        facts.useG1Credits === true
-          ? "enabled: disable useG1Credits in agy settings"
-          : facts.useG1Credits === false
-            ? "disabled"
-            : "not found in known agy settings files; confirm useG1Credits is disabled",
     },
     {
       id: "database",
