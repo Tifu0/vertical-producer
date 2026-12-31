@@ -26,6 +26,15 @@ const HAIR = {
       kit.ball(head, [0.15, 0.07, 0.15], [s * 0.24, 0.68, -0.03], accent, 0.5);
     }
   },
+  ponytail(kit, head, color, accent) {
+    kit.box(head, [0.72, 0.22, 0.62], [0, 0.58, -0.02], color, 0.1);
+    kit.box(head, [0.68, 0.36, 0.22], [0, 0.4, -0.22], color, 0.09);
+    kit.box(head, [0.42, 0.14, 0.11], [-0.14, 0.56, 0.27], color, 0.05).rotation.z = 0.2;
+    for (const s of [-1, 1]) kit.box(head, [0.1, 0.34, 0.12], [s * 0.34, 0.36, 0.14], color, 0.05);
+    kit.ball(head, [0.22, 0.12, 0.22], [0, 0.68, -0.24], accent, 0.45);
+    const tail = kit.ball(head, [0.3, 0.36, 0.3], [0, 0.74, -0.34], color, 0.7);
+    tail.rotation.x = 0.35;
+  },
   cap(kit, head, color, accent) {
     kit.box(head, [0.71, 0.3, 0.2], [0, 0.36, -0.23], color, 0.09);
     const crown = kit.box(head, [0.73, 0.24, 0.64], [0, 0.62, -0.01], accent, 0.11);
@@ -52,6 +61,15 @@ const OUTFIT = {
   shirt(kit, body, look) {
     kit.box(body, [0.3, 0.07, 0.28], [0, 0.5, 0], "#fff3dc", 0.03);
     kit.box(body, [0.07, 0.3, 0.03], [0, 0.31, 0.15], look.accent, 0.015);
+  },
+  jacket(kit, body, look) {
+    kit.box(body, [0.26, 0.42, 0.03], [0, 0.31, 0.152], "#f4efe6", 0.015);
+    for (const s of [-1, 1]) kit.box(body, [0.13, 0.42, 0.05], [s * 0.16, 0.31, 0.155], look.top, 0.025);
+    kit.box(body, [0.36, 0.08, 0.28], [0, 0.5, -0.02], look.top, 0.035);
+    // Crossbody bag strap and compact hip bag.
+    const strap = kit.box(body, [0.045, 0.5, 0.025], [0.01, 0.28, 0.18], look.accent, 0.01);
+    strap.rotation.z = 0.62;
+    kit.box(body, [0.16, 0.12, 0.07], [-0.18, 0.08, 0.19], look.accent, 0.025);
   },
 };
 const SCALE = { child: 0.82, adult: 1, tall: 1.12 };

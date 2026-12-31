@@ -356,6 +356,79 @@ describe("stories", () => {
     delete story.story.tone;
     expect(valid(CampaignBrief, story)).toBe(false);
   });
+
+  test("supports reusable cinema look, actions, camera moves, props, motions and popup tones", () => {
+    const raw = changed(storyManifest, (m) => {
+      m.story.style = "cinema_3d";
+      m.story.cast[1].look.hair_style = "ponytail";
+      m.story.cast[1].look.outfit = "jacket";
+      m.scenes[0].shot.set = "sunset_street";
+      m.scenes[0].shot.camera = { framing: "medium", on: null, move: "orbit_180" };
+      m.scenes[0].shot.actors[0].action = "walk_forward";
+      m.scenes[0].shot.actors[1].action = "cross_arms";
+      m.scenes[0].shot.prop = { name: "crown", motion: "float", by: "bruno" };
+      m.scenes[0].shot.beats = [{ cue: "pizza", zoom: "punch", popup: { text: "ÉPICA", tone: "red" } }];
+    });
+    const parsed = VariantManifest.parse(raw);
+    expect(parsed.scenes[0]?.renderer === "hyperframes" && parsed.scenes[0].shot?.camera.move).toBe(
+      "orbit_180",
+    );
+    expect(parsed.scenes[1]?.renderer === "hyperframes" && parsed.scenes[1].shot?.camera.move).toBe("static");
+    for (const move of ["track_back", "whip_pan", "orbit_180", "split"])
+      expect(
+        valid(
+          VariantManifest,
+          changed(storyManifest, (m) => {
+            m.scenes[0].shot.camera.move = move;
+          }),
+        ),
+      ).toBe(true);
+    for (const action of ["walk_forward", "cross_arms", "eye_roll", "throw", "stop"])
+      expect(
+        valid(
+          VariantManifest,
+          changed(storyManifest, (m) => {
+            m.scenes[0].shot.actors[0].action = action;
+          }),
+        ),
+      ).toBe(true);
+    for (const name of [
+      "cup",
+      "ticket",
+      "book",
+      "crown",
+      "ice",
+      "clock",
+      "screen",
+      "worm",
+      "recycle",
+      "music_note",
+    ])
+      expect(
+        valid(
+          VariantManifest,
+          changed(storyManifest, (m) => {
+            m.scenes[0].shot.prop = { name, motion: "toss", by: "bruno" };
+          }),
+        ),
+      ).toBe(true);
+    expect(
+      valid(
+        VariantManifest,
+        changed(storyManifest, (m) => {
+          m.scenes[0].shot.camera.move = "drone_flip";
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      valid(
+        VariantManifest,
+        changed(storyManifest, (m) => {
+          m.scenes[0].shot.beats = [{ cue: "pizza", popup: { text: "X", tone: "green" } }];
+        }),
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("AI label", () => {

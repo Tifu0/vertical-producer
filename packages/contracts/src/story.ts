@@ -6,7 +6,22 @@ const Name = z.string().regex(/^[a-z][a-z0-9_]{2,40}$/);
 const CharacterId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/);
 
 /** What the animation library can do. An action exists here only if every style can play it. */
-const Action = z.enum(["idle", "point", "shrug", "wave", "think", "cheer", "jump", "walk_in", "walk_out"]);
+const Action = z.enum([
+  "idle",
+  "point",
+  "shrug",
+  "wave",
+  "think",
+  "cheer",
+  "jump",
+  "walk_in",
+  "walk_out",
+  "walk_forward",
+  "cross_arms",
+  "eye_roll",
+  "throw",
+  "stop",
+]);
 const Mood = z.enum(["neutral", "happy", "angry", "sad", "scared", "surprised", "smug"]);
 
 const Color = z.string().regex(/^#[0-9a-f]{6}$/);
@@ -16,8 +31,8 @@ const Look = z.strictObject({
   skin: Color,
   eyes: Color,
   hair: Color,
-  hair_style: z.enum(["short", "long", "buns", "cap", "bald"]),
-  outfit: z.enum(["hoodie", "dungarees", "shirt"]),
+  hair_style: z.enum(["short", "long", "buns", "ponytail", "cap", "bald"]),
+  outfit: z.enum(["hoodie", "dungarees", "shirt", "jacket"]),
   top: Color,
   bottom: Color,
   /** Shoes, buttons and hair ties. */
@@ -56,7 +71,11 @@ const Beat = z
   .strictObject({
     cue: z.string().min(1).max(80),
     zoom: ZoomStyle.exclude(["push"]).nullable().default(null),
-    popup: z.strictObject(POPUP_CONTENT).refine(hasContent, NO_CONTENT).nullable().default(null),
+    popup: z
+      .strictObject({ ...POPUP_CONTENT, tone: z.enum(["yellow", "red", "blue"]).optional() })
+      .refine(hasContent, NO_CONTENT)
+      .nullable()
+      .default(null),
   })
   .refine((b) => b.zoom !== null || b.popup !== null, "a beat needs a zoom or a popup");
 
@@ -69,16 +88,31 @@ export const Shot = z.strictObject({
     framing: z.enum(["wide", "medium", "close_up"]),
     /** Whom it frames; `null` for everyone. */
     on: CharacterId.nullable(),
+    move: z.enum(["static", "track_back", "whip_pan", "orbit_180", "split"]).default("static"),
   }),
   actors: z
     .array(z.strictObject({ id: CharacterId, action: Action, mood: Mood }))
     .min(1)
     .max(4),
-  /** `rests` leaves it in front of everyone; `held` and `falls` start from the character in `by`. */
+  /** `rests` leaves it in front; `held`, `falls`, `float` and `toss` start from the character in `by`. */
   prop: z
     .strictObject({
-      name: z.enum(["pizza", "phone", "gift"]),
-      motion: z.enum(["rests", "held", "falls"]),
+      name: z.enum([
+        "pizza",
+        "phone",
+        "gift",
+        "cup",
+        "ticket",
+        "book",
+        "crown",
+        "ice",
+        "clock",
+        "screen",
+        "worm",
+        "recycle",
+        "music_note",
+      ]),
+      motion: z.enum(["rests", "held", "falls", "float", "toss"]),
       by: CharacterId,
     })
     .optional(),
