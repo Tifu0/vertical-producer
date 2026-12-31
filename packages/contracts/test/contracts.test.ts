@@ -346,13 +346,13 @@ describe("stories", () => {
     expect(valid(VariantManifest, changed(storyManifest, edit))).toBe(false);
   });
 
-  test("the brief gives a premise, a tone and a style", () => {
+  test("the brief gives a premise and a tone, and leaves the style open", () => {
     const story = changed(brief, (b) => {
       b.mode = "story";
       delete b.source;
       b.story = { premise: "Alguien se come la pizza de Bruno", tone: "humor absurdo" };
     });
-    expect(CampaignBrief.parse(story)).toMatchObject({ story: { style: "soft_blocks" } });
+    expect(CampaignBrief.parse(story)).toMatchObject({ story: { style: null } });
     delete story.story.tone;
     expect(valid(CampaignBrief, story)).toBe(false);
   });

@@ -119,7 +119,7 @@ A cut that splits a word stops `vs render` before rendering and says which secon
 
 ### 3.3 Minimum difference between variants
 
-The three variants of a batch must differ in `hook_strategy`, and at least two must differ in `visual_archetype` (Mode B) or in the source section (Mode A). In Mode C at least two must differ in the plot, not only in the wording. `vs batch validate` checks it, except in Mode C, whose batches arrive with S2-14.
+The three variants of a batch must differ in `hook_strategy`, and at least two must differ in `visual_archetype` (Mode B) or in the source section (Mode A). In Mode C at least two must differ in the plot, not only in the wording. `vs batch validate` checks it. Two stories have the same plot when both the premise and the ending share half of their words, the same measure as with the approved ones (§3.6).
 
 A label is easy to change, so the first sentence (or the hook title of a clip) must differ too. Two sections are different when they share less than half of the shorter one. Whether the archetype matches what is seen is not measured: the skill asks for it and the reviewer sees it.
 
@@ -145,7 +145,7 @@ The derived version goes through the full QA and is queued without another appro
 
 ### 3.6 Stories · Mode C · `story`
 
-Built except for the batches (S2-14). Sample: `vs render tests/fixtures/manifests/story-es.json`.
+Sample: `vs render tests/fixtures/manifests/story-es.json`.
 
 1. The agent writes a script from a premise and the tone set in the brief: a cast, a place and lines of dialogue or narration. Each line is one scene of the manifest, so it has one voice and one camera and can be corrected without touching the others. It says who speaks, what they do and what the camera shows. A speaker who is not in the shot is a narrator.
 2. Each character has its own voice, never shared with another in the same video, and a fixed model and personality in a **cast** that is reused between videos. Recurring characters are what turns loose videos into a series.
@@ -157,7 +157,7 @@ Built except for the batches (S2-14). Sample: `vs render tests/fixtures/manifest
 
 **Why 3D in the browser and not generated video.** Video models do not fit in 4 GB of VRAM, paid ones are ruled out by D1 and a character changes from one shot to the next. With models the character is always the same, a line can be corrected without redoing the rest and it costs nothing. In exchange, only the actions in the animation library exist.
 
-**Characters are invented, and their look is interchangeable.** A **style** groups models, sets, palette and light. The script and the cast do not know which one is used, so the same story can be drawn in another style if Germán asks for it. That is why the cast describes looks in neutral terms (height, hair, outfit, colours) and each style decides proportions, material, outline and light. A new style, set or prop is a new file or entry in `compositions/story_3d`, without touching the stories already written.
+**Characters are invented, and their look is interchangeable.** A **style** groups models, sets, palette and light. The script and the cast do not know which one is used, so the same story can be drawn in another style if Germán asks for it. The brief can fix the style; if it does not, each variant of the batch chooses its own. That is why the cast describes looks in neutral terms (height, hair, outfit, colours) and each style decides proportions, material, outline and light. A new style, set or prop is a new file or entry in `compositions/story_3d`, without touching the stories already written.
 
 **The camera is placed from the heads, not by hand.** The captions take a strip at the top of the safe area, and each framing leaves the faces between that strip and the app buttons, whatever the height or the hairstyle. In a close-up the captions may cover hair, never the face.
 

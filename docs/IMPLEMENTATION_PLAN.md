@@ -211,7 +211,7 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 ### S2-14 · Story batches (Stories)
 
 - **Depends on:** S2-07, S2-13.
-- **Files:** `.claude/skills/story/SKILL.md`, `packages/studio/src/commands/batch.ts`.
+- **Files:** `.claude/skills/story/`, `packages/studio/src/batch/check.ts`, `packages/studio/src/commands/batch.ts`.
 - **Before:** three variants with the same plot are rejected.
 - **Done:** **[PC] [You]** three variants from one premise of yours. Record the quota used.
 
