@@ -19,6 +19,7 @@ import { run } from "../src/cli.js";
 import { ffmpeg } from "../src/ffmpeg.js";
 import { measureLoudness } from "../src/master/measure.js";
 import { inspectVideo } from "../src/qa/index.js";
+import { paceCheck } from "../src/qa/pace.js";
 import { safeZoneCheck } from "../src/qa/safe-zone.js";
 
 const REPO = join(import.meta.dirname, "../../..");
@@ -276,4 +277,74 @@ test("an unreadable manifest or incorrect usage produces no report", async () =>
   expect(broken.code).toBe(1);
   expect(broken.out).toContain("scenes");
   expect(await run(["qa", "workspace/good.mp4"], root, () => {})).toBe(2);
+});
+
+test("a promoting brief with zero claim_ids warns in claims_backed", async () => {
+  const { code, out } = await qa("good.mp4", (m) => {
+    m.scenes[0].claim_ids = [];
+  });
+  expect(code).toBe(0);
+  const check = QAReport.parse(JSON.parse(out)).checks.find((c) => c.id === "claims_backed");
+  expect(check?.status).toBe("warn");
+});
+
+test("paceCheck uses real word timestamps for story beats when provided", () => {
+  const m = manifest();
+  m.mode = "story";
+  m.visual_archetype = "story_3d";
+  m.compliance.ai_facts = ["script_or_copy", "stylized_graphics", "generic_synthetic_voice"];
+  m.story = {
+    premise: "Bruno busca su pizza perdida en la cocina.",
+    ending: "Luna confiesa que se comió la última porción.",
+    style: "soft_blocks",
+    cast: [
+      {
+        id: "bruno",
+        name: "Bruno",
+        personality: "Dramático",
+        voice_id: "v_b",
+        look: {
+          height: "adult",
+          skin: "#e9a77c",
+          eyes: "#3a2418",
+          hair: "#3b2430",
+          hair_style: "short",
+          outfit: "hoodie",
+          top: "#ff7a3d",
+          bottom: "#38426e",
+          accent: "#f5efe3",
+        },
+      },
+    ],
+  };
+  m.scenes[0] = {
+    ...m.scenes[0],
+    template: "story_3d",
+    duration_sec: 6,
+    caption_text: "Hola uno dos tres cuatro cinco seis siete",
+    tts_spoken_text: "Hola uno dos tres cuatro cinco seis siete.",
+    shot: {
+      speaker: "bruno",
+      set: "kitchen",
+      camera: { framing: "medium", on: "bruno" },
+      actors: [{ id: "bruno", action: "idle", mood: "neutral" }],
+      beats: [{ cue: "cinco", zoom: "punch" }],
+    },
+  };
+  // Without real words, "cinco" estimates near ~3.5 s (passes <= 4 s).
+  expect(paceCheck(root, m).status).toBe("pass");
+  // With real words placing "cinco" early at 1.0 s, the tail lasts 5.0 s (warns > 4 s).
+  const words = {
+    sc_hook: [
+      { word: "Hola", start: 0, end: 0.2 },
+      { word: "uno", start: 0.2, end: 0.4 },
+      { word: "dos", start: 0.4, end: 0.6 },
+      { word: "tres", start: 0.6, end: 0.8 },
+      { word: "cuatro", start: 0.8, end: 1.0 },
+      { word: "cinco", start: 1.0, end: 1.3 },
+      { word: "seis", start: 1.3, end: 1.6 },
+      { word: "siete", start: 1.6, end: 2.0 },
+    ],
+  };
+  expect(paceCheck(root, m, words)).toMatchObject({ status: "warn", measured: 5 });
 });

@@ -84,6 +84,34 @@ export const insertTexts = (insert: Insert): string[] => {
 };
 export const numbersIn = (text: string): string[] => text.match(/\d+([.,]\d+)*/g) ?? [];
 
+const UNITS = [
+  { symbol: "%", spoken: /\s*(?:%|por\s+ciento\b)/ },
+  { symbol: "€", spoken: /\s*(?:€|euros?\b)/ },
+  { symbol: "$", spoken: /\s*(?:\$|d[oó]lares\b|dollars?\b)/ },
+] as const;
+
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Numbers in on-screen graphics/tables that are not backed by the caption (including units like %, €, $). */
+export function unbackedNumbers(caption: string, texts: readonly string[]): string[] {
+  const said = numbersIn(caption);
+  const missing: string[] = [];
+  for (const text of texts) {
+    for (const match of text.matchAll(/(\d+(?:[.,]\d+)*)\s*(%|€|\$)?/g)) {
+      const value = match[1] ?? "";
+      const unitSymbol = match[2];
+      if (!said.includes(value)) {
+        missing.push(match[0].trim());
+        continue;
+      }
+      const unit = UNITS.find((u) => u.symbol === unitSymbol);
+      if (unit && !new RegExp(`${escaped(value)}${unit.spoken.source}`, "i").test(caption))
+        missing.push(match[0].trim());
+    }
+  }
+  return missing;
+}
+
 /** Section of an existing video. It keeps its audio, so there is no text for TTS. */
 const ClipScene = SceneBase.extend({
   renderer: z.literal("clip"),
@@ -191,10 +219,7 @@ export const VariantManifest = z
           if (s.popups.some((p) => p.at_sec >= insert.from_sec && p.at_sec < insert.to_sec))
             fail(["scenes", i, "inserts"], "a popup cannot come in during an insert");
           // A graph looks like a fact, so it can only show what is said.
-          const said = numbersIn(s.caption_text);
-          const invented = insertTexts(insert)
-            .flatMap(numbersIn)
-            .filter((n) => !said.includes(n));
+          const invented = unbackedNumbers(s.caption_text, insertTexts(insert));
           if (invented.length > 0)
             fail(["scenes", i, "inserts"], `not in the caption: ${invented.join(", ")}`);
         }
@@ -219,6 +244,8 @@ export const VariantManifest = z
       }));
       for (const problem of storyProblems(m.story, lines)) fail(problem.path, problem.message);
     }
+    if (m.mode === "story" && !m.compliance.ai_facts.includes("stylized_graphics"))
+      fail(["compliance", "ai_facts"], "a story uses stylized graphics and must declare stylized_graphics");
     const speaks = m.scenes.some((s) => s.renderer === "hyperframes");
     if (speaks && !m.audio.tts)
       fail(["audio", "tts"], "some scenes have a voiceover but the voice is missing");

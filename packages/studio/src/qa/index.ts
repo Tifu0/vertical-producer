@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { type CampaignBrief, QA_CHECKS, QAReport, type VariantManifest } from "@vs/contracts";
+import type { Transcript } from "../audio/transcribe.js";
 import { ffmpegVersion } from "../ffmpeg.js";
 import { safePath } from "../paths.js";
 import type { Check } from "./check.js";
@@ -35,13 +36,14 @@ export async function qualityReport(
   mp4: string,
   manifest: VariantManifest,
   brief: CampaignBrief | null,
+  sceneWords?: Readonly<Record<string, Transcript["words"]>>,
 ): Promise<QAReport> {
   const file = safePath(root, mp4);
   const found = [
     ...inspectVideo(root, mp4, manifest),
     ...contentChecks(root, manifest, brief),
-    paceCheck(root, manifest),
-    await safeZoneCheck(root, manifest),
+    paceCheck(root, manifest, sceneWords),
+    await safeZoneCheck(root, manifest, sceneWords),
   ];
   const sheet = `${mp4}.sheet.jpg`;
   contactSheet(file, Number(found.find((c) => c.id === "duration")?.measured), safePath(root, sheet));

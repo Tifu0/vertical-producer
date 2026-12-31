@@ -192,8 +192,8 @@ const storyBrief = (style?: string) => {
 };
 const openStories = (edit: (story: any, i: number) => void = () => {}, style?: string) =>
   open((m, i) => {
-    const { mode, visual_archetype, story, scenes } = storyManifest();
-    Object.assign(m, { mode, visual_archetype, story, scenes });
+    const { mode, visual_archetype, compliance, story, scenes } = storyManifest();
+    Object.assign(m, { mode, visual_archetype, compliance, story, scenes });
     Object.assign(scenes[0], { caption_text: `Gancho ${HOOKS[i]}`, duration_sec: 6 });
     scenes[0].shot.beats = [];
     story.ending = ENDINGS[i];

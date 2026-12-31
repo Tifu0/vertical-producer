@@ -153,6 +153,21 @@ describe("VariantManifest", () => {
       },
     ],
     [
+      "a percentage insert backed only by a plain date number",
+      clipManifest,
+      (m) => {
+        m.scenes[0].caption_text = "El 12 de mayo cambia todo";
+        m.scenes[0].inserts = [{ kind: "figure", from_sec: 6, to_sec: 8, text: "12 %", label: "Subida" }];
+      },
+    ],
+    [
+      "a story without stylized_graphics declared",
+      storyManifest,
+      (m) => {
+        m.compliance.ai_facts = ["generic_synthetic_voice"];
+      },
+    ],
+    [
       "a popup during a full-screen insert",
       clipManifest,
       (m) => {
