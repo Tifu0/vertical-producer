@@ -204,8 +204,55 @@ function markKeys(chunks: ReturnType<typeof chunkCaption>, chosen: readonly stri
   }));
 }
 
+export type StoryWalk = {
+  startOffset: number;
+  walkPhase: number;
+  fromWalk: boolean;
+  toWalk: boolean;
+};
+
+const WALK_SPEED = 0.72;
+const STRIDE_M = 0.64;
+const WALK_RAMP_SEC = 0.45;
+
+const isWalkingScene = (scene: VariantManifest["scenes"][number]): boolean =>
+  scene.renderer === "hyperframes" &&
+  scene.template === "story_3d" &&
+  (scene.shot?.camera.move === "track_back" ||
+    (scene.shot?.actors.some((actor) => actor.action === "walk_forward") ?? false));
+
+function walkDistance(duration: number, fromWalk: boolean, toWalk: boolean): number {
+  const rIn = fromWalk ? 0 : Math.min(WALK_RAMP_SEC, duration / 2);
+  const rOut = toWalk ? 0 : Math.min(WALK_RAMP_SEC, duration / 2);
+  return WALK_SPEED * (duration - 0.5 * rIn - 0.5 * rOut);
+}
+
+/** Keeps street offset and leg phase continuous across cuts, and eases smoothly into/out of stops. */
+export function storyContinuity(scenes: VariantManifest["scenes"]): StoryWalk[] {
+  const flags = scenes.map(isWalkingScene);
+  let offset = 0;
+  let phase = 0;
+  return scenes.map((scene, i) => {
+    const walking = flags[i] ?? false;
+    const fromWalk = i > 0 && (flags[i - 1] ?? false);
+    const toWalk = i < scenes.length - 1 && (flags[i + 1] ?? false);
+    const entry: StoryWalk = { startOffset: offset, walkPhase: phase, fromWalk, toWalk };
+    if (walking) {
+      const dist = walkDistance(scene.duration_sec, fromWalk, toWalk);
+      offset -= dist;
+      phase += dist / STRIDE_M;
+    }
+    return entry;
+  });
+}
+
 /** What the page needs to know: no names, plot or voices. */
-function storyData(scene: HyperframesScene, story: VariantManifest["story"], words: Transcript["words"]) {
+function storyData(
+  scene: HyperframesScene,
+  story: VariantManifest["story"],
+  words: Transcript["words"],
+  walk?: StoryWalk,
+) {
   const seen = new Set(scene.shot?.actors.map((actor) => actor.id));
   const cast = story?.cast.filter(({ id }) => seen.has(id)).map(({ id, look }) => [id, look]) ?? [];
   return {
@@ -213,6 +260,7 @@ function storyData(scene: HyperframesScene, story: VariantManifest["story"], wor
     cast: Object.fromEntries(cast),
     words: words.map(({ start, end }) => ({ start, end })),
     zooms: beatTimes(scene, words).flatMap(({ zoom, at }) => (zoom ? [{ style: zoom, at }] : [])),
+    walk: walk ?? { startOffset: 0, walkPhase: 0, fromWalk: false, toWalk: false },
   };
 }
 
@@ -258,6 +306,7 @@ export function compileScene(
   fps: number,
   words: Transcript["words"] = [],
   story?: VariantManifest["story"],
+  walk?: StoryWalk,
 ): ProjectFile[] {
   const template = Object.hasOwn(TEMPLATES, scene.template) ? TEMPLATES[scene.template] : undefined;
   if (!template) throw new Error(`unknown template: ${scene.template}`);
@@ -302,7 +351,7 @@ export function compileScene(
     media: media.map((file) => file.name),
     tapTimes,
     focusTime: focusTime(scene, tapTimes),
-    ...(scene.template === "story_3d" && { story: storyData(scene, story, words) }),
+    ...(scene.template === "story_3d" && { story: storyData(scene, story, words, walk) }),
   };
   const engine = scene.template === "story_3d" ? storyFiles(root, scene, story) : [];
   return [...project(root, scene.template, data, fps), ...engine, ...media];

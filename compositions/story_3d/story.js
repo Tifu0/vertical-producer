@@ -24,7 +24,22 @@ const REACH = { punch: 0.13, hit: 0.07 };
 const SHAKE = { seconds: 0.4, px: 26 };
 const FALL = { from: 0.35, seconds: 0.4 };
 const TOSS = { from: 0.25, seconds: 0.95 };
-const WALK_SPEED = 0.85;
+const WALK_SPEED = 0.72;
+const STRIDE_M = 0.64;
+const WALK_RAMP_SEC = 0.45;
+
+/** Analytical trapezoid integral & instantaneous pace [0..1] matching `storyContinuity` in TypeScript. */
+function walkState(t, duration, { fromWalk, toWalk }) {
+  const ct = Math.min(duration, Math.max(0, t));
+  const rIn = fromWalk ? 0 : Math.min(WALK_RAMP_SEC, duration / 2);
+  const rOut = toWalk ? 0 : Math.min(WALK_RAMP_SEC, duration / 2);
+  const areaIn = ct <= rIn ? (rIn > 0 ? (0.5 * ct * ct) / rIn : 0) : 0.5 * rIn;
+  const mid = Math.max(0, Math.min(ct, duration - rOut) - rIn);
+  const uOut = Math.max(0, ct - (duration - rOut));
+  const areaOut = rOut > 0 ? uOut - (0.5 * uOut * uOut) / rOut : 0;
+  const pace = ct < rIn ? ct / rIn : ct > duration - rOut ? (duration - ct) / rOut : 1;
+  return { travel: WALK_SPEED * (areaIn + mid + areaOut), pace };
+}
 
 const place = (count, i) => ({
   x: (i - (count - 1) / 2) * (count > 2 ? 0.8 : 1),
@@ -60,6 +75,7 @@ const camDist = (zoom) => HEIGHT / zoom / (2 * Math.tan(THREE.MathUtils.degToRad
 /** Draws the scene from its data. The picture depends only on the second asked for. */
 export function play(canvas, { duration, story }) {
   const { shot, cast, words, zooms } = story;
+  const walk = story.walk ?? { startOffset: 0, walkPhase: 0, fromWalk: false, toWalk: false };
   const move = shot.camera.move ?? "static";
   const isSplit = move === "split" && shot.actors.length >= 2;
   const splitEl = document.querySelector("#split-fx");
@@ -126,9 +142,7 @@ export function play(canvas, { duration, story }) {
     const mix = (field) => base[field] + (close[field] - base[field]) * k;
     const force = last?.style === "hit" && past < SHAKE.seconds ? SHAKE.px * Math.exp(-past * 7.5) : 0;
     const zoomScale =
-      move === "track_back"
-        ? 1.06 - 0.1 * ramp(t, 0, duration) + 0.015 * Math.sin(t * 10)
-        : 1 + 0.06 * ramp(t, 0, duration);
+      move === "track_back" ? 1.04 - 0.04 * ramp(t, 0, duration) : 1 + 0.06 * ramp(t, 0, duration);
     return {
       x: mix("x"),
       top: mix("top"),
@@ -138,7 +152,8 @@ export function play(canvas, { duration, story }) {
     };
   };
   const walking = move === "track_back" || actors.some((a) => a.data.action === "walk_forward");
-  let currentScroll = 0;
+  let currentScroll = walk.startOffset;
+  const walkPaceAt = (t) => (walking ? walkState(t, duration, walk).pace : 0);
   const camera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 0.1, 40);
   const splitCam = new THREE.PerspectiveCamera(FOV, WIDTH / 2 / HEIGHT, 0.1, 40);
 
@@ -207,10 +222,12 @@ export function play(canvas, { duration, story }) {
   };
 
   const arrange = (t) => {
-    currentScroll = walking && t > 0 ? -t * WALK_SPEED : 0;
+    const state = walking ? walkState(t, duration, walk) : { travel: 0, pace: 0 };
+    currentScroll = walk.startOffset - state.travel;
     stage?.scroll?.(currentScroll);
     const v = view(t);
-    for (const { model, data } of actors) pose(model, data, t);
+    const walkCycles = walk.walkPhase + state.travel / STRIDE_M;
+    for (const { model, data } of actors) pose(model, { ...data, walkPace: state.pace, walkCycles }, t);
     if (prop) carry(t, v);
     if (move === "orbit_180") {
       const dist = camDist(v.zoom);
@@ -306,7 +323,7 @@ export function play(canvas, { duration, story }) {
     );
     return { left: Math.min(...xs), right: Math.max(...xs) };
   };
-  window.__story = { draw, measure, propBounds, scrollOffset: () => currentScroll };
+  window.__story = { draw, measure, propBounds, scrollOffset: () => currentScroll, walkPace: walkPaceAt };
   window.addEventListener("hf-seek", ({ detail }) => draw(detail.time));
   draw(0);
 }

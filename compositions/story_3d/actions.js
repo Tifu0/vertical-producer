@@ -67,15 +67,18 @@ const ACTIONS = {
     const from = Math.max(end - 1.1, spoken - 0.1);
     return walk(t, 2.6 * ramp(t, from, end), t > from, 1);
   },
-  // Energetic forward walk-and-talk towards the camera.
-  walk_forward: (t) => {
-    const swing = 0.46 * wave(t, 2.1);
+  // Brisk forward walk synced to ground travel & pace so feet never slide or snap into a stop.
+  walk_forward: (t, _end, _spoken, actor) => {
+    const pace = actor.walkPace ?? 1;
+    const cycles = actor.walkCycles ?? t * 1.125;
+    const swing = Math.sin(cycles * TAU);
+    const leg = 0.36 * pace * swing;
     return {
-      step: swing,
-      near: [0.35 + swing * 0.65, 0.06, 0.75 + 0.12 * wave(t, 2.1)],
-      far: [0.3 - swing * 0.65, 0.06, 0.65],
-      hop: 0.026 * Math.abs(wave(t, 2.1)),
-      lean: 0.08,
+      step: leg,
+      near: [0.22 - 0.28 * pace * swing, 0.14, 0.45 + 0.15 * pace],
+      far: [0.22 + 0.28 * pace * swing, 0.18, 0.45 + 0.15 * pace],
+      hop: 0.014 * pace * Math.abs(swing),
+      lean: 0.06 * pace,
     };
   },
   cross_arms: (t) => {
@@ -134,7 +137,7 @@ function walk(t, away, moving, heading) {
 export function bodyPose(actor, t) {
   const { side, phase, duration, words, kicks } = actor;
   const mood = MOODS[actor.mood];
-  const move = ACTIONS[actor.action](t, duration, words.at(-1)?.end ?? 0);
+  const move = ACTIONS[actor.action](t, duration, words.at(-1)?.end ?? 0, actor);
   const open = mouth(words, t);
   const speaking = words.some(({ start, end }) => t > start - 0.1 && t < end + 0.1) ? 1 : 0;
   // A small jump with wide eyes at each zoom, so that the strong word is also seen in the body.
@@ -145,16 +148,19 @@ export function bodyPose(actor, t) {
   const blinkAt = (t + phase * 2.3) % 2.7;
   const leaving = (move.heading ?? 0) * -near * 1.1;
   const front = actor.fourthWall;
+  const forward = actor.action === "walk_forward";
   return {
     arms,
     walk: -near * (move.away ?? 0),
-    turn: front ? 0 : leaving || side * 0.4,
+    turn: front ? 0 : leaving || (forward ? side * 0.16 : side * 0.4),
     step: move.step ?? 0,
     hop: (move.hop ?? 0) + 0.07 * kick,
     breath: 0.006 * wave(t, 0.45, phase),
     lean: 0.04 + (move.lean ?? 0),
     sway: 0.02 * wave(t, 0.4, phase),
-    look: front ? 0.03 * wave(t, 0.3, phase) : side * 0.16 + 0.05 * wave(t, 0.3, phase),
+    look: front
+      ? 0.03 * wave(t, 0.3, phase)
+      : (forward ? side * 0.1 : side * 0.16) + 0.05 * wave(t, 0.3, phase),
     nod: (mood.nod ?? 0) + 0.06 * wave(t, 1.8) * speaking,
     tilt: (mood.tilt ?? 0) + (move.tilt ?? 0),
     open,
