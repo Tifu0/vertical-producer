@@ -3,8 +3,11 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { VariantManifest } from "@vs/contracts";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { manifest } from "../../contracts/test/fixtures.js";
 import { ffmpeg } from "../src/ffmpeg.js";
+import { safeZoneCheck } from "../src/qa/safe-zone.js";
 import { compileScene, gestureSounds, type HyperframesScene } from "../src/render/compile.js";
 import { renderProject } from "../src/render/hyperframes.js";
 import { openProject, withPage } from "../src/render/page.js";
@@ -286,3 +289,60 @@ test("after a pause the caption waits for its word, even if the transcript is sp
   const data = String(files.find((f) => f.name === "data.js")?.data);
   expect(data).toContain('"text":"Luego sigo.","start":2500');
 });
+
+const photos = (count: number, extra: Partial<HyperframesScene> = {}) =>
+  scene("broll_kinetic", { media_assets: Array(count).fill("workspace/app.png"), duration_sec: 4, ...extra });
+
+const table = (extra: object = {}, caption_text = "Cinco apps o una sola. Gratis.") =>
+  scene("comparison", {
+    ...{ caption_text, duration_sec: 4 },
+    template_vars: {
+      ...{ left: "Como siempre", right: "Con la app" },
+      ...{ left_points: "Cinco apps | De pago", right_points: "Una sola | Gratis", ...extra },
+    },
+  });
+
+test("the photos change with their cues, or evenly without them", () => {
+  const sounds = (s: HyperframesScene) => gestureSounds(s, []).map((sound) => sound.asset);
+  expect(sounds(photos(3))).toEqual(Array(2).fill("assets/sfx/whoosh.wav"));
+  expect(() => compileScene(root, photos(0), 30)).toThrow("needs an image");
+  const cued = { template_vars: { cues: "Tu lista" } };
+  expect(() => compileScene(root, photos(2, cued), 30)).not.toThrow();
+  expect(() => compileScene(root, photos(3, cued), 30)).toThrow("2 gestures need 2 cues");
+});
+
+test("each photo can say which part of it stays on screen", () => {
+  const framed = (positions: string) => compileScene(root, photos(2, { template_vars: { positions } }), 30);
+  expect(() => framed("20 | 100")).not.toThrow();
+  expect(() => framed("20")).toThrow("2 images need 2 positions");
+  expect(() => framed("20 | 101")).toThrow();
+});
+
+test("a comparison has two equal columns and only shows figures that are said", () => {
+  expect(() => compileScene(root, table(), 30)).not.toThrow();
+  expect(gestureSounds(table(), [])).toHaveLength(2);
+  expect(() => compileScene(root, table({ right_points: "Una | Gratis | Más" }), 30)).toThrow("same number");
+  const behind = (n: number) => ({ ...table(), media_assets: Array(n).fill("workspace/app.png") });
+  expect(compileScene(root, behind(1), 30).map((file) => file.name)).toContain("media-0.png");
+  expect(() => compileScene(root, behind(2), 30)).toThrow("only has one photo");
+  const priced = { left_points: "Cinco apps | 49 € al mes" };
+  expect(() => compileScene(root, table(priced), 30)).toThrow("not in the caption: 49");
+  expect(() => compileScene(root, table(priced, "Pagas 49 € al mes. Gratis."), 30)).not.toThrow();
+});
+
+test("the text of the photos and of the comparison stays in the safe area, also when it pops", async () => {
+  const long = "El café de tu barrio abre también los domingos. Ven a desayunar sin prisas.";
+  const m = manifest();
+  m.scenes = [{ ...photos(2), id: "sc_photos", caption_text: long }, table({}, long)];
+  expect(await safeZoneCheck(root, VariantManifest.parse(m))).toMatchObject({ status: "pass" });
+}, 60_000);
+
+test("a scene with photos and a comparison keep moving when rendered", async () => {
+  for (const one of [photos(2, { duration_sec: 1.5 }), { ...table(), duration_sec: 1.5 }]) {
+    const hashes = frames(await renderScene(root, one, 24, []))
+      .split("\n")
+      .filter((l) => l && !l.startsWith("#"))
+      .map((l) => l.split(",").at(-1));
+    expect(new Set(hashes).size).toBeGreaterThan(30);
+  }
+}, 120_000);

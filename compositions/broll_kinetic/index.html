@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Photos with large text</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      .photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      /* A photo that is waiting must not show under the current one. */
+      div.photo {
+        overflow: hidden;
+      }
+
+      /* The middle of the photo stays above the text, which goes over its lower end. */
+      #photos {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 1380px;
+        overflow: hidden;
+      }
+
+      /* Whatever the photo is like, the text can be read. */
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(transparent 34%, rgb(22 32 92 / 70%) 50%, var(--ink) 71%);
+      }
+
+      #captions .line {
+        /* Room for the words to pop. */
+        padding: 0 24px;
+        bottom: 0;
+        color: var(--paper);
+        font-weight: 900;
+        font-stretch: 88%;
+        line-height: 0.98;
+        letter-spacing: -0.02em;
+        -webkit-text-stroke: 18px var(--ink);
+        paint-order: stroke fill;
+      }
+
+      #captions .key {
+        color: var(--signal);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="root"
+      data-width="1080"
+      data-height="1920"
+      data-start="0"
+      data-duration="{{duration}}"
+      data-fps="{{fps}}"
+      data-no-timeline
+    >
+      <div id="photos"></div>
+      <div class="shade"></div>
+      <div class="safe" id="captions"></div>
+    </div>
+    <script src="data.js"></script>
+    <script src="scene.js"></script>
+    <script>
+      buildScene(() => {
+        // The camera drifts another way over each photo, and never stops.
+        const DRIFTS = [
+          ["scale(1.06)", "scale(1.24) translateY(-3%)"],
+          ["scale(1.24) translateX(3%)", "scale(1.1) translateX(-3%)"],
+          ["scale(1.1) translateY(3%)", "scale(1.24)"],
+        ];
+        const positions = scene.vars.positions?.split("|") ?? [];
+        scene.media.forEach((name, i) => {
+          const start = i === 0 ? 0 : scene.tapTimes[i - 1];
+          const end = scene.tapTimes[i] ?? totalMs;
+          const holder = document.createElement("div");
+          holder.className = "photo";
+          const photo = document.createElement("img");
+          photo.className = "photo";
+          photo.alt = "";
+          photo.src = name;
+          if (positions[i]) photo.style.objectPosition = `${positions[i].trim()}% 50%`;
+          holder.append(photo);
+          document.querySelector("#photos").append(holder);
+          photo.animate(
+            DRIFTS[i % DRIFTS.length].map((transform) => ({ transform })),
+            { delay: start, duration: end - start + 300, fill: "both" },
+          );
+          if (i > 0)
+            holder.animate([{ transform: "translateY(100%)" }, { transform: "none" }], {
+              delay: start,
+              duration: 220,
+              easing: "cubic-bezier(.2, .8, .3, 1)",
+              fill: "both",
+            });
+        });
+        // The first group is already complete at frame 0: it is the cover.
+        if (scene.chunks[0]) scene.chunks[0].start = -180;
+        showChunks(document.querySelector("#captions"), {
+          maxPx: 156,
+          maxHeight: 480,
+          enter: [{ opacity: 0, transform: "translateY(-40px)" }, { opacity: 1, transform: "none" }],
+          pop: true,
+          waiting: 1,
+        });
+      });
+    </script>
+  </body>
+</html>

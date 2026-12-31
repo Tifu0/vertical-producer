@@ -57,6 +57,14 @@ function distance(expected: readonly string[], heard: readonly string[], same: S
   return row.at(-1) ?? 0;
 }
 
+/** Spellings that sound the same in Spanish: whoever hears "Tony" has heard "Toni". */
+const bySound = (word: string) =>
+  word
+    .replace(/(?<!c)h/g, "")
+    .replaceAll("y", "i")
+    .replaceAll("v", "b")
+    .replace(/qu(?=[ei])|c(?![eihz])/g, "k");
+
 /** Only for names, which are the words with a capital: in the rest, one letter can change the meaning. */
 function sameIn(line: Line): Same {
   const names = new Set(
@@ -65,7 +73,7 @@ function sameIn(line: Line): Same {
   return (expected, heard) =>
     expected === heard ||
     (names.has(expected) &&
-      distance([...expected], [...heard], (a, b) => a === b) <=
+      distance([...bySound(expected)], [...bySound(heard)], (a, b) => a === b) <=
         Math.floor(expected.length / LETTERS_PER_ERROR));
 }
 

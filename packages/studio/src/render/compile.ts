@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bareWord, type Insert, type VariantManifest } from "@vs/contracts";
+import { bareWord, type Insert, numbersIn, type VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
 import { POPUP_SEC, popupTimes, SOUND, TITLE_SEC } from "../clip/edits.js";
@@ -19,6 +19,14 @@ const Taps = z.string().regex(/^(-|\d{1,3}(\.\d)? \d{1,3}(\.\d)?)(, (-|\d{1,3}(\
 /** Point of the last photo where the camera ends, such as the figure that is the news. Same format as one tap. */
 const Focus = z.string().regex(/^\d{1,3}(\.\d)? \d{1,3}(\.\d)?$/);
 
+/** Which part of each photo stays on screen, as a percentage of its width: "20 | 50". The middle if it is not given. */
+const Positions = z.string().regex(/^(100|\d{1,2})( \| (100|\d{1,2}))*$/);
+
+/** From two to four short texts separated by "|". */
+const Points = z.string().regex(/^[^|]{1,40}(\|[^|]{1,40}){1,3}$/);
+const pointsOf = (value: unknown) =>
+  typeof value === "string" ? value.split("|").map((point) => point.trim()) : [];
+
 const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
   captions: { vars: Common, needsImage: false },
   kinetic_hook: { vars: Common, needsImage: false },
@@ -31,6 +39,20 @@ const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
       focus: Focus.optional(),
     }),
     needsImage: true,
+  },
+  broll_kinetic: {
+    vars: Common.extend({ cues: z.string().optional(), positions: Positions.optional() }),
+    needsImage: true,
+  },
+  comparison: {
+    vars: Common.extend({
+      left: z.string().min(1).max(24),
+      right: z.string().min(1).max(24),
+      left_points: Points,
+      right_points: Points,
+      cues: z.string().optional(),
+    }),
+    needsImage: false,
   },
 };
 const IMAGE = /^\.(png|jpe?g|webp)$/i;
@@ -80,7 +102,7 @@ function gestureTimes(scene: HyperframesScene, count: number, words: Transcript[
       Math.round(((i + 1) * scene.duration_sec * 1000) / (count + 1)),
     );
   const phrases = cues.split("|").map((cue) => cue.trim());
-  if (phrases.length !== count) throw new Error(`${scene.id}: ${count} taps need ${count} cues`);
+  if (phrases.length !== count) throw new Error(`${scene.id}: ${count} gestures need ${count} cues`);
   let from = 0;
   return phrases.map((phrase) => {
     const found = phrase ? scene.caption_text.indexOf(phrase, from) : -1;
@@ -113,17 +135,24 @@ function focusTime(scene: HyperframesScene, tapTimes: number[]): number | null {
   return Math.round(since + Math.min(1100, (scene.duration_sec * 1000 - since) * 0.6));
 }
 
+/** What happens during a scene: a tap at "x y", "-" for a change of photo or "point" for a new row of a comparison. */
+function gesturesOf({ template, template_vars, media_assets }: HyperframesScene): string[] {
+  if (template === "broll_kinetic") return media_assets.slice(1).map(() => "-");
+  if (template === "comparison") return pointsOf(template_vars.left_points).map(() => "point");
+  const { taps } = template_vars;
+  return typeof taps === "string" ? taps.split(",").map((tap) => tap.trim()) : [];
+}
+
 /** What is seen is also heard. These sounds are not in the manifest because their moment depends on the voice. */
 export function gestureSounds(scene: HyperframesScene, words: Transcript["words"]) {
-  const { taps } = scene.template_vars;
-  const gestures = typeof taps === "string" ? taps.split(",").map((tap) => tap.trim()) : [];
+  const gestures = gesturesOf(scene);
   const times = gestureTimes(scene, gestures.length, words);
   const whoosh = (ms: number) => ({ asset: "assets/sfx/whoosh.wav", at: ms / 1000, gainDb: -12 });
-  const sounds = times.flatMap((ms, i) =>
-    gestures[i] === "-"
-      ? [whoosh(ms)]
-      : [{ asset: "assets/sfx/tap.wav", at: ms / 1000, gainDb: -6 }, whoosh(ms)],
-  );
+  const sounds = times.flatMap((ms, i) => {
+    if (gestures[i] === "point") return [{ ...SOUND.popup, at: ms / 1000 }];
+    const tap = { asset: "assets/sfx/tap.wav", at: ms / 1000, gainDb: -6 };
+    return gestures[i] === "-" ? [whoosh(ms)] : [tap, whoosh(ms)];
+  });
   const zoom = focusTime(scene, times);
   const beats = beatTimes(scene, words).flatMap(({ at, zoom, popup }) => [
     ...(zoom ? [{ ...SOUND[zoom], at }] : []),
@@ -212,6 +241,19 @@ function storyFiles(root: string, scene: HyperframesScene, story: VariantManifes
   ];
 }
 
+/** Both columns grow at the same time, and a table looks like a fact: it can only show the figures that are said. */
+function checkComparison(scene: HyperframesScene): void {
+  const { left, right, left_points, right_points } = scene.template_vars;
+  if (pointsOf(left_points).length !== pointsOf(right_points).length)
+    throw new Error(`${scene.id}: both columns need the same number of points`);
+  if (scene.media_assets.length > 1) throw new Error(`${scene.id}: a comparison only has one photo behind`);
+  const said = numbersIn(scene.caption_text);
+  const unsaid = numbersIn([left, right, left_points, right_points].join(" ")).filter(
+    (n) => !said.includes(n),
+  );
+  if (unsaid.length > 0) throw new Error(`${scene.id}: not in the caption: ${unsaid.join(", ")}`);
+}
+
 /** Turns a scene into a self-contained HyperFrames project. Does not write to disk. */
 export function compileScene(
   root: string,
@@ -226,11 +268,17 @@ export function compileScene(
   if (!vars.success) throw new Error(`${scene.id}: ${z.prettifyError(vars.error)}`);
   if (template.needsImage && scene.media_assets.length === 0)
     throw new Error(`${scene.id}: ${scene.template} needs an image`);
-  const { taps } = scene.template_vars;
-  const gestures = typeof taps === "string" ? taps.split(",").length : 0;
+  if (scene.template === "comparison") checkComparison(scene);
+  const gestures = gesturesOf(scene).length;
   if (template.needsImage && gestures !== scene.media_assets.length - 1)
     throw new Error(
       `${scene.id}: ${scene.media_assets.length} images need ${scene.media_assets.length - 1} taps`,
+    );
+
+  const positions = pointsOf(scene.template_vars.positions).length;
+  if (positions > 0 && positions !== scene.media_assets.length)
+    throw new Error(
+      `${scene.id}: ${scene.media_assets.length} images need ${scene.media_assets.length} positions`,
     );
 
   const media = scene.media_assets.map((path, i) => {

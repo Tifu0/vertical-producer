@@ -67,7 +67,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]
+            "enum": ["active_clip", "app_demo", "broll_kinetic", "comparison", "hybrid", "story_3d"]
           }
         },
         "duration_sec": {
@@ -246,7 +246,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]
+            "enum": ["active_clip", "app_demo", "broll_kinetic", "comparison", "hybrid", "story_3d"]
           }
         },
         "duration_sec": {
@@ -330,6 +330,10 @@
                 "type": "string",
                 "format": "uri"
               }
+            },
+            "sells": {
+              "default": true,
+              "type": "boolean"
             }
           },
           "required": ["kind", "ref"],
@@ -418,7 +422,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["active_clip", "app_demo", "broll_kinetic", "hybrid", "story_3d"]
+            "enum": ["active_clip", "app_demo", "broll_kinetic", "comparison", "hybrid", "story_3d"]
           }
         },
         "duration_sec": {

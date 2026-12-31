@@ -15,6 +15,7 @@
   "allowedForAssets": {
     "sfx": ["CC0-1.0"],
     "music": ["MIT", "CC0-1.0"],
+    "stock": ["CC0-1.0"],
     "fonts": ["OFL-1.1", "Apache-2.0"]
   },
   "bannedPackages": [

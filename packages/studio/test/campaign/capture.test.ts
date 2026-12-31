@@ -73,6 +73,7 @@ const brief = (origins: string[]) =>
     duration_sec: { min: 10, max: 30 },
     mode: "zero_source",
     product: { kind: "url", ref: url, capture_origins: origins },
+    allowed_claims: [{ id: "claim_demo", text: "Es una demo", evidence: "the test page" }],
   });
 const flow = (path: string, target: string) =>
   CaptureFlow.parse({

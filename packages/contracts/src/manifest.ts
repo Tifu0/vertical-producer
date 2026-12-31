@@ -82,7 +82,7 @@ export const insertTexts = (insert: Insert): string[] => {
   if (insert.kind === "figure") return [insert.text, insert.label];
   return [insert.label, ...insert.bars.flatMap((bar) => [bar.label, bar.text])];
 };
-const numbersIn = (text: string): string[] => text.match(/\d+([.,]\d+)*/g) ?? [];
+export const numbersIn = (text: string): string[] => text.match(/\d+([.,]\d+)*/g) ?? [];
 
 /** Section of an existing video. It keeps its audio, so there is no text for TTS. */
 const ClipScene = SceneBase.extend({

@@ -96,3 +96,14 @@ test("a name may be heard with another spelling, but the rest of the sentence ma
   const s = studio(changed, changed, changed);
   await expect(speak(dir, plain, s.engine, s.transcribe)).rejects.toThrow("3 takes");
 });
+
+test("a short name may be written another way if it sounds the same", async () => {
+  const named = { ...line, text: "Pone Toni." };
+  const same = studio("Pone Tony.");
+  await speak(dir, named, same.engine, same.transcribe);
+  expect(same.seeds).toHaveLength(1);
+  const other = studio("Pone Tomi.", "Pone Tomi.", "Pone Tomi.");
+  await expect(speak(dir, { ...named, voiceId: "b" }, other.engine, other.transcribe)).rejects.toThrow(
+    "3 takes",
+  );
+});
