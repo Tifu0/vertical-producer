@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { batch, parseBatch } from "./commands/batch.js";
 import { capture, parseCapture } from "./commands/capture.js";
 import { ingest, parseIngest } from "./commands/ingest.js";
 import { inspect } from "./commands/inspect.js";
@@ -41,6 +42,13 @@ const USAGE = `Usage: vs <command>
                    normalize a video to the final format
   render <manifest> [--brief <json>]
                    voice, render, mix and run quality control
+  batch start <brief> open a batch of three variants and say where their manifests go
+  batch validate <batch>
+                   check the three manifests and how different they are
+  batch render <batch>
+                   render the variants that are missing or have changed
+  batch finish <batch>
+                   hand the three variants over for review and record the quota used
   qa <mp4> --manifest <json> [--brief <json>]
                    run the 22 checks and leave a contact sheet`;
 
@@ -80,6 +88,8 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (sheetOptions) return orError(sheet(sheetOptions, root, print), print);
   const pausesOptions = command === "pauses" ? parsePauses(args.slice(1)) : null;
   if (pausesOptions) return orError(listPauses(pausesOptions, root, print), print);
+  const batchOptions = command === "batch" ? parseBatch(args.slice(1)) : null;
+  if (batchOptions) return orError(batch(batchOptions, root, print), print);
   const vaultOptions = command === "vault" ? parseVault(args.slice(1)) : null;
   if (vaultOptions) return orError(vault(vaultOptions, root, print), print);
   const qaOptions = command === "qa" ? parseQa(args.slice(1)) : null;

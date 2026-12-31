@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "campaign_id": "camp_ejemplo",
+  "profile_id": "prof_clips",
+  "title": "Clips sobre ahorro",
+  "objective": "repurpose",
+  "audience": "Gente de 20 a 35 años que empieza a ahorrar",
+  "cta": null,
+  "target_platforms": ["youtube", "instagram", "tiktok", "x"],
+  "allowed_archetypes": ["active_clip"],
+  "duration_sec": {
+    "min": 20,
+    "max": 60
+  },
+  "banned_words": [],
+  "mode": "source_clip",
+  "source": {
+    "kind": "file",
+    "ref": "C:/videos/entrevista.mp4",
+    "rights": "own",
+    "rights_note": null
+  }
+}

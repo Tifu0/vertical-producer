@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "variant_id": "var_20261231_a1b2c3_1",
+  "batch_id": "bat_20261231_a1b2c3",
+  "campaign_id": "camp_ejemplo",
+  "profile_id": "prof_clips",
+  "version": 1,
+  "locale": "es",
+  "derived_from": null,
+  "mode": "source_clip",
+  "visual_archetype": "active_clip",
+  "hook_strategy": "number_first",
+  "compliance": {
+    "ai_facts": ["script_or_copy", "stylized_graphics"],
+    "disclosure": {
+      "youtube": false,
+      "instagram": false,
+      "tiktok": false,
+      "x": false,
+      "eu_visible_notice": false
+    }
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "safe_zone": {
+      "top_px": 269,
+      "bottom_px": 672,
+      "left_px": 65,
+      "right_px": 120
+    }
+  },
+  "audio": {
+    "tts": null,
+    "music_track": null,
+    "music_ducking": true,
+    "target_lufs": -16
+  },
+  "scenes": [
+    {
+      "id": "sc_clip",
+      "renderer": "clip",
+      "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "in_sec": 125.4,
+      "out_sec": 147.9,
+      "duration_sec": 21.7,
+      "layout": "face_track",
+      "crops": [],
+      "cuts": [
+        {
+          "from_sec": 131.2,
+          "to_sec": 132.0
+        }
+      ],
+      "zooms": [
+        {
+          "from_sec": 128.4,
+          "to_sec": 130.6,
+          "style": "punch"
+        },
+        {
+          "from_sec": 133,
+          "to_sec": 136,
+          "style": "push"
+        },
+        {
+          "from_sec": 143.5,
+          "to_sec": 145,
+          "style": "hit"
+        }
+      ],
+      "inserts": [
+        {
+          "kind": "figure",
+          "from_sec": 138,
+          "to_sec": 140,
+          "text": "17.400 €",
+          "label": "Ahorrado en un año",
+          "trend": "up"
+        }
+      ],
+      "popups": [
+        {
+          "at_sec": 136.5,
+          "emoji": "💸"
+        },
+        {
+          "at_sec": 141.5,
+          "text": "-50 %",
+          "emoji": "📉"
+        }
+      ],
+      "key_words": ["17.400", "mitad"],
+      "hook_title": "El error que cuesta 17.400 €",
+      "caption_text": "Gastaba la mitad sin darme cuenta. Al apuntarlo todo, ahorré 17.400 € en un año.",
+      "tts_spoken_text": null
+    }
+  ],
+  "platform_copy": {
+    "youtube": {
+      "title": "El error que cuesta 17.400 €",
+      "description": "El error que cuesta 17.400 €"
+    },
+    "instagram": {
+      "caption": "El error que cuesta 17.400 €"
+    },
+    "tiktok": {
+      "caption": "El error que cuesta 17.400 €"
+    },
+    "x": {
+      "text": "El error que cuesta 17.400 €"
+    }
+  }
+}

@@ -119,7 +119,9 @@ A cut that splits a word stops `vs render` before rendering and says which secon
 
 ### 3.3 Minimum difference between variants
 
-The three variants of a batch must differ in `hook_strategy`, and at least two must differ in `visual_archetype` (Mode B) or in the source section (Mode A). In Mode C at least two must differ in the plot, not only in the wording. `vs batch validate` checks it.
+The three variants of a batch must differ in `hook_strategy`, and at least two must differ in `visual_archetype` (Mode B) or in the source section (Mode A). In Mode C at least two must differ in the plot, not only in the wording. `vs batch validate` checks it, except in Mode C, whose batches arrive with S2-14.
+
+A label is easy to change, so the first sentence (or the hook title of a clip) must differ too. Two sections are different when they share less than half of the shorter one. Whether the archetype matches what is seen is not measured: the skill asks for it and the reviewer sees it.
 
 ### 3.4 Review
 
@@ -224,7 +226,9 @@ The transitions are in [`states.ts`](../packages/contracts/src/states.ts) as dat
 
 ### 7.1 Batches and variants
 
-- `generating → in_review`: exactly three variants in `ready_review`. If one fails QA twice, the agent stops and tells you.
+- `generating → in_review`: `vs batch finish`, with three variants in `ready_review` whose manifests have not changed since they were rendered.
+- While the batch is `generating`, a variant is corrected in its own row and keeps version 1, also if it had already passed QA: nobody has reviewed it yet. Versions start with the review.
+- The third QA failure of the batch, adding up its three variants, stops it: `vs` renders nothing more in it and the agent tells you. An error before the QA, such as a narration that does not fit, does not count.
 - `in_review → approved`: the winner moves to `winner` and the others to `rejected` in the same transaction.
 - `ready_review → superseded`: applying a patch inserts version N+1. Versions are not overwritten.
 - `draft → winner` is only valid for a derived version with its original in `winner` and QA passed. `vs` checks that condition; the transition table cannot express it.

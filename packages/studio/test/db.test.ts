@@ -12,7 +12,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 test("migrates a new database and repeating it changes nothing", () => {
   const db = openDatabase(join(dir, "studio.db"));
-  expect(migrate(db, localMigrations())).toBe(2);
+  expect(migrate(db, localMigrations())).toBe(3);
   expect(migrate(db, localMigrations())).toBe(0);
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all();
   expect(tables.map((t) => t.name)).toEqual(["campaigns", "content_batches", "profiles", "variants"]);

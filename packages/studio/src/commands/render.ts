@@ -13,19 +13,36 @@ import { type Cue, mixScenes } from "../master/mix.js";
 import { safePath } from "../paths.js";
 import { contentChecks, readManifest } from "../qa/content.js";
 import { qualityReport } from "../qa/index.js";
-import { gestureSounds } from "../render/compile.js";
+import { compileScene, gestureSounds } from "../render/compile.js";
 import { renderScene } from "../render/scene-cache.js";
 import { repeatedPlot } from "../story/plots.js";
 
 /** Minimum gap after the last word, so the cut does not clip it. */
 const TAIL_SEC = 0.15;
 
-/** Whatever would fail QA without looking at the video is checked before spending minutes on rendering. */
-function preflight(root: string, manifest: VariantManifest, brief: CampaignBrief | null): void {
+/** Everything that is known to be wrong without spending minutes on the voice and the picture. */
+export function manifestProblems(
+  root: string,
+  manifest: VariantManifest,
+  brief: CampaignBrief | null,
+): string[] {
   const failed = contentChecks(root, manifest, brief).filter((c) => c.status === "fail");
-  if (failed.length > 0) throw new Error(failed.map((c) => `${c.id}: ${c.measured}`).join("\n"));
+  if (failed.length > 0) return failed.map((c) => `${c.id}: ${c.measured}`);
   const repeated = repeatedPlot(root, manifest);
-  if (repeated) throw new Error(`the story repeats the premise and the ending of ${repeated}`);
+  if (repeated) return [`the story repeats the premise and the ending of ${repeated}`];
+  const { fps } = manifest.canvas;
+  return manifest.scenes.flatMap((scene) => {
+    if (scene.renderer === "clip") {
+      const opened = openSource(root, scene.source_sha256);
+      return clipProblems(scene, opened, fps).map((problem) => `${scene.id}: ${problem}`);
+    }
+    try {
+      compileScene(root, scene, fps, [], manifest.story);
+      return [];
+    } catch (error) {
+      return [(error as Error).message];
+    }
+  });
 }
 
 /** From the manifest to the master with its QA report. */
@@ -36,7 +53,8 @@ export async function renderVariant(
   voice: typeof narrate,
 ): Promise<{ mp4: string; report: QAReport }> {
   const draft = readManifest(raw);
-  preflight(root, draft, brief);
+  const problems = manifestProblems(root, draft, brief);
+  if (problems.length > 0) throw new Error(problems.join("\n"));
   const manifest = VariantManifest.parse(draft);
   const { fps } = manifest.canvas;
   const { tts, music_track, music_ducking } = manifest.audio;
@@ -46,14 +64,6 @@ export async function renderVariant(
       scene.renderer === "clip" ? [[scene.id, openSource(root, scene.source_sha256)] as const] : [],
     ),
   );
-  const badCuts = manifest.scenes.flatMap((scene) => {
-    const opened = clips.get(scene.id);
-    return scene.renderer === "clip" && opened
-      ? clipProblems(scene, opened, fps).map((problem) => `${scene.id}: ${problem}`)
-      : [];
-  });
-  if (badCuts.length > 0) throw new Error(badCuts.join("\n"));
-
   const narrated = manifest.scenes.filter((scene) => scene.renderer === "hyperframes");
   if (narrated.length > 0 && !tts) throw new Error("audio.tts is missing the voice");
   const lines = narrated.map((s) => ({

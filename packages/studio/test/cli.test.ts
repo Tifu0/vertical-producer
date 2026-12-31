@@ -32,6 +32,8 @@ test.each([
   [["say", "--lang", "fr", "hola"]],
   [["say", "--dry-run"]],
   [["sheet", "abc"]],
+  [["batch", "start"]],
+  [["batch", "approve", "bat_a11"]],
   [["ingest", "video.mp4"]],
   [["ingest", "video.mp4", "--rights", "found-it"]],
   [[]],
