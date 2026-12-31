@@ -8,6 +8,7 @@ import { ffmpeg, ffprobe } from "../../src/ffmpeg.js";
 import { contentChecks, readManifest } from "../../src/qa/content.js";
 
 const ID = "0d3ae9b5-3c0e-4f6b-9a1c-2f8f6c1a7b10";
+const GONE = "7b1f5c1e-7a55-4b0e-8a43-0d6f0f6b9c21";
 let root: string;
 let picture: Buffer;
 beforeEach(() => {
@@ -29,12 +30,13 @@ const photo = (extra: object = {}) => ({
 });
 
 /** Stands for the network, and notes what was asked. */
-function site(...results: object[]) {
+function site(...results: { id?: string }[]) {
   const asked: string[] = [];
   const get: typeof fetch = async (input) => {
     const url = String(input);
     asked.push(url);
     if (url.includes("?")) return Response.json({ results });
+    if (url.includes(`${GONE}/thumb`)) return new Response("unavailable", { status: 424 });
     return url.endsWith(`${ID}/`) ? Response.json(results[0]) : new Response(new Uint8Array(picture));
   };
   return { asked, get };
@@ -56,6 +58,22 @@ test("only CC0 photos, large and from known sites, get to the sheet", async () =
   const { streams } = JSON.parse(ffprobe(join(root, sheet)));
   expect([streams[0].width, streams[0].height]).toEqual([1440, 360]);
   await expect(searchStock(root, "nothing", site().get)).rejects.toThrow("no usable photos");
+});
+
+test("a photo without a thumbnail does not spoil the search", async () => {
+  const { get, asked } = site(photo({ id: GONE, title: "Gone" }), photo());
+  const { photos } = await searchStock(root, "coffee", get);
+  expect(photos.map((p) => p.title)).toEqual(["Coffee"]);
+  expect(asked[0]).toContain("aspect_ratio=tall");
+  await expect(searchStock(root, "gone", site(photo({ id: GONE })).get)).rejects.toThrow("no usable photos");
+});
+
+test("the size that counts is that of the file, not the one that is announced", async () => {
+  const small = join(root, "small.jpg");
+  ffmpeg(["-i", join(root, "photo.jpg"), "-vf", "scale=960:638", small]);
+  picture = readFileSync(small);
+  await expect(addStock(root, ID, site(photo()).get)).rejects.toThrow("960×638");
+  expect(readStock(root)).toEqual({});
 });
 
 test("the same search is not asked again for a day", async () => {

@@ -19,6 +19,9 @@ const Taps = z.string().regex(/^(-|\d{1,3}(\.\d)? \d{1,3}(\.\d)?)(, (-|\d{1,3}(\
 /** Point of the last photo where the camera ends, such as the figure that is the news. Same format as one tap. */
 const Focus = z.string().regex(/^\d{1,3}(\.\d)? \d{1,3}(\.\d)?$/);
 
+/** Which part of each photo stays on screen, as a percentage of its width: "20 | 50". The middle if it is not given. */
+const Positions = z.string().regex(/^(100|\d{1,2})( \| (100|\d{1,2}))*$/);
+
 /** From two to four short texts separated by "|". */
 const Points = z.string().regex(/^[^|]{1,40}(\|[^|]{1,40}){1,3}$/);
 const pointsOf = (value: unknown) =>
@@ -37,7 +40,10 @@ const TEMPLATES: Record<string, { vars: z.ZodType; needsImage: boolean }> = {
     }),
     needsImage: true,
   },
-  broll_kinetic: { vars: Common.extend({ cues: z.string().optional() }), needsImage: true },
+  broll_kinetic: {
+    vars: Common.extend({ cues: z.string().optional(), positions: Positions.optional() }),
+    needsImage: true,
+  },
   comparison: {
     vars: Common.extend({
       left: z.string().min(1).max(24),
@@ -266,6 +272,12 @@ export function compileScene(
   if (template.needsImage && gestures !== scene.media_assets.length - 1)
     throw new Error(
       `${scene.id}: ${scene.media_assets.length} images need ${scene.media_assets.length - 1} taps`,
+    );
+
+  const positions = pointsOf(scene.template_vars.positions).length;
+  if (positions > 0 && positions !== scene.media_assets.length)
+    throw new Error(
+      `${scene.id}: ${scene.media_assets.length} images need ${scene.media_assets.length} positions`,
     );
 
   const media = scene.media_assets.map((path, i) => {

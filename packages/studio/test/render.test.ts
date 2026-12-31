@@ -311,6 +311,13 @@ test("the photos change with their cues, or evenly without them", () => {
   expect(() => compileScene(root, photos(3, cued), 30)).toThrow("2 gestures need 2 cues");
 });
 
+test("each photo can say which part of it stays on screen", () => {
+  const framed = (positions: string) => compileScene(root, photos(2, { template_vars: { positions } }), 30);
+  expect(() => framed("20 | 100")).not.toThrow();
+  expect(() => framed("20")).toThrow("2 images need 2 positions");
+  expect(() => framed("20 | 101")).toThrow();
+});
+
 test("a comparison has two equal columns and only shows figures that are said", () => {
   expect(() => compileScene(root, table(), 30)).not.toThrow();
   expect(gestureSounds(table(), [])).toHaveLength(2);

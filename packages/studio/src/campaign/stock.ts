@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } 
 import { join } from "node:path";
 import { z } from "zod";
 import type { Asset } from "../../../../scripts/license-rules.js";
-import { ffmpeg } from "../ffmpeg.js";
+import { ffmpeg, ffprobe } from "../ffmpeg.js";
 import { safePath, workspaceDir } from "../paths.js";
 import { sanitize, screen } from "../sanitize.js";
 
@@ -22,8 +22,8 @@ const CACHE_MS = 24 * 3600 * 1000;
 const PAGE = 20;
 const COLUMNS = 4;
 const SHOWN = 12;
-/** A photo covers 1080×1920: below this it would look blurred. */
-const MIN_HEIGHT = 1600;
+/** A photo covers 1080×1920: enlarged more than 1.5 times, it would look blurred. */
+const MIN_HEIGHT = 1280;
 const MAX_BYTES = 60_000_000;
 const TIMEOUT_MS = 30_000;
 
@@ -62,9 +62,11 @@ function rejection({ license, mature, url, source, width, height }: Photo): stri
   if (license !== "cc0") return `its license is ${license}, not CC0`;
   if (mature) return "it is marked as sensitive";
   if (!url?.startsWith(`https://${HOSTS[source ?? ""]}/`)) return `${source} is not an accepted source`;
-  if ((height ?? 0) < MIN_HEIGHT) return `it is ${width}×${height} and needs ${MIN_HEIGHT} px of height`;
-  return null;
+  return tooSmall(width, height);
 }
+
+const tooSmall = (width: number | null, height: number | null) =>
+  (height ?? 0) < MIN_HEIGHT ? `it is ${width}×${height} and needs ${MIN_HEIGHT} px of height` : null;
 
 /** Someone else's text: short, without invisible characters and without orders to an agent. */
 function clean(text: string | null): string {
@@ -88,21 +90,30 @@ export async function searchStock(
   if (existsSync(list) && Date.now() - statSync(list).mtimeMs < CACHE_MS)
     return { photos: JSON.parse(readFileSync(list, "utf8")), sheet };
 
-  const params = { q: query, license: "cc0", source: Object.keys(HOSTS).join(","), page_size: String(PAGE) };
+  const params = {
+    ...{ q: query, license: "cc0", source: Object.keys(HOSTS).join(",") },
+    // A wide photo would lose two thirds of its width on a vertical screen.
+    ...{ aspect_ratio: "tall", page_size: String(PAGE) },
+  };
   const answer = JSON.parse(String(await download(get, `${API}?${new URLSearchParams(params)}`)));
   const { results } = z.object({ results: z.array(Photo) }).parse(answer);
-  const usable = results.filter((photo) => rejection(photo) === null).slice(0, SHOWN);
-  if (usable.length === 0) throw new Error(`there are no usable photos for "${query}"`);
+  const usable: Photo[] = [];
 
   const temporary = join(folder, randomUUID());
   mkdirSync(temporary, { recursive: true });
   try {
     const files: string[] = [];
-    for (const { id } of usable) {
+    for (const photo of results.filter((one) => rejection(one) === null)) {
+      if (usable.length === SHOWN) break;
+      // Openverse cannot make the thumbnail of some photos. Nobody can choose what is not seen.
+      const thumb = await download(get, `${API}${photo.id}/thumb/`).catch(() => null);
+      if (!thumb) continue;
       const file = join(temporary, `${files.length}.img`);
-      writeFileSync(file, await download(get, `${API}${id}/thumb/`));
+      writeFileSync(file, thumb);
       files.push(file);
+      usable.push(photo);
     }
+    if (usable.length === 0) throw new Error(`there are no usable photos for "${query}"`);
     const cells = files.map(
       (_, i) =>
         `[${i}:v]scale=360:360:force_original_aspect_ratio=decrease,pad=360:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[c${i}]`,
@@ -136,6 +147,10 @@ export async function addStock(root: string, id: string, get: Get = fetch): Prom
   const original = `${file}.part`;
   try {
     writeFileSync(original, await download(get, photo.url));
+    // Some sites give a smaller copy than the size that Openverse announces.
+    const { width, height } = JSON.parse(ffprobe(original)).streams[0];
+    const small = tooSmall(width, height);
+    if (small) throw new Error(`the photo cannot be used: ${small}`);
     ffmpeg([
       ...["-y", "-i", original, "-vf", "scale=-2:'min(2400,ih)'", "-frames:v", "1"],
       ...["-map_metadata", "-1", "-q:v", "3", file],

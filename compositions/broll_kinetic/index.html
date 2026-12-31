@@ -68,6 +68,7 @@
           ["scale(1.24) translateX(3%)", "scale(1.1) translateX(-3%)"],
           ["scale(1.1) translateY(3%)", "scale(1.24)"],
         ];
+        const positions = scene.vars.positions?.split("|") ?? [];
         scene.media.forEach((name, i) => {
           const start = i === 0 ? 0 : scene.tapTimes[i - 1];
           const end = scene.tapTimes[i] ?? totalMs;
@@ -77,6 +78,7 @@
           photo.className = "photo";
           photo.alt = "";
           photo.src = name;
+          if (positions[i]) photo.style.objectPosition = `${positions[i].trim()}% 50%`;
           holder.append(photo);
           document.querySelector("#photos").append(holder);
           photo.animate(
