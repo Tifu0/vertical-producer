@@ -96,6 +96,10 @@ export const storyManifest = (): any => ({
   ...manifest(),
   mode: "story",
   visual_archetype: "story_3d",
+  compliance: {
+    ...manifest().compliance,
+    ai_facts: ["stylized_graphics", "generic_synthetic_voice"],
+  },
   audio: { ...manifest().audio, music_track: null },
   story: {
     premise: "Bruno descubre que alguien se ha comido su pizza y Luna culpa a un gato que no existe.",

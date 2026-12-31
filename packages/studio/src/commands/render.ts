@@ -2,7 +2,9 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { CampaignBrief, type QAReport, VariantManifest, voiceOf } from "@vs/contracts";
+import type { Transcript } from "../audio/transcribe.js";
 import { narrate } from "../audio/tts/narrate.js";
+import { wordsBetween } from "../clip/cut.js";
 import { editSounds } from "../clip/edits.js";
 import { clipProblems, renderClip } from "../clip/render.js";
 import { mediaDuration } from "../ffmpeg.js";
@@ -93,6 +95,7 @@ export async function renderVariant(
   const videos: string[] = [];
   const voices: Cue[] = [];
   const sfx: { file: string; at: number; gainDb: number }[] = [];
+  const sceneWords: Record<string, Transcript["words"]> = {};
   let at = 0;
   const addSounds = (sounds: readonly { asset: string; at: number; gainDb: number }[]) => {
     for (const { asset, at: offset, gainDb } of sounds)
@@ -102,11 +105,13 @@ export async function renderVariant(
     const opened = clips.get(scene.id);
     const take = spoken.get(scene.id);
     if (scene.renderer === "clip" && opened) {
+      sceneWords[scene.id] = wordsBetween(opened.words, scene, fps);
       const { video, audio } = await renderClip(root, scene, fps, opened);
       videos.push(video);
       voices.push({ file: audio, at, duration: mediaDuration(audio) });
       addSounds(editSounds(scene, fps));
     } else if (scene.renderer === "hyperframes" && take) {
+      sceneWords[scene.id] = take.words;
       videos.push(await renderScene(root, scene, fps, take.words, manifest.story));
       voices.push({ file: take.wav, at, duration: take.duration });
       addSounds(gestureSounds(scene, take.words));
@@ -127,7 +132,7 @@ export async function renderVariant(
   } finally {
     for (const file of [mix, `${mix}.txt`]) rmSync(file, { force: true });
   }
-  const report = await qualityReport(root, mp4, manifest, brief);
+  const report = await qualityReport(root, mp4, manifest, brief, sceneWords);
   writeFileSync(safePath(root, `${folder}/qa.json`), JSON.stringify(report, null, 2));
   return { mp4, report };
 }

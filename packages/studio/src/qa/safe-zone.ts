@@ -1,5 +1,6 @@
 import type { VariantManifest } from "@vs/contracts";
 import type { Page } from "playwright-core";
+import type { Transcript } from "../audio/transcribe.js";
 import { compileCaptions, compileScene } from "../render/compile.js";
 import { openProject, withPage } from "../render/page.js";
 import { type Check, check } from "./check.js";
@@ -37,7 +38,11 @@ async function firstOverflow(page: Page, duration: number, limits: Limits) {
   );
 }
 
-export async function safeZoneCheck(root: string, manifest: VariantManifest): Promise<Check> {
+export async function safeZoneCheck(
+  root: string,
+  manifest: VariantManifest,
+  sceneWords?: Readonly<Record<string, Transcript["words"]>>,
+): Promise<Check> {
   const { width, height, fps, safe_zone: margin } = manifest.canvas;
   const limits = {
     left: margin.left_px - TOLERANCE_PX,
@@ -49,10 +54,11 @@ export async function safeZoneCheck(root: string, manifest: VariantManifest): Pr
   return withPage(async (page) => {
     let start = 0;
     for (const scene of manifest.scenes) {
+      const words = sceneWords?.[scene.id] ?? [];
       const project =
         scene.renderer === "clip"
-          ? compileCaptions(root, scene, [], fps)
-          : compileScene(root, scene, fps, [], manifest.story);
+          ? compileCaptions(root, scene, words, fps)
+          : compileScene(root, scene, fps, words, manifest.story);
       await openProject(page, project);
       const found = await firstOverflow(page, scene.duration_sec, limits);
       if (found) {

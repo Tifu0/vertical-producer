@@ -113,19 +113,28 @@ function licenseProblems(root: string, manifest: VariantManifest): string[] {
 export function contentChecks(root: string, manifest: VariantManifest, brief: CampaignBrief | null): Check[] {
   const banned = bannedWords(manifest, brief?.banned_words ?? []);
   const known = new Set(brief?.allowed_claims.map((claim) => claim.id));
-  const unknown = [...new Set(manifest.scenes.flatMap((s) => s.claim_ids))].filter((id) => !known.has(id));
+  const cited = [...new Set(manifest.scenes.flatMap((s) => s.claim_ids))];
+  const unknown = cited.filter((id) => !known.has(id));
+  const promotes =
+    brief !== null &&
+    (brief.objective === "app_promo" ||
+      brief.objective === "lead_gen" ||
+      (brief.mode === "zero_source" && brief.product.sells));
   const licenses = licenseProblems(root, manifest);
   const words = check("banned_words", banned.length === 0, {
     measured: brief ? banned.join(", ") || true : "no brief",
     expected: "no banned words from the brief",
   });
+  const claims = check("claims_backed", unknown.length === 0, {
+    measured: unknown.join(", ") || true,
+    expected: "claims from allowed_claims",
+  });
   return [
     ...contractChecks(manifest),
     brief ? words : { ...words, status: "warn" },
-    check("claims_backed", unknown.length === 0, {
-      measured: unknown.join(", ") || true,
-      expected: "claims from allowed_claims",
-    }),
+    unknown.length === 0 && promotes && cited.length === 0
+      ? { ...claims, status: "warn", measured: "no claim_ids cited for promoting brief" }
+      : claims,
     check("asset_licenses", licenses.length === 0, {
       measured: licenses.join("; ") || true,
       expected: "assets with license and hash",

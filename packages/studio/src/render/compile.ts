@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bareWord, type Insert, numbersIn, type VariantManifest } from "@vs/contracts";
+import { bareWord, type Insert, unbackedNumbers, type VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import type { Transcript } from "../audio/transcribe.js";
 import { POPUP_SEC, popupTimes, SOUND, TITLE_SEC } from "../clip/edits.js";
@@ -247,10 +247,7 @@ function checkComparison(scene: HyperframesScene): void {
   if (pointsOf(left_points).length !== pointsOf(right_points).length)
     throw new Error(`${scene.id}: both columns need the same number of points`);
   if (scene.media_assets.length > 1) throw new Error(`${scene.id}: a comparison only has one photo behind`);
-  const said = numbersIn(scene.caption_text);
-  const unsaid = numbersIn([left, right, left_points, right_points].join(" ")).filter(
-    (n) => !said.includes(n),
-  );
+  const unsaid = unbackedNumbers(scene.caption_text, [left, right, left_points, right_points].map(String));
   if (unsaid.length > 0) throw new Error(`${scene.id}: not in the caption: ${unsaid.join(", ")}`);
 }
 

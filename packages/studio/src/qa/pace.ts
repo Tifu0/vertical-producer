@@ -1,4 +1,5 @@
 import type { VariantManifest } from "@vs/contracts";
+import type { Transcript } from "../audio/transcribe.js";
 import { longestStill } from "../clip/edits.js";
 import { storedSource } from "../ingest/index.js";
 import { beatTimes } from "../render/compile.js";
@@ -7,7 +8,11 @@ import { type Check, check } from "./check.js";
 const MAX_STILL_SEC = 4;
 
 /** Clips and stories: the other templates move all the time. A warning, because a strong sentence can deserve a still picture. */
-export function paceCheck(root: string, manifest: VariantManifest): Check {
+export function paceCheck(
+  root: string,
+  manifest: VariantManifest,
+  sceneWords?: Readonly<Record<string, Transcript["words"]>>,
+): Check {
   let start = 0;
   let longest = { length: 0, at: 0 };
   for (const scene of manifest.scenes) {
@@ -16,8 +21,11 @@ export function paceCheck(root: string, manifest: VariantManifest): Check {
       const { length, at } = longestStill(scene, shots, manifest.canvas.fps);
       if (length > longest.length) longest = { length, at: start + at };
     } else if (scene.shot) {
-      // Each line is a new shot. Without the voice, the beats are placed by the letters before them.
-      const changes = [0, ...beatTimes(scene, []).map((beat) => beat.at), scene.duration_sec];
+      const changes = [
+        0,
+        ...beatTimes(scene, sceneWords?.[scene.id] ?? []).map((beat) => beat.at),
+        scene.duration_sec,
+      ];
       changes.forEach((at, i) => {
         const length = Math.round(((changes[i + 1] ?? at) - at) * 100) / 100;
         if (length > longest.length) longest = { length, at: start + at };
