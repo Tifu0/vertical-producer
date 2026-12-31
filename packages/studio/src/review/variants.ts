@@ -59,7 +59,7 @@ type Rendered = {
   manifest: VariantManifest;
   mp4: string;
   report: QAReport;
-  status: "ready_review" | "qa_failed";
+  status: "ready_review" | "qa_failed" | "winner";
 };
 
 /** While its batch is generating, a variant is corrected in its own row; that is what the conflict is for. */

@@ -23,7 +23,7 @@ export const fakeRender =
     const m = raw as VariantManifest;
     rendered.push(m);
     const mp4 = `workspace/renders/${m.variant_id}/v${m.version}/master.mp4`;
-    const data = `${m.variant_id} ${m.version}`;
+    const data = `${m.variant_id} ${m.version}`.padEnd(1000);
     mkdirSync(dirname(join(root, mp4)), { recursive: true });
     writeFileSync(join(root, mp4), data);
     const report: QAReport = {

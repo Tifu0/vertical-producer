@@ -10,5 +10,13 @@
     "types": ["node"],
     "resolveJsonModule": true
   },
-  "include": ["packages/*/src", "packages/*/scripts", "packages/*/test", "scripts", "tests"]
+  "include": [
+    "packages/*/src",
+    "packages/*/scripts",
+    "packages/*/test",
+    "workers/*/src",
+    "workers/*/test",
+    "scripts",
+    "tests"
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "ignoreBinaries": ["uv", "agy", "ffmpeg"],
+  "ignoreBinaries": ["uv", "agy", "ffmpeg", "cloudflared"],
   "workspaces": {
     "packages/studio": {
       "entry": ["test/hold-lock.ts", "test/tts/fake-zonos.ts"]

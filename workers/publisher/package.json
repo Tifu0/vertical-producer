@@ -1,0 +1,10 @@
+{
+  "name": "@vs/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vs/contracts": "workspace:*",
+    "@vs/publisher": "workspace:*"
+  }
+}

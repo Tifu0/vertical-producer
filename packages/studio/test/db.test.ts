@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { localMigrations, migrate, openDatabase } from "../src/db.js";
+import { migrate, migrations, openDatabase } from "../src/db.js";
 
 let dir: string;
 beforeEach(() => {
@@ -12,8 +12,8 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 test("migrates a new database and repeating it changes nothing", () => {
   const db = openDatabase(join(dir, "studio.db"));
-  expect(migrate(db, localMigrations())).toBe(3);
-  expect(migrate(db, localMigrations())).toBe(0);
+  expect(migrate(db, migrations("local"))).toBe(3);
+  expect(migrate(db, migrations("local"))).toBe(0);
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all();
   expect(tables.map((t) => t.name)).toEqual(["campaigns", "content_batches", "profiles", "variants"]);
   db.close();
@@ -22,7 +22,7 @@ test("migrates a new database and repeating it changes nothing", () => {
 test("foreign keys are active on every connection", () => {
   const path = join(dir, "studio.db");
   const first = openDatabase(path);
-  migrate(first, localMigrations());
+  migrate(first, migrations("local"));
   first.close();
   const db = openDatabase(path);
   expect(() =>
@@ -46,6 +46,6 @@ test("a failing migration leaves no partial changes", () => {
 test("rejects a database created by a newer version", () => {
   const db = openDatabase(join(dir, "studio.db"));
   db.exec("PRAGMA user_version = 99");
-  expect(() => migrate(db, localMigrations())).toThrow(/newer/);
+  expect(() => migrate(db, migrations("local"))).toThrow(/newer/);
   db.close();
 });

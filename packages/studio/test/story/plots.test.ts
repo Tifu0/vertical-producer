@@ -5,7 +5,7 @@ import { VariantManifest } from "@vs/contracts";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { storyManifest } from "../../../contracts/test/fixtures.js";
 import { renderVariant } from "../../src/commands/render.js";
-import { localMigrations, migrate, openDatabase } from "../../src/db.js";
+import { migrate, migrations, openDatabase } from "../../src/db.js";
 import { databasePath } from "../../src/paths.js";
 import { repeatedPlot } from "../../src/story/plots.js";
 
@@ -32,7 +32,7 @@ const story = (
 
 function store(manifest: VariantManifest, status: string) {
   const db = openDatabase(databasePath(root));
-  migrate(db, localMigrations());
+  migrate(db, migrations("local"));
   db.exec(`
     INSERT OR IGNORE INTO profiles(id,name,brand_kit_json,voice_config_json,audio_policy_json) VALUES('p','n','{}','{}','{}');
     INSERT OR IGNORE INTO campaigns(id,profile_id,mode,objective,title,brief_json) VALUES('c','p','story','organic_growth','t','{}');

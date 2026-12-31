@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(*vs approve*)",
+      "Bash(*cli.ts approve*)",
+      "Bash(*vs publish*)",
+      "Bash(*cli.ts publish*)",
+      "PowerShell(*vs approve*)",
+      "PowerShell(*cli.ts approve*)",
+      "PowerShell(*vs publish*)",
+      "PowerShell(*cli.ts publish*)"
+    ]
+  }
+}

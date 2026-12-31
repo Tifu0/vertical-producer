@@ -6,6 +6,9 @@ import { zonosCommand, zonosEngine } from "./zonos3.js";
 
 type EngineName = NonNullable<VariantManifest["audio"]["tts"]>["engine"];
 
+/** Rodrigo and Wyatt. Provisional: they sound robotic to Germán. */
+export const VOICES = { es: "default_87250baa043e5bba", en: "default_34370fd91e3484ef" } as const;
+
 /** The only place that maps the manifest's engine to its adapter. The model leaves memory when done. */
 export async function narrate(root: string, name: EngineName, lines: readonly Line[]): Promise<Take[]> {
   if (name !== "zonos3_mini") throw new Error(`voice engine ${name} is not installed`);

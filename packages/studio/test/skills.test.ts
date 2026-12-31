@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CampaignBrief, ReviewPatch, VariantManifest } from "@vs/contracts";
 import { expect, test } from "vitest";
+import { manifest } from "../../contracts/test/fixtures.js";
 import { readManifest } from "../src/qa/content.js";
+import { Translation, translate } from "../src/review/localize.js";
 
 const SKILLS = join(import.meta.dirname, "../../../.claude/skills");
 const read = (skill: string, name: string): unknown =>
@@ -17,4 +19,13 @@ test.each(["vertical-batch", "app-promo", "story"])("the examples of /%s meet th
 
 test("the example of /apply-review meets the contract", () => {
   expect(ReviewPatch.parse(read("apply-review", "patch")).ops).toHaveLength(1);
+});
+
+test("the example of /publish translates every text of a video", () => {
+  const english = translate(
+    VariantManifest.parse(manifest()),
+    Translation.parse(read("publish", "translation")),
+    "v",
+  );
+  expect(VariantManifest.parse(english)).toMatchObject({ locale: "en", derived_from: "var_abc1" });
 });
