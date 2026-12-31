@@ -98,6 +98,8 @@ test("a contact sheet near the end still has its 12 frames", async () => {
   expect(lines[1]).toContain("from 5.00 s");
   const { streams } = JSON.parse(ffprobe(join(root, lines[0] ?? "")));
   expect([streams[0].width, streams[0].height]).toEqual([1920, 408]);
+  await sheet({ sha256: source.sha256, start: 1, end: 7 }, root, (line) => lines.push(line));
+  expect(lines[3]).toBe("12 frames by rows, from 1.00 s, one every 0.50 s");
 });
 
 test("a cut inside a word stops before rendering", async () => {

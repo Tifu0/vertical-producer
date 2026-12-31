@@ -17,6 +17,10 @@ export type Take = { wav: string; words: Transcript["words"] };
 
 const MAX_TAKES = 3;
 const MAX_WORD_ERROR = 0.1;
+/** Whisper spells a name as it can, "Porfolio Master" for "PortfolioMaster": one letter in eight may change. */
+const LETTERS_PER_ERROR = 8;
+/** Pieces into which a name can be heard. */
+const MAX_PIECES = 3;
 
 /** Whisper writes "49 €" or "GPT" even when it hears words, so it is normalized before comparing. */
 function toWords(text: string, locale: Line["locale"]): string[] {
@@ -35,18 +39,34 @@ function toWords(text: string, locale: Line["locale"]): string[] {
   );
 }
 
-/** Words changed, lost or added, over the words that had to be said. */
-function wordError(expected: readonly string[], heard: readonly string[]): number {
+type Same = (expected: string, heard: string) => boolean;
+
+/** Changes, losses and additions that turn one list into the other. A name can be heard in several pieces. */
+function distance(expected: readonly string[], heard: readonly string[], same: Same): number {
   let row = [0, ...heard.map((_, i) => i + 1)];
   expected.forEach((word, i) => {
     const next = [i + 1];
     heard.forEach((other, j) => {
-      const swap = (row[j] ?? 0) + (word === other ? 0 : 1);
-      next.push(Math.min(swap, (row[j + 1] ?? 0) + 1, (next[j] ?? 0) + 1));
+      const costs = [(row[j] ?? 0) + (same(word, other) ? 0 : 1), (row[j + 1] ?? 0) + 1, (next[j] ?? 0) + 1];
+      for (let start = j - 1; start >= Math.max(0, j - MAX_PIECES + 1); start--)
+        if (same(word, heard.slice(start, j + 1).join(""))) costs.push(row[start] ?? 0);
+      next.push(Math.min(...costs));
     });
     row = next;
   });
-  return (row.at(-1) ?? 0) / expected.length;
+  return row.at(-1) ?? 0;
+}
+
+/** Only for names, which are the words with a capital: in the rest, one letter can change the meaning. */
+function sameIn(line: Line): Same {
+  const names = new Set(
+    (line.text.match(/\S*\p{Lu}\S*/gu) ?? []).flatMap((name) => toWords(name, line.locale)),
+  );
+  return (expected, heard) =>
+    expected === heard ||
+    (names.has(expected) &&
+      distance([...expected], [...heard], (a, b) => a === b) <=
+        Math.floor(expected.length / LETTERS_PER_ERROR));
 }
 
 /** Timings of a finished take. If the PC goes down while they are being written, the file can end up full of zeros. */
@@ -78,12 +98,16 @@ export async function speak(
   mkdirSync(cache, { recursive: true });
   const partial = join(cache, `${randomUUID()}.partial.wav`);
   const expected = toWords(line.text, line.locale);
+  const same = sameIn(line);
   let heard = "";
   try {
     for (let seed = 1; seed <= MAX_TAKES; seed++) {
       writeFileSync(partial, await engine.synthesize({ ...line, seed }), { flush: true });
       const transcript = await transcribe(partial, line.locale);
-      if (wordError(expected, toWords(transcript.text, line.locale)) <= MAX_WORD_ERROR) {
+      if (
+        distance(expected, toWords(transcript.text, line.locale), same) / expected.length <=
+        MAX_WORD_ERROR
+      ) {
         renameSync(partial, wav);
         // The timings are written last, with the voice already on the disk: their presence shows that the take is complete.
         writeFileSync(timings, JSON.stringify(transcript.words), { flush: true });

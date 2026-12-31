@@ -81,3 +81,18 @@ test("a cache file that a crash left full of zeros is not used: the line is voic
   expect(s.seeds).toHaveLength(2);
   expect(JSON.parse(readFileSync(timings, "utf8"))).toEqual(words);
 });
+
+test("a name may be heard with another spelling, but the rest of the sentence may not change", async () => {
+  const named = { ...line, text: "PortfolioMaster lo reúne en un solo lugar." };
+  const good = studio("Porfolio Master lo reúne en un solo lugar.");
+  await speak(dir, named, good.engine, good.transcribe);
+  expect(good.seeds).toHaveLength(1);
+  const other = { ...line, text: "PortfolioMaster no cobra comisiones." };
+  const bad = "Porfolio Master cobra comisiones.";
+  const lost = studio(bad, bad, bad);
+  await expect(speak(dir, other, lost.engine, lost.transcribe)).rejects.toThrow("3 takes");
+  const plain = { ...line, text: "Lo hemos comprado en un solo lugar" };
+  const changed = "Lo hemos comparado en un solo lugar";
+  const s = studio(changed, changed, changed);
+  await expect(speak(dir, plain, s.engine, s.transcribe)).rejects.toThrow("3 takes");
+});

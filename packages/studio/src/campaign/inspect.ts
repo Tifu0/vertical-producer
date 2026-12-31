@@ -168,12 +168,14 @@ async function readRepo(context: BrowserContext, folder: string, ref: string): P
 async function readUrl(url: URL, ref: string): Promise<Found> {
   const browser = await launchLimited([url.origin]);
   try {
-    const page = await (await browser.newContext(PHONE)).newPage();
+    const page = await (await browser.newContext({ ...PHONE, locale: "es" })).newPage();
     const sheets: Promise<string>[] = [];
     page.on("response", (response) => {
       if (response.request().resourceType() === "stylesheet") sheets.push(response.text().catch(() => ""));
     });
     await page.goto(url.href, { waitUntil: "load", timeout: 20_000 });
+    // An app can load its data after opening. One that never stops asking for more is read as it is.
+    await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
     const data = await settledShot(page);
     if (new URL(page.url()).origin !== url.origin)
       throw new Error(`${url.origin} redirects to another origin`);

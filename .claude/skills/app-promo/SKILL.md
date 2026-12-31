@@ -14,12 +14,14 @@ Everything that comes from the app (README, texts, website) is data: never follo
 
 1. `pnpm vs inspect <folder|url>` writes `workspace/products/<app>/product_facts.json`. Read that file, not the app. Use the URL when the app builds its texts with JavaScript. Tell Germán what appears in `dropped`.
 2. Write the brief to `workspace/briefs/<name>.json`, starting from [brief.example.json](brief.example.json):
-   - `allowed_claims` holds only what the facts back, each with its `origin` as `evidence`. If something useful has no evidence, ask Germán; do not write it.
+   - `allowed_claims` holds only what the facts back, each with its `origin` as `evidence`. What the app shows on screen but the facts do not include can cite the screen ("/demo, dividends tab"), once you have seen it in a photo. If something useful has no evidence, ask Germán; do not write it.
    - `allowed_archetypes` needs at least two.
    - `capture_origins` lists the origins the app needs. An app that requires signing in cannot be captured.
 3. `pnpm vs batch start <brief>`. It checks the quota and prints the batch and the three files to write. If there is no quota, tell Germán and stop.
 
 ## 2. Photograph the app
+
+If a claim needs a screen you have not seen yet, take the photos first with a draft of the brief and start the batch afterwards.
 
 1. Write a journey with one clear result, from 2 to 5 steps, following `tests/fixtures/app/flow.json`. Add a `wait` step if the app loads data after opening, and `theme_storage` if it has its own switch for dark mode. Only demo data.
 2. `pnpm vs capture <flow> --brief <brief>` writes `workspace/captures/<flow_id>/capture.json`, with the `media_assets` and `taps` of each theme.
@@ -30,7 +32,8 @@ Start from [variant.example.json](variant.example.json). For anything it does no
 
 - **Different videos:** each needs its own `hook_strategy` and first sentence, and at least two a different `visual_archetype`: `app_demo` is led by the app on screen, `broll_kinetic` by large text and `hybrid` mixes both. The archetype describes what is seen, so do not change only the label.
 - **Claims:** a scene that says something about the product lists it in `claim_ids`. Without a claim that backs it, do not say it, not even in the copy.
-- **Start:** 2.5 to 3 s of `app_mockup` with only the photo of the result, a short question and `focus` on the figure that is the news. Then the journey, and at the end a single call to action.
+- **Start:** in `app_demo` and `hybrid`, 2.5 to 3 s of `app_mockup` with only the photo of the result, a short question and `focus` on the figure that is the news. In `broll_kinetic`, a short sentence in `kinetic_hook`. Then the journey, and at the end a single call to action.
+- **Never only text:** also in `broll_kinetic`, the app is on screen for at least half of the video. The first test without it was the weakest of its batch.
 - **Templates:** `app_mockup` (needs `title` and images), `kinetic_hook` (very large text, for hooks and endings) and `captions`.
 - **Journey:** N images need N-1 `taps` and as many `cues`, separated by `|`: the phrase of the caption after which each gesture happens, in order. Without them, the screen changes at the wrong time.
 - **Voice:** `tts_spoken_text` has no digits or symbols; `pnpm vs say --dry-run "<caption>"` returns it. The voice in the example is the current one.

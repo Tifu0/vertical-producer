@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { cutProblems, pauses, wordsBetween } from "../../src/clip/cut.js";
+import { cutProblems, pauses, wordsBetween, wordTimes } from "../../src/clip/cut.js";
 
 const words = [
   { word: "Hola", start: 1, end: 1.5 },
@@ -56,4 +56,8 @@ test("a pause is not proposed if it is short or a word was heard in it", () => {
     { start: 2.45, end: 3 },
   ];
   expect(pauses(words, quiet, { start: 1, end: 3 })).toEqual([]);
+});
+
+test("the words of a section are listed with the second at which they start", () => {
+  expect(wordTimes(words, { start: 1.2, end: 3 })).toBe("1.6 a 2.5 todos.");
 });

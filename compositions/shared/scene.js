@@ -25,8 +25,9 @@ window.shrinkToFit = (element, maxPx, maxHeight) => {
     element.style.fontSize = `${size}px`;
     size -= 4;
   } while (size > 24 && (element.offsetHeight > maxHeight || element.scrollWidth > element.clientWidth));
-  // Last resort for a word wider than the box even at the minimum size.
-  element.style.overflowWrap = "anywhere";
+  // Last resort for a word wider than the box even at the minimum size. Never otherwise: `scrollWidth` is rounded,
+  // so a word that seems to fit can be a fraction of a pixel wider, and it would be split.
+  if (element.scrollWidth > element.clientWidth) element.style.overflowWrap = "anywhere";
 };
 
 /** The word of a group that stands out: a figure or, without one, the longest. */
