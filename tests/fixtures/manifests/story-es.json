@@ -103,7 +103,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.3,
+      "duration_sec": 1.9,
       "caption_text": "¿Quién se ha comido mi pizza?",
       "tts_spoken_text": "¿Quién se ha comido mi pizza?",
       "shot": {
@@ -124,6 +124,15 @@
             "action": "idle",
             "mood": "neutral"
           }
+        ],
+        "beats": [
+          {
+            "cue": "mi pizza",
+            "zoom": "hit",
+            "popup": {
+              "emoji": "🍕"
+            }
+          }
         ]
       }
     },
@@ -133,7 +142,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.3,
+      "duration_sec": 2.7,
       "caption_text": "Ni idea. Habrá sido el gato.",
       "tts_spoken_text": "Ni idea. Habrá sido el gato.",
       "shot": {
@@ -154,6 +163,15 @@
             "action": "shrug",
             "mood": "smug"
           }
+        ],
+        "beats": [
+          {
+            "cue": "el gato",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🐱"
+            }
+          }
         ]
       }
     },
@@ -163,7 +181,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.8,
+      "duration_sec": 2.7,
       "caption_text": "Luna, nosotros no tenemos gato.",
       "tts_spoken_text": "Luna, nosotros no tenemos gato.",
       "shot": {
@@ -184,6 +202,12 @@
             "action": "idle",
             "mood": "neutral"
           }
+        ],
+        "beats": [
+          {
+            "cue": "no tenemos",
+            "zoom": "punch"
+          }
         ]
       }
     },
@@ -193,7 +217,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.1,
+      "duration_sec": 3.7,
       "caption_text": "¡Claro! Por eso nadie lo ha visto. Es listísimo.",
       "tts_spoken_text": "¡Claro! Por eso nadie lo ha visto. Es listísimo.",
       "shot": {
@@ -214,6 +238,18 @@
             "action": "cheer",
             "mood": "happy"
           }
+        ],
+        "beats": [
+          {
+            "cue": "nadie",
+            "zoom": "punch"
+          },
+          {
+            "cue": "listísimo",
+            "popup": {
+              "emoji": "🧠"
+            }
+          }
         ]
       }
     },
@@ -223,7 +259,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 2.7,
+      "duration_sec": 2.6,
       "caption_text": "¿Y por qué hueles a tomate y a queso?",
       "tts_spoken_text": "¿Y por qué hueles a tomate y a queso?",
       "shot": {
@@ -244,6 +280,21 @@
             "action": "idle",
             "mood": "scared"
           }
+        ],
+        "beats": [
+          {
+            "cue": "tomate",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🍅"
+            }
+          },
+          {
+            "cue": "queso",
+            "popup": {
+              "emoji": "🧀"
+            }
+          }
         ]
       }
     },
@@ -253,7 +304,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.3,
+      "duration_sec": 3.7,
       "caption_text": "Es mi perfume nuevo. Se llama noche en Nápoles.",
       "tts_spoken_text": "Es mi perfume nuevo. Se llama noche en Nápoles.",
       "shot": {
@@ -274,6 +325,18 @@
             "action": "wave",
             "mood": "smug"
           }
+        ],
+        "beats": [
+          {
+            "cue": "perfume",
+            "popup": {
+              "emoji": "🌸"
+            }
+          },
+          {
+            "cue": "noche en Nápoles",
+            "zoom": "punch"
+          }
         ]
       }
     },
@@ -283,7 +346,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.9,
+      "duration_sec": 4.6,
       "caption_text": "Muy bien. Pues vamos a la calle a buscar a ese gato.",
       "tts_spoken_text": "Muy bien. Pues vamos a la calle a buscar a ese gato.",
       "shot": {
@@ -304,6 +367,18 @@
             "action": "idle",
             "mood": "scared"
           }
+        ],
+        "beats": [
+          {
+            "cue": "a la calle",
+            "popup": {
+              "emoji": "👉"
+            }
+          },
+          {
+            "cue": "ese gato",
+            "zoom": "punch"
+          }
         ]
       }
     },
@@ -313,7 +388,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 6.5,
+      "duration_sec": 5.3,
       "caption_text": "Gatito, gatito… Vaya, no está. Qué pena. ¿Volvemos?",
       "tts_spoken_text": "Gatito, gatito… Vaya, no está. Qué pena. ¿Volvemos?",
       "shot": {
@@ -334,6 +409,19 @@
             "action": "walk_in",
             "mood": "neutral"
           }
+        ],
+        "beats": [
+          {
+            "cue": "no está",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "👀"
+            }
+          },
+          {
+            "cue": "¿Volvemos?",
+            "zoom": "punch"
+          }
         ]
       }
     },
@@ -343,7 +431,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.1,
+      "duration_sec": 3.5,
       "caption_text": "Espera. No te muevas. Tienes algo en el pelo.",
       "tts_spoken_text": "Espera. No te muevas. Tienes algo en el pelo.",
       "shot": {
@@ -364,6 +452,19 @@
             "action": "idle",
             "mood": "scared"
           }
+        ],
+        "beats": [
+          {
+            "cue": "No te muevas",
+            "zoom": "punch"
+          },
+          {
+            "cue": "algo en el pelo",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🤔"
+            }
+          }
         ]
       }
     },
@@ -373,7 +474,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.7,
+      "duration_sec": 3.2,
       "caption_text": "¡Uy! ¿Y esto cómo ha llegado hasta aquí?",
       "tts_spoken_text": "¡Uy! ¿Y esto cómo ha llegado hasta aquí?",
       "shot": {
@@ -399,7 +500,15 @@
           "name": "pizza",
           "motion": "falls",
           "by": "luna"
-        }
+        },
+        "beats": [
+          {
+            "cue": "¿Y esto",
+            "popup": {
+              "emoji": "❗"
+            }
+          }
+        ]
       }
     },
     {
@@ -408,7 +517,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 3.1,
+      "duration_sec": 2.7,
       "caption_text": "No sé. Habrá sido el gato.",
       "tts_spoken_text": "No sé. Habrá sido el gato.",
       "shot": {
@@ -429,6 +538,15 @@
             "action": "idle",
             "mood": "sad"
           }
+        ],
+        "beats": [
+          {
+            "cue": "el gato",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🐱"
+            }
+          }
         ]
       }
     },
@@ -438,7 +556,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 5.0,
+      "duration_sec": 3.9,
       "caption_text": "Vale, fui yo, pero te guardé la última porción.",
       "tts_spoken_text": "Vale, fui yo, pero te guardé la última porción.",
       "shot": {
@@ -459,6 +577,19 @@
             "action": "shrug",
             "mood": "sad"
           }
+        ],
+        "beats": [
+          {
+            "cue": "fui yo",
+            "zoom": "hit"
+          },
+          {
+            "cue": "última porción",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🥺"
+            }
+          }
         ]
       }
     },
@@ -468,7 +599,7 @@
       "template": "story_3d",
       "template_vars": {},
       "media_assets": [],
-      "duration_sec": 4.3,
+      "duration_sec": 3.5,
       "caption_text": "Anda, trae. La próxima vez pedimos dos.",
       "tts_spoken_text": "Anda, trae. La próxima vez pedimos dos.",
       "shot": {
@@ -494,7 +625,17 @@
           "name": "pizza",
           "motion": "held",
           "by": "luna"
-        }
+        },
+        "beats": [
+          {
+            "cue": "dos",
+            "zoom": "punch",
+            "popup": {
+              "text": "x2",
+              "emoji": "🍕"
+            }
+          }
+        ]
       }
     }
   ]

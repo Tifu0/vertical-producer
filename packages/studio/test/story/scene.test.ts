@@ -7,7 +7,8 @@ import type { Page } from "playwright-core";
 import { describe, expect, test } from "vitest";
 import { storyManifest } from "../../../contracts/test/fixtures.js";
 import { ffmpeg } from "../../src/ffmpeg.js";
-import { compileScene, type HyperframesScene } from "../../src/render/compile.js";
+import { paceCheck } from "../../src/qa/pace.js";
+import { beatTimes, compileScene, gestureSounds, type HyperframesScene } from "../../src/render/compile.js";
 import { openProject, withPage } from "../../src/render/page.js";
 import { renderScene } from "../../src/render/scene-cache.js";
 
@@ -16,7 +17,15 @@ const WORDS = [
   { word: "Quién", start: 0.5, end: 1 },
   { word: "pizza", start: 1.6, end: 2.1 },
 ];
-type Face = { top: number; bottom: number; mouth: number; inside: number; clash: boolean };
+type Face = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  mouth: number;
+  inside: number;
+  clash: boolean;
+};
 type Story = { draw: (at: number) => void; measure: (id: string, at: number) => Face };
 
 const compile = (edit: (m: any) => void = () => {}, index = 0) => {
@@ -42,6 +51,24 @@ test("an unknown set or style fails and lists the ones there are", () => {
 test("the template needs a story", () => {
   const { scenes } = VariantManifest.parse(storyManifest());
   expect(() => compileScene(REPO, scenes[0] as HyperframesScene, 30, WORDS)).toThrow("cast of a story");
+});
+
+test("each beat sounds when its cue is said, and a line without them is a still stretch", () => {
+  const raw = storyManifest();
+  const scene = (beats: object[]) => {
+    raw.scenes[0].shot.beats = beats;
+    return VariantManifest.parse(raw);
+  };
+  const cue = "pizza";
+  const loud = scene([{ cue, zoom: "hit", popup: { emoji: "🍕" } }]);
+  const sounds = gestureSounds(loud.scenes[0] as HyperframesScene, WORDS);
+  expect(sounds.map(({ asset, at }) => [asset.split("/").at(-1), at])).toEqual([
+    ["hit.wav", 1.6],
+    ["pop.wav", 1.6],
+  ]);
+  raw.scenes[0].duration_sec = 20;
+  expect(paceCheck(REPO, scene([]))).toMatchObject({ status: "warn", measured: 20 });
+  expect(paceCheck(REPO, scene([{ cue, zoom: "punch" }])).measured).toBeLessThan(20);
 });
 
 test("the scene passes the lint and renders", async () => {
@@ -145,6 +172,57 @@ describe("staged", () => {
     });
   }, 120_000);
 
+  test("the camera gets close when the cue is said, and starts again from the first framing", async () => {
+    await withPage(async (page) => {
+      const edit = (m: any) => {
+        m.scenes[0].duration_sec = 3;
+        m.scenes[0].shot.beats = [
+          { cue: "Quién", zoom: "punch" },
+          { cue: "pizza", zoom: "hit" },
+        ];
+      };
+      const raw = storyManifest();
+      edit(raw);
+      const scene = VariantManifest.parse(raw).scenes[0] as HyperframesScene;
+      const [first = 0, second = 0] = beatTimes(scene, WORDS).map((beat) => beat.at);
+      expect(first).toBeLessThan(second);
+      expect(second).toBe(1.6);
+      await openProject(page, compile(edit));
+      const faces = await at(page, [0, first - 0.05, first + 0.2, second - 0.05, second, second + 0.2]);
+      const [start = 0, before = 0, punch = 0, held = 0, again = 0, hit = 0] = faces.map(
+        (face) => face.right - face.left,
+      );
+      expect(before / start).toBeLessThan(1.05);
+      expect(punch / start).toBeGreaterThan(1.2);
+      expect(held / start).toBeGreaterThan(1.2);
+      expect(again / start).toBeLessThan(1.05);
+      expect(hit / start).toBeGreaterThan(1.2);
+    });
+  }, 120_000);
+
+  test("an emoji never leaves the safe area while it swings, on either side", async () => {
+    await withPage(async (page) => {
+      for (const speaker of ["bruno", "luna"]) {
+        await openProject(
+          page,
+          compile(
+            shot((s) => Object.assign(s, { speaker, beats: [{ cue: "pizza", popup: { emoji: "🍕" } }] })),
+          ),
+        );
+        const boxes = await page.evaluate(() => {
+          const emoji = document.querySelector(".popup .emoji") as HTMLElement;
+          return Array.from({ length: 35 }, (_, i) => {
+            for (const animation of document.getAnimations()) animation.currentTime = 1600 + i * 40;
+            const { left, right } = emoji.getBoundingClientRect();
+            return { left, right };
+          });
+        });
+        expect(Math.min(...boxes.map((box) => box.left))).toBeGreaterThanOrEqual(65);
+        expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(1080 - 120);
+      }
+    });
+  }, 120_000);
+
   const framings = ["wide", "medium", "close_up"] as const;
   test.each(framings.flatMap((f) => [[f, "soft_blocks"] as const, [f, "ink_toon"] as const]))(
     "%s in %s: the captions never cover the face, and it stays above the app buttons",
@@ -155,7 +233,13 @@ describe("staged", () => {
             page,
             compile((m) => {
               m.story.style = style;
-              Object.assign(m.scenes[0].shot, { camera: { framing, on: "bruno" } });
+              Object.assign(m.scenes[0].shot, {
+                camera: { framing, on: "bruno" },
+                beats: [
+                  { cue: "Extraordinariamente", popup: { emoji: "🍕" } },
+                  { cue: "circunstancia", zoom: "hit", popup: { emoji: "🍕" } },
+                ],
+              });
               m.scenes[0].shot.actors[0].action = action;
               // Without hair the face starts closest to the captions.
               m.story.cast[0].look.hair_style = "bald";
@@ -170,7 +254,17 @@ describe("staged", () => {
               ),
             ),
           );
-          const faces = await at(page, [0, 0.2, 0.28, 0.4, 1, 2, 2.9]);
+          const faces = await at(page, [0, 0.2, 0.28, 0.4, 1, 1.7, 1.8, 2, 2.2]);
+          const popups = await page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>(".popup .emoji")].map((emoji) => {
+              const { offsetLeft: x, offsetTop: y, offsetWidth: w } = emoji;
+              const parent = emoji.offsetParent as HTMLElement;
+              return { right: 65 + parent.offsetLeft + x + w, top: 269 + parent.offsetTop + y };
+            }),
+          );
+          expect(popups).toHaveLength(2);
+          for (const { right, top } of popups)
+            expect(faces.filter((face) => face.left < right && face.bottom > top)).toEqual([]);
           expect(Math.min(...faces.map((face) => face.top))).toBeGreaterThan(captions);
           expect(Math.max(...faces.map((face) => face.bottom))).toBeLessThan(1248);
         }
