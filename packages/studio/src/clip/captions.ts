@@ -6,15 +6,21 @@ import { openProject, withPage } from "../render/page.js";
 
 /** Safe area of specs.md §8.2 plus 40 px on each side: the outline and the descenders go past the text box. */
 export const CAPTION_AREA = { x: 25, y: 229, width: 975, height: 1059 };
+export const FRAME = { x: 0, y: 0, width: 1080, height: 1920 };
+type Area = { x: number; y: number; width: number; height: number };
+
 /**
- * Photographs the captions with transparency and returns an FFmpeg list with the time of each picture.
+ * Photographs a project and returns an FFmpeg list with the time of each picture. Without an area it is the whole
+ * frame, opaque, and with one it is transparent: Chrome writes a picture with nothing transparent in another format, and if the format changes
+ * half way FFmpeg starts the whole graph again and loses frames.
  * Only what moves needs one per frame. The rest of the time, the last picture stays.
  */
-export async function captureCaptions(
+export async function photograph(
   project: readonly ProjectFile[],
   fps: number,
   duration: number,
   folder: string,
+  area?: Area,
 ): Promise<string> {
   mkdirSync(folder, { recursive: true });
   const total = Math.round(duration * fps);
@@ -39,8 +45,10 @@ export async function captureCaptions(
         Math.ceil((frame / fps) * 1000),
       );
       const name = `${String(frame).padStart(5, "0")}.png`;
-      await page.screenshot({ path: join(folder, name), omitBackground: true, clip: CAPTION_AREA });
-      list.push(`file '${name}'\nduration ${(((shown[i + 1] ?? total) - frame) / fps).toFixed(6)}\n`);
+      await page.screenshot({ path: join(folder, name), omitBackground: area !== undefined, clip: area });
+      const lasts = ((shown[i + 1] ?? total) - frame) / fps;
+      // Without its rate, FFmpeg rounds the time of each picture to 1/25 s.
+      list.push(`file '${name}'\noption framerate ${fps}\nduration ${lasts.toFixed(6)}\n`);
     }
     return list;
   });

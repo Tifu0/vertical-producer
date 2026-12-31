@@ -42,6 +42,8 @@ describe("VariantManifest", () => {
       m.scenes[0].cuts = [{ from_sec: 7, to_sec: 8 }];
       m.scenes[0].zooms = [{ from_sec: 9, to_sec: 11 }];
       m.scenes[0].popups = [{ at_sec: 6, text: "-50 %", emoji: "📉" }];
+      m.scenes[0].caption_text = "text: 17.400 €";
+      m.scenes[0].inserts = [{ kind: "figure", from_sec: 11, to_sec: 13, text: "17.400 €", label: "Total" }];
     });
     expect(VariantManifest.safeParse(edited).error).toBeUndefined();
   });
@@ -141,6 +143,28 @@ describe("VariantManifest", () => {
           { from_sec: 9, to_sec: 10 },
           { from_sec: 7, to_sec: 8 },
         ];
+      },
+    ],
+    [
+      "a figure on screen that nobody says",
+      clipManifest,
+      (m) => {
+        m.scenes[0].inserts = [{ kind: "figure", from_sec: 6, to_sec: 8, text: "300 %", label: "Ganancia" }];
+      },
+    ],
+    [
+      "a popup during a full-screen insert",
+      clipManifest,
+      (m) => {
+        m.scenes[0].inserts = [{ kind: "image", from_sec: 6, to_sec: 8, asset: "workspace/a.png" }];
+        m.scenes[0].popups = [{ at_sec: 7, emoji: "🔥" }];
+      },
+    ],
+    [
+      "an insert that is too long",
+      clipManifest,
+      (m) => {
+        m.scenes[0].inserts = [{ kind: "image", from_sec: 6, to_sec: 10, asset: "workspace/a.png" }];
       },
     ],
     [

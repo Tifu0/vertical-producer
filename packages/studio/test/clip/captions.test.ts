@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { CAPTION_AREA, captureCaptions } from "../../src/clip/captions.js";
+import { CAPTION_AREA, photograph } from "../../src/clip/captions.js";
 import type { ClipScene } from "../../src/clip/layout.js";
 import { ffmpegBytes } from "../../src/ffmpeg.js";
 import { compileCaptions } from "../../src/render/compile.js";
@@ -18,14 +18,23 @@ const scene = (extra: Partial<ClipScene>): ClipScene => ({
     sfx: [],
   },
   ...{ source_sha256: "0".repeat(64), in_sec: 0, out_sec: 2, layout: "face_track", crops: [] },
-  ...{ tts_spoken_text: null, cuts: [], zooms: [], popups: [], key_words: [], hook_title: null, ...extra },
+  ...{
+    tts_spoken_text: null,
+    cuts: [],
+    zooms: [],
+    inserts: [],
+    popups: [],
+    key_words: [],
+    hook_title: null,
+    ...extra,
+  },
 });
 
 /** First and last row of the frame with something drawn, once the text has come in. */
 async function rows(clip: ClipScene, picture = -1): Promise<[number, number]> {
   const folder = mkdtempSync(join(tmpdir(), "vs-captions-"));
   try {
-    await captureCaptions(compileCaptions(ROOT, clip, [], 30), 30, clip.duration_sec, folder);
+    await photograph(compileCaptions(ROOT, clip, [], 30), 30, clip.duration_sec, folder, CAPTION_AREA);
     const last =
       readdirSync(folder)
         .filter((n) => n.endsWith(".png"))

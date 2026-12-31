@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type CampaignBrief, VariantManifest } from "@vs/contracts";
+import { type CampaignBrief, insertTexts, VariantManifest } from "@vs/contracts";
 import { z } from "zod";
 import { type Asset, checkLicenses, policy } from "../../../../scripts/license-rules.js";
 import { BANK, readBank } from "../audio/vault.js";
@@ -46,7 +46,7 @@ function bannedWords(manifest: VariantManifest, banned: readonly string[]): stri
       s.tts_spoken_text ?? "",
       ...(s.renderer === "hyperframes"
         ? Object.values(s.template_vars).map(String)
-        : [s.hook_title ?? "", ...s.popups.map((p) => p.text ?? "")]),
+        : [s.hook_title ?? "", ...s.popups.map((p) => p.text ?? ""), ...s.inserts.flatMap(insertTexts)]),
     ]),
     ...[
       copy.youtube.title,
@@ -69,7 +69,11 @@ function bannedWords(manifest: VariantManifest, banned: readonly string[]): stri
 
 function licenseProblems(root: string, manifest: VariantManifest): string[] {
   const sounds = [manifest.audio.music_track, ...manifest.scenes.flatMap((s) => s.sfx.map((x) => x.asset))];
-  const images = manifest.scenes.flatMap((s) => (s.renderer === "hyperframes" ? s.media_assets : []));
+  const images = manifest.scenes.flatMap((s) =>
+    s.renderer === "hyperframes"
+      ? s.media_assets
+      : s.inserts.flatMap((insert) => (insert.kind === "image" ? [insert.asset] : [])),
+  );
   const used = [...new Set([...sounds, ...images].filter((path) => path !== null))];
 
   // Our own captures live in workspace/ and are covered by the rights in the brief. Sound needs a registry entry.

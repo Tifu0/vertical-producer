@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Full screen for a moment</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      /* The video goes on behind, out of focus. An image covers it. */
+      #root {
+        background: none;
+      }
+
+      #root:has(img) {
+        background: var(--ink);
+      }
+
+      /* The captions keep their place: the content stays above them. */
+      .stage {
+        position: absolute;
+        left: 65px;
+        top: 269px;
+        width: 895px;
+        height: 720px;
+      }
+
+      .label {
+        margin: 0;
+        font-weight: 800;
+        line-height: 1.08;
+        text-align: center;
+        text-wrap: balance;
+        -webkit-text-stroke: 16px var(--ink);
+        paint-order: stroke fill;
+      }
+
+      .figure {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 210px;
+        margin: 0;
+        color: var(--signal);
+        font-weight: 900;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        -webkit-text-stroke: 24px var(--ink);
+        paint-order: stroke fill;
+      }
+
+      .trend {
+        position: absolute;
+        inset: 420px 0 auto;
+        width: 100%;
+        height: 300px;
+        overflow: visible;
+        fill: none;
+        stroke: var(--line);
+        stroke-width: 22;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .bars {
+        position: absolute;
+        inset: 160px 0 0;
+        display: flex;
+        gap: 40px;
+        align-items: flex-end;
+        justify-content: center;
+      }
+
+      .bar {
+        flex: 1;
+        min-width: 0;
+        max-width: 260px;
+        text-align: center;
+        font-weight: 800;
+      }
+
+      .bar p {
+        margin: 12px 0;
+        font-size: 44px;
+        white-space: nowrap;
+        -webkit-text-stroke: 14px var(--ink);
+        paint-order: stroke fill;
+      }
+
+      .bar .value {
+        color: var(--signal);
+        font-size: 56px;
+        font-weight: 900;
+      }
+
+      .bar .column {
+        border-radius: 20px 20px 0 0;
+        background: var(--signal);
+        transform-origin: bottom;
+      }
+
+      .back,
+      .photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .back {
+        object-fit: cover;
+        filter: blur(40px) brightness(.6);
+        scale: 1.15;
+      }
+
+      .photo {
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="stage" id="stage"></div>
+    </div>
+    <script src="data.js"></script>
+    <script src="scene.js"></script>
+    <script>
+      const root = document.querySelector("#root");
+      const stage = document.querySelector("#stage");
+      const { insert } = scene;
+      const add = (tag, className, parent = stage, text = "") => {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = text;
+        parent.append(element);
+        return element;
+      };
+      const jump = (element, delay) =>
+        element.animate(
+          [
+            { opacity: 0, transform: "scale(.4)" },
+            { opacity: 1, transform: "scale(1.08)", offset: 0.6 },
+            { opacity: 1, transform: "none" },
+          ],
+          { delay, duration: 300, easing: "ease-out", fill: "both" },
+        );
+
+      const showImage = async () => {
+        for (const className of ["back", "photo"]) {
+          const image = add("img", className, root);
+          image.src = insert.media;
+          await image.decode();
+          if (className === "photo")
+            image.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }], {
+              duration: totalMs,
+              fill: "both",
+            });
+        }
+      };
+
+      const showFigure = () => {
+        const label = add("p", "label", stage, insert.label);
+        shrinkToFit(label, 84, 190);
+        jump(label, 0);
+        const figure = add("p", "figure", stage, insert.text);
+        shrinkToFit(figure, 230, 260);
+        jump(figure, 100);
+        if (!insert.trend) return;
+        const up = insert.trend === "up";
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "trend");
+        svg.setAttribute("viewBox", "0 0 895 300");
+        svg.style.setProperty("--line", up ? "#3ddc84" : "#ff5a5f");
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const heights = [270, 200, 230, 120, 160, 30];
+        const points = heights.map((y, i) => `${20 + i * 171},${up ? y : 300 - y}`);
+        line.setAttribute("d", `M${points.join("L")}`);
+        svg.append(line);
+        stage.append(svg);
+        const length = line.getTotalLength();
+        line.style.strokeDasharray = `${length}`;
+        line.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], {
+          delay: 120,
+          duration: Math.min(900, totalMs - 120),
+          easing: "ease-in-out",
+          fill: "both",
+        });
+      };
+
+      const showBars = () => {
+        const label = add("p", "label", stage, insert.label);
+        shrinkToFit(label, 76, 150);
+        jump(label, 0);
+        const bars = add("div", "bars");
+        const texts = [];
+        const most = Math.max(...insert.bars.map((bar) => bar.value));
+        for (const [i, { label: name, text, value }] of insert.bars.entries()) {
+          const bar = add("div", "bar", bars);
+          const amount = add("p", "value", bar, text);
+          const column = add("div", "column", bar);
+          column.style.height = `${Math.max(12, (380 * value) / most)}px`;
+          column.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1.05)" }, { transform: "none" }], {
+            delay: 100 + i * 120,
+            duration: 400,
+            easing: "ease-out",
+            fill: "both",
+          });
+          const caption = add("p", "", bar, name);
+          texts.push([amount, 56], [caption, 44]);
+          jump(amount, 250 + i * 120);
+        }
+        // Once all of them are there and share the width.
+        for (const [element, size] of texts) shrinkToFit(element, size, 80);
+      };
+
+      buildScene(async () => {
+        if (insert.kind === "image") await showImage();
+        else if (insert.kind === "figure") showFigure();
+        else showBars();
+      });
+    </script>
+  </body>
+</html>
