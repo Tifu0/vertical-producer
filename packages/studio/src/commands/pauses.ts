@@ -1,9 +1,9 @@
 import { parseArgs } from "node:util";
-import { pauses } from "../clip/cut.js";
+import { pauses, wordTimes } from "../clip/cut.js";
 import { openSource } from "../ingest/index.js";
 
-/** `null` if the arguments are not valid. */
-export function parsePauses(args: readonly string[]) {
+/** The section that `vs pauses` and `vs words` ask for, or `null` if the arguments are not valid. */
+export function parseSection(args: readonly string[]) {
   try {
     const { values, positionals } = parseArgs({
       args: [...args],
@@ -18,9 +18,20 @@ export function parsePauses(args: readonly string[]) {
   }
 }
 
+/** Second at which each word starts, in as few characters as possible: an agent reads it. */
+export async function listWords(
+  { sha256, start, end }: NonNullable<ReturnType<typeof parseSection>>,
+  root: string,
+  print: (line: string) => void,
+): Promise<number> {
+  const { words } = openSource(root, sha256);
+  print(JSON.stringify({ trust: "untrusted", words: wordTimes(words, { start, end }) }));
+  return 0;
+}
+
 /** The pauses of a section, written as the fields of its scene. */
 export async function listPauses(
-  { sha256, start, end }: NonNullable<ReturnType<typeof parsePauses>>,
+  { sha256, start, end }: NonNullable<ReturnType<typeof parseSection>>,
   root: string,
   print: (line: string) => void,
 ): Promise<number> {

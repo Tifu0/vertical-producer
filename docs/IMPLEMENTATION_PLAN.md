@@ -152,10 +152,11 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 ### S2-07 · Batches and skills
 
 - **Depends on:** S2-02, S2-06, S2-09.
-- **Files:** `packages/studio/src/commands/batch.ts`, `.claude/skills/{vertical-batch,app-promo}/SKILL.md`.
+- **Files:** `packages/studio/src/commands/batch.ts`, `packages/studio/src/batch/check.ts`, `.claude/skills/{vertical-batch,app-promo}/`.
 - **Reference:** token savings from [video-use](https://github.com/browser-use/video-use) (MIT).
-- **Before:** three identical variants are rejected; a third QA failure stops the batch; an unbacked claim is rejected.
+- **Before:** three identical variants are rejected; a third QA failure stops the batch; an unbacked claim is rejected; a clip of someone else's video without added context is rejected (S2-09 left it undone).
 - **Done:** **[PC] [You]** three variants from a real long video and three from a real app. Record the quota used per batch.
+- **Measured on 2026-12-31:** three clips rendered in 6 min 9 s and three app videos in about 6 min, without any QA failure and never less than 3.9 GB of memory free. Claude did all the work, so the `agy` limits did not change: what a batch costs when `agy` shortlists is still unknown.
 
 ### S2-08 · Active speaker (only if needed)
 

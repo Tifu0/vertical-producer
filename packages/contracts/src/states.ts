@@ -8,7 +8,8 @@ export const BATCH = {
 export const VARIANT = {
   draft: ["qa_failed", "ready_review", "winner", "rejected"],
   qa_failed: ["draft", "rejected"],
-  ready_review: ["superseded", "rejected", "winner"],
+  /** Back to draft only while the batch is generating: nobody has reviewed it yet. */
+  ready_review: ["draft", "superseded", "rejected", "winner"],
   superseded: [],
   rejected: [],
   winner: [],

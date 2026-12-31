@@ -4,11 +4,14 @@ import { parseArgs } from "node:util";
 import { openSource } from "../ingest/index.js";
 import { safePath } from "../paths.js";
 import { SHEET_FRAMES, sheetAround } from "../qa/sheet.js";
+import { parseSection } from "./pauses.js";
 
 const STEP_SEC = 0.25;
 
-/** `null` if the arguments are not valid. */
+/** With `--at`, the frames around one second; with `--in` and `--out`, a whole section. `null` if not valid. */
 export function parseSheet(args: readonly string[]) {
+  const section = parseSection(args);
+  if (section) return section;
   try {
     const { values, positionals } = parseArgs({
       args: [...args],
@@ -25,20 +28,25 @@ export function parseSheet(args: readonly string[]) {
   }
 }
 
-/** Frames around one second of an ingested video, to decide a cut without watching it. */
+/** Twelve frames of an ingested video, to decide a cut or a framing without watching it. */
 export async function sheet(
-  { sha256, at }: NonNullable<ReturnType<typeof parseSheet>>,
+  options: NonNullable<ReturnType<typeof parseSheet>>,
   root: string,
   print: (line: string) => void,
 ): Promise<number> {
-  const { source } = openSource(root, sha256);
-  if (at > source.duration_sec) throw new Error(`the video lasts ${source.duration_sec} s`);
-  const span = SHEET_FRAMES * STEP_SEC;
-  const start = Math.max(0, Math.min(at - span / 2, source.duration_sec - span));
-  const output = `workspace/cache/sheets/${sha256.slice(0, 12)}-${at}.png`;
+  const { sha256 } = options;
+  const { duration_sec, file } = openSource(root, sha256).source;
+  const around = "at" in options;
+  if ((around ? options.at : options.end) > duration_sec)
+    throw new Error(`the video lasts ${duration_sec} s`);
+  const span = around ? SHEET_FRAMES * STEP_SEC : options.end - options.start;
+  const start = around ? Math.max(0, Math.min(options.at - span / 2, duration_sec - span)) : options.start;
+  const name = around ? options.at : `${options.start}-${options.end}`;
+  const output = `workspace/cache/sheets/${sha256.slice(0, 12)}-${name}.png`;
   mkdirSync(dirname(safePath(root, output)), { recursive: true });
-  sheetAround(source.file, start, STEP_SEC, safePath(root, output));
+  const step = span / SHEET_FRAMES;
+  sheetAround(file, start, step, safePath(root, output));
   print(output);
-  print(`${SHEET_FRAMES} frames by rows, from ${start.toFixed(2)} s, one every ${STEP_SEC} s`);
+  print(`${SHEET_FRAMES} frames by rows, from ${start.toFixed(2)} s, one every ${step.toFixed(2)} s`);
   return 0;
 }

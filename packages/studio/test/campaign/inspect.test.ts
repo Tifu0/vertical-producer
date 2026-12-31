@@ -10,12 +10,14 @@ import {
   truncateSync,
   writeFileSync,
 } from "node:fs";
+import { createServer as createHttpServer } from "node:http";
 import { type AddressInfo, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ProductFacts } from "@vs/contracts";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { inspectApp } from "../../src/campaign/inspect.js";
 import { run } from "../../src/cli.js";
 import { ffmpeg } from "../../src/ffmpeg.js";
 
@@ -150,4 +152,20 @@ test("opening its HTML does not connect to any site", async () => {
     server.close();
   }
   expect(connections).toBe(0);
+}, 60_000);
+
+test("a running app is read in Spanish and after loading its data", async () => {
+  const page = `<p id="x">Loading</p><script>
+    fetch("/data").then((r) => r.text()).then((t) => { x.textContent = t + " " + navigator.language; });</script>`;
+  const server = createHttpServer((request, response) => {
+    if (request.url === "/data") setTimeout(() => response.end("Tu cartera"), 1500);
+    else response.setHeader("content-type", "text/html").end(request.url === "/" ? page : "");
+  });
+  await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+  try {
+    const { facts } = await inspectApp(dir, `http://localhost:${(server.address() as AddressInfo).port}/`);
+    expect(facts.texts.map((t) => t.text)).toEqual(["Tu cartera es"]);
+  } finally {
+    server.close();
+  }
 }, 60_000);

@@ -91,7 +91,7 @@ Each flow has its own `profile`, with its accounts, voice and style. While Engli
 1. `vs ingest <path|url> --rights own|licensed|permission`. Without `--rights` there is no ingest. A local path is read in read-only mode and is not copied, so moving or editing the original forces another ingest. A URL is downloaded once with `yt-dlp`. Everything is stored in `workspace/sources/<sha256>`.
 2. `faster-whisper` times every word. Videos over 30 min: 1200 s chunks with 60 s of overlap, joined at the longest pause of the overlap, where a small timing difference cannot repeat or lose a word. Whisper `small` skips whole sentences of long recordings (5 of 111 in the test) and stretches words back over pauses. Silero, which comes with faster-whisper, says where there is a voice: any stretch of more than 1.5 s without words is transcribed again, and no word starts before its voice. **Measured** on the PC with a clean synthetic voice; with noise or several people the threshold may need another value.
 3. FFmpeg marks the shot changes. YuNet (MIT) locates the faces at 2 fps, on `onnxruntime`.
-4. The agent reads **only the transcript**, in the `outline-N.json` files: one line per sentence with its time, up to 40 KB per file. It proposes three sections with different angles. If a cut is ambiguous, it requests `vs sheet <sha256> --at 12.5`, which returns a PNG contact sheet.
+4. The agent reads **only the transcript**, in the `outline-N.json` files: one line per sentence with its time, up to 40 KB per file. It proposes three sections with different angles. If a cut is ambiguous, it requests `vs sheet <sha256> --at 12.5` (or `--in` and `--out` for a whole section), which returns a PNG contact sheet.
 5. `vs render` cuts, reframes and adds captions.
 
 Layouts (`layout`): `face_track`, `split_v` (two stacked areas), `screen_over_cam` (screen on top, camera below) and `blur_fit`. `crops` gives the area of each part, in pixels of the original: first the screen or upper part, then the camera. In `face_track` a single area limits where the face is looked for. A dual 3840×1080 recording always needs them: detection does not tell the screen from the camera.
@@ -119,7 +119,9 @@ A cut that splits a word stops `vs render` before rendering and says which secon
 
 ### 3.3 Minimum difference between variants
 
-The three variants of a batch must differ in `hook_strategy`, and at least two must differ in `visual_archetype` (Mode B) or in the source section (Mode A). In Mode C at least two must differ in the plot, not only in the wording. `vs batch validate` checks it.
+The three variants of a batch must differ in `hook_strategy`, and at least two must differ in `visual_archetype` (Mode B) or in the source section (Mode A). In Mode C at least two must differ in the plot, not only in the wording. `vs batch validate` checks it, except in Mode C, whose batches arrive with S2-14.
+
+A label is easy to change, so the first sentence (or the hook title of a clip) must differ too. Two sections are different when they share less than half of the shorter one. Whether the archetype matches what is seen is not measured: the skill asks for it and the reviewer sees it.
 
 ### 3.4 Review
 
@@ -225,7 +227,9 @@ The transitions are in [`states.ts`](../packages/contracts/src/states.ts) as dat
 
 ### 7.1 Batches and variants
 
-- `generating → in_review`: exactly three variants in `ready_review`. If one fails QA twice, the agent stops and tells you.
+- `generating → in_review`: `vs batch finish`, with three variants in `ready_review` whose manifests have not changed since they were rendered.
+- While the batch is `generating`, a variant is corrected in its own row and keeps version 1, also if it had already passed QA: nobody has reviewed it yet. Versions start with the review.
+- The third QA failure of the batch, adding up its three variants, stops it: `vs` renders nothing more in it and the agent tells you. An error before the QA, such as a narration that does not fit, does not count.
 - `in_review → approved`: the winner moves to `winner` and the others to `rejected` in the same transaction.
 - `ready_review → superseded`: applying a patch inserts version N+1. Versions are not overwritten.
 - `draft → winner` is only valid for a derived version with its original in `winner` and QA passed. `vs` checks that condition; the transition table cannot express it.
@@ -327,7 +331,7 @@ They come from what was learned on your channel and can be adjusted per profile:
 - **Unclear:** the ZONOS3-Mini catalogue does not say who recorded the voices or with what permission.
 - The normalizer turns dates, amounts, percentages, acronyms and versions into words in both languages. The contract rejects any digit in `tts_spoken_text`.
 - Pauses longer than 0.35 s are cut down to that before the take is transcribed: the model stops for up to 1.5 s after a full stop. The change goes into the cache key, so voices are generated again once and `duration_sec` may have to be shortened.
-- Each take is transcribed again and compared with the text. More than 10% different words: another take, up to three. On the third, an error: a voiceover that does not say the script is not published.
+- Each take is transcribed again and compared with the text. More than 10% different words: another take, up to three. On the third, an error: a voiceover that does not say the script is not published. A name, which is any word with a capital, may be heard with another spelling or in pieces, because Whisper writes brands as it can; the pronunciation of a name is judged by whoever reviews.
 - Transcription uses faster-whisper without PyAV, because its package includes x264 and x265 (GPL). The system FFmpeg decodes the audio.
 
 ### 8.5 Music and effects

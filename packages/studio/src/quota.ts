@@ -52,7 +52,10 @@ export function readUsage(): Fractions {
 /** From the most recent to the oldest. */
 export function batchHistory(db: DatabaseSync): BatchQuota[] {
   return db
-    .prepare("SELECT quota_json FROM content_batches WHERE quota_json IS NOT NULL ORDER BY created_at DESC")
+    .prepare(
+      // Until a batch ends, it only has the limits from before.
+      "SELECT quota_json FROM content_batches WHERE quota_json ->> '$.after' IS NOT NULL ORDER BY created_at DESC",
+    )
     .all()
     .map((row) => BatchQuota.parse(JSON.parse(String(row.quota_json))));
 }

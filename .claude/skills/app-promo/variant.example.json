@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "variant_id": "var_20261231_a1b2c3_1",
+  "batch_id": "bat_20261231_a1b2c3",
+  "campaign_id": "camp_ejemplo",
+  "profile_id": "prof_apps",
+  "version": 1,
+  "locale": "es",
+  "derived_from": null,
+  "mode": "zero_source",
+  "visual_archetype": "app_demo",
+  "hook_strategy": "question",
+  "compliance": {
+    "ai_facts": ["script_or_copy", "stylized_graphics", "generic_synthetic_voice"],
+    "disclosure": {
+      "youtube": false,
+      "instagram": true,
+      "tiktok": true,
+      "x": false,
+      "eu_visible_notice": false
+    }
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "safe_zone": {
+      "top_px": 269,
+      "bottom_px": 672,
+      "left_px": 65,
+      "right_px": 120
+    }
+  },
+  "audio": {
+    "tts": {
+      "engine": "zonos3_mini",
+      "voice_id": "default_87250baa043e5bba"
+    },
+    "music_track": null,
+    "music_ducking": true,
+    "target_lufs": -16
+  },
+  "scenes": [
+    {
+      "id": "sc_hook",
+      "renderer": "hyperframes",
+      "template": "app_mockup",
+      "template_vars": {
+        "title": "Tu racha",
+        "focus": "50.0 40.0"
+      },
+      "media_assets": ["workspace/captures/flow_nuevo_habito/light-4.png"],
+      "duration_sec": 2.8,
+      "caption_text": "¿Y si no te saltaras ningún hábito?",
+      "tts_spoken_text": "¿Y si no te saltaras ningún hábito?"
+    },
+    {
+      "id": "sc_demo",
+      "renderer": "hyperframes",
+      "template": "app_mockup",
+      "template_vars": {
+        "title": "En tres toques",
+        "taps": "85.0 92.0, -, 50.0 88.0",
+        "cues": "Pulsa en nuevo | escribe el hábito | guárdalo"
+      },
+      "media_assets": [
+        "workspace/captures/flow_nuevo_habito/light-1.png",
+        "workspace/captures/flow_nuevo_habito/light-2.png",
+        "workspace/captures/flow_nuevo_habito/light-3.png",
+        "workspace/captures/flow_nuevo_habito/light-4.png"
+      ],
+      "duration_sec": 6.5,
+      "caption_text": "Pulsa en nuevo, escribe el hábito y guárdalo. Ya está.",
+      "tts_spoken_text": "Pulsa en nuevo, escribe el hábito y guárdalo. Ya está."
+    },
+    {
+      "id": "sc_cierre",
+      "renderer": "hyperframes",
+      "template": "kinetic_hook",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 2.6,
+      "caption_text": "Es gratis. Pruébala hoy.",
+      "tts_spoken_text": "Es gratis. Pruébala hoy.",
+      "claim_ids": ["claim_gratis"]
+    }
+  ],
+  "platform_copy": {
+    "youtube": {
+      "title": "Un hábito nuevo en tres toques",
+      "description": "Un hábito nuevo en tres toques"
+    },
+    "instagram": {
+      "caption": "Un hábito nuevo en tres toques"
+    },
+    "tiktok": {
+      "caption": "Un hábito nuevo en tres toques"
+    },
+    "x": {
+      "text": "Un hábito nuevo en tres toques"
+    }
+  }
+}

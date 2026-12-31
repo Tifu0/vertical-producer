@@ -49,6 +49,13 @@ export function pauses(words: Words, voice: readonly Span[], { start, end }: Spa
   });
 }
 
+/** "12.3 Pierdes 12.8 un 77%": the second at which each word of a section starts. */
+export const wordTimes = (words: Words, { start, end }: Span): string =>
+  words
+    .filter((w) => w.start >= start && w.start < end)
+    .map((w) => `${w.start.toFixed(1)} ${w.word}`)
+    .join(" ");
+
 /** Words that stay in the section, timed as they are heard in the finished clip. */
 export function wordsBetween(words: Words, section: Section, fps: number): Words {
   const place = toClip(section, fps);

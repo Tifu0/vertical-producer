@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { ffmpeg } from "../src/ffmpeg.js";
 import { compileScene, gestureSounds, type HyperframesScene } from "../src/render/compile.js";
 import { renderProject } from "../src/render/hyperframes.js";
+import { openProject, withPage } from "../src/render/page.js";
 import { renderScene, sceneKey } from "../src/render/scene-cache.js";
 
 const REPO = join(import.meta.dirname, "../../..");
@@ -94,6 +95,38 @@ test("with a voice, each group appears when it is heard, even if the transcript 
   expect(last.start).toBeLessThan(2650);
   expect(last.end).toBe(4000);
 });
+
+test("a large text never splits a word in two", async () => {
+  // Widths that fit by a fraction of a pixel are rare, so several texts are tried.
+  const texts = [
+    "Pruébalo en la demo.",
+    "Pruébalo hoy en la demo",
+    "Ahorradores",
+    "Tranquilamente",
+    "Inversiones",
+  ];
+  const split = await withPage(async (page) => {
+    const found: string[] = [];
+    for (const caption_text of texts) {
+      await openProject(page, compileScene(root, scene("kinetic_hook", { caption_text }), 30));
+      found.push(
+        ...(await page.evaluate(() =>
+          [...document.querySelectorAll(".line")].flatMap((line) => {
+            const node = line.firstChild as Text;
+            return [...node.data.matchAll(/\S+/g)].flatMap(({ 0: word, index }) => {
+              const range = document.createRange();
+              range.setStart(node, index);
+              range.setEnd(node, index + word.length);
+              return range.getClientRects().length > 1 ? [word] : [];
+            });
+          }),
+        )),
+      );
+    }
+    return found;
+  });
+  expect(split).toEqual([]);
+}, 60_000);
 
 test("rejects unknown templates and variables", () => {
   expect(() => compileScene(root, scene("made_up"), 30)).toThrow("unknown template");
