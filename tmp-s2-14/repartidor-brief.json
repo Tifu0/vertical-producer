@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "campaign_id": "camp_repartidor",
+  "profile_id": "prof_historias",
+  "title": "El pedido que nadie ha hecho",
+  "objective": "organic_growth",
+  "audience": "Gente que busca reírse un rato",
+  "cta": null,
+  "target_platforms": [
+    "youtube",
+    "instagram",
+    "tiktok",
+    "x"
+  ],
+  "allowed_archetypes": [
+    "story_3d"
+  ],
+  "duration_sec": {
+    "min": 20,
+    "max": 60
+  },
+  "banned_words": [],
+  "mode": "story",
+  "story": {
+    "premise": "Un repartidor entrega un pedido que nadie ha hecho y se niega a irse.",
+    "tone": "humor absurdo, con un giro al final",
+    "style": null
+  }
+}
