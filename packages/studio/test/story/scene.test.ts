@@ -362,4 +362,74 @@ describe("staged", () => {
       expect(clashes).toEqual([]);
     });
   }, 180_000);
+
+  test("sunset_street scrolls the avenue when walking, shows open sunset sky, and keeps float props uncropped", async () => {
+    await withPage(async (page) => {
+      await openProject(
+        page,
+        compile((m) => {
+          m.story.style = "cinema_3d";
+          m.scenes[0].shot.set = "sunset_street";
+          m.scenes[0].shot.camera = { framing: "medium", on: null, move: "track_back" };
+          m.scenes[0].shot.actors = [
+            { id: "bruno", action: "walk_forward", mood: "happy" },
+            { id: "luna", action: "walk_forward", mood: "smug" },
+          ];
+          m.scenes[0].shot.prop = { name: "screen", motion: "float", by: "bruno" };
+        }),
+      );
+      const scroll = await page.evaluate(() => {
+        const s = (
+          window as unknown as { __story: { draw: (t: number) => void; scrollOffset?: () => number } }
+        ).__story;
+        s.draw(0);
+        const start = s.scrollOffset?.();
+        s.draw(1.5);
+        const moved = s.scrollOffset?.();
+        const canvas = document.querySelector<HTMLCanvasElement>("#stage");
+        const ctx = document.createElement("canvas");
+        ctx.width = 1;
+        ctx.height = 1;
+        const g = ctx.getContext("2d");
+        if (canvas && g) g.drawImage(canvas, 540, 220, 1, 1, 0, 0, 1, 1);
+        const px = g ? [...g.getImageData(0, 0, 1, 1).data] : [0, 0, 0, 0];
+        return { start, moved, sky: px };
+      });
+      expect(scroll.start).toBe(0);
+      expect(scroll.moved).toBeLessThan(-0.5);
+      // Warm orange/indigo sunset sky visible behind the open avenue instead of an opaque building wall.
+      expect((scroll.sky[0] ?? 0) > (scroll.sky[1] ?? 0) + 15).toBe(true);
+
+      await openProject(
+        page,
+        compile((m) => {
+          m.story.style = "cinema_3d";
+          m.scenes[0].shot.set = "sunset_street";
+          m.scenes[0].shot.camera = { framing: "close_up", on: "bruno", move: "orbit_180" };
+          m.scenes[0].shot.actors = [
+            { id: "bruno", action: "think", mood: "sad" },
+            { id: "luna", action: "idle", mood: "neutral" },
+          ];
+          m.scenes[0].shot.prop = { name: "crown", motion: "float", by: "bruno" };
+        }),
+      );
+      const bounds = await page.evaluate(() => {
+        const s = (
+          window as unknown as {
+            __story: {
+              draw: (t: number) => void;
+              scrollOffset?: () => number;
+              propBounds?: (t: number) => { left: number; right: number } | null;
+            };
+          }
+        ).__story;
+        s.draw(1.0);
+        return { scroll: s.scrollOffset?.(), prop: s.propBounds?.(1.0) };
+      });
+      expect(bounds.scroll).toBe(0);
+      expect(bounds.prop).not.toBeNull();
+      expect(bounds.prop?.left ?? -1).toBeGreaterThanOrEqual(40);
+      expect(bounds.prop?.right ?? 9999).toBeLessThanOrEqual(1040);
+    });
+  }, 120_000);
 });

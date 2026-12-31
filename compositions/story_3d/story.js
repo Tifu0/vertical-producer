@@ -24,6 +24,7 @@ const REACH = { punch: 0.13, hit: 0.07 };
 const SHAKE = { seconds: 0.4, px: 26 };
 const FALL = { from: 0.35, seconds: 0.4 };
 const TOSS = { from: 0.25, seconds: 0.95 };
+const WALK_SPEED = 0.85;
 
 const place = (count, i) => ({
   x: (i - (count - 1) / 2) * (count > 2 ? 0.8 : 1),
@@ -76,7 +77,7 @@ export function play(canvas, { duration, story }) {
   if (style.fog) scene.fog = new THREE.Fog(...style.fog);
   light(scene);
   const kit = createKit(style);
-  set.build(kit, scene);
+  const stage = set.build(kit, scene);
 
   const actors = shot.actors.map((actor, i) => {
     const count = shot.actors.length;
@@ -126,7 +127,7 @@ export function play(canvas, { duration, story }) {
     const force = last?.style === "hit" && past < SHAKE.seconds ? SHAKE.px * Math.exp(-past * 7.5) : 0;
     const zoomScale =
       move === "track_back"
-        ? 1.12 - 0.16 * ramp(t, 0, duration) + 0.012 * Math.sin(t * 9)
+        ? 1.06 - 0.1 * ramp(t, 0, duration) + 0.015 * Math.sin(t * 10)
         : 1 + 0.06 * ramp(t, 0, duration);
     return {
       x: mix("x"),
@@ -136,13 +137,15 @@ export function play(canvas, { duration, story }) {
       shake: [force * Math.sin(past * 72 + 1), force * Math.sin(past * 57 + 1)],
     };
   };
+  const walking = move === "track_back" || actors.some((a) => a.data.action === "walk_forward");
+  let currentScroll = 0;
   const camera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 0.1, 40);
   const splitCam = new THREE.PerspectiveCamera(FOV, WIDTH / 2 / HEIGHT, 0.1, 40);
 
   const owner = actors.find(({ data }) => data.id === shot.prop?.by);
   const prop = owner ? kit.group(scene) : null;
   const propAnim = prop ? PROPS[shot.prop.name](kit, prop) : null;
-  const carry = (t) => {
+  const carry = (t, v) => {
     const { model, data, top } = owner;
     propAnim?.(t);
     if (shot.prop.motion === "held") {
@@ -154,11 +157,16 @@ export function play(canvas, { duration, story }) {
       return;
     }
     if (shot.prop.motion === "float") {
-      const edge = data.side === 1 ? -0.48 : 0.48;
-      const offset = shot.camera.framing === "close_up" ? edge * 0.96 : edge * 1.1;
+      const z = 0.58;
+      const edge = data.side === 1 ? -0.36 : 0.36;
+      const propDist = Math.max(1.2, camDist(v.zoom) - z);
+      const halfW = propDist * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * (WIDTH / HEIGHT);
+      const safeEdge = Math.max(0.18, halfW - 0.25);
+      const targetX = Math.min(v.x + safeEdge, Math.max(v.x - safeEdge, data.x + edge));
+      const baseScale = shot.camera.framing === "close_up" ? 0.78 : 0.94;
       prop.visible = true;
-      prop.scale.setScalar(Math.max(0.01, ramp(t, 0.05, 0.3)));
-      prop.position.set(data.x + offset, top * 0.56 + 0.06 * Math.sin(t * 3.8), 0.58);
+      prop.scale.setScalar(baseScale * Math.max(0.01, ramp(t, 0.05, 0.3)));
+      prop.position.set(targetX, top * 0.58 + 0.05 * Math.sin(t * 3.8), z);
       prop.rotation.set(0.12 * Math.sin(t * 2.1), t * 1.35, 0);
       return;
     }
@@ -199,9 +207,11 @@ export function play(canvas, { duration, story }) {
   };
 
   const arrange = (t) => {
-    for (const { model, data } of actors) pose(model, data, t);
-    if (prop) carry(t);
+    currentScroll = walking && t > 0 ? -t * WALK_SPEED : 0;
+    stage?.scroll?.(currentScroll);
     const v = view(t);
+    for (const { model, data } of actors) pose(model, data, t);
+    if (prop) carry(t, v);
     if (move === "orbit_180") {
       const dist = camDist(v.zoom);
       const angle = -0.58 + 1.16 * ramp(t, 0, duration);
@@ -285,7 +295,18 @@ export function play(canvas, { duration, story }) {
       clash: hands.some((hand) => others.some((other) => hand.intersectsBox(other))),
     };
   };
-  window.__story = { draw, measure };
+  const propBounds = (t) => {
+    if (!prop) return null;
+    arrange(t);
+    const box = new THREE.Box3().setFromObject(prop, true);
+    const xs = [box.min.x, box.max.x].flatMap((x) =>
+      [box.min.y, box.max.y].flatMap((y) =>
+        [box.min.z, box.max.z].map((z) => ((new THREE.Vector3(x, y, z).project(camera).x + 1) * WIDTH) / 2),
+      ),
+    );
+    return { left: Math.min(...xs), right: Math.max(...xs) };
+  };
+  window.__story = { draw, measure, propBounds, scrollOffset: () => currentScroll };
   window.addEventListener("hf-seek", ({ detail }) => draw(detail.time));
   draw(0);
 }
