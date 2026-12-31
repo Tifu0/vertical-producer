@@ -11,7 +11,14 @@ import {
   storyManifest,
 } from "../../contracts/test/fixtures.js";
 import { batchProblems } from "../src/batch/check.js";
-import { discardBatch, finishBatch, renderBatch, startBatch, validateBatch } from "../src/commands/batch.js";
+import {
+  discardBatch,
+  finishBatch,
+  parseBatch,
+  renderBatch,
+  startBatch,
+  validateBatch,
+} from "../src/commands/batch.js";
 import { openDatabase } from "../src/db.js";
 import { databasePath } from "../src/paths.js";
 import { batchHistory, type Fractions } from "../src/quota.js";
@@ -375,4 +382,24 @@ test("an approved batch cannot be discarded", async () => {
   );
   db.close();
   expect(() => discardBatch(root, id, print)).toThrow(/transition not allowed/);
+});
+
+test("pitch-first: render and finish accept --only to process only chosen slots", async () => {
+  const id = open();
+  const { rendered, render } = fakeRender(() => true);
+  expect(await renderBatch(root, id, render, print, [2])).toBe(true);
+  expect(rendered).toEqual(["2"]);
+  expect(() => finishBatch(root, id, () => left(0.8), print)).toThrow(/1, 3/);
+  finishBatch(root, id, () => left(0.8), print, [2]);
+  expect(batchStatus()).toBe("in_review");
+
+  expect(parseBatch(["render", id, "--only", "1,3"])).toEqual({
+    action: "render",
+    target: id,
+    slots: [1, 3],
+  });
+  expect(parseBatch(["finish", id, "--only", "2"])).toEqual({ action: "finish", target: id, slots: [2] });
+  expect(parseBatch(["render", id, "--only", "0"])).toBeNull();
+  expect(parseBatch(["render", id, "--only", "2,2"])).toBeNull();
+  expect(parseBatch(["start", id, "--only", "1"])).toBeNull();
 });

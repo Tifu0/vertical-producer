@@ -46,8 +46,8 @@ const USAGE = `Usage: vs <command>
                    second at which each word of a section starts
   pauses <sha256> --in <second> --out <second>
                    pauses that can be removed from a section, ready for its scene
-  say [--dry-run] [--lang en] "<text>"
-                   voice the text; with --dry-run only show what the voice will say
+  say [--dry-run] [--lang en] "<text>" | --from <wav> [--lang en]
+                   voice the text, or clean and time a recorded WAV voiceover
   stock search "<words>"
                    CC0 photos on a sheet; the words work better in English
   stock add <id>   download one of them and write down its license
@@ -67,10 +67,10 @@ const USAGE = `Usage: vs <command>
                    open a batch of three variants and say where their manifests go
   batch validate <batch>
                    check the three manifests and how different they are
-  batch render <batch>
-                   render the variants that are missing or have changed
-  batch finish <batch>
-                   hand the three variants over for review and record the quota used
+  batch render <batch> [--only 1[,2]]
+                   render the variants that are missing or have changed (or only chosen slots)
+  batch finish <batch> [--only 1[,2]]
+                   hand the rendered variants over for review and record the quota used
   batch discard <batch>
                    discard a generating or in-review batch and reject pending variants
   review <batch>   compare the three variants on one page

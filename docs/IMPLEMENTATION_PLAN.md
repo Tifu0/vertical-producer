@@ -34,12 +34,16 @@ Until then, only the simulated platforms of the tests have been used.
 
 Confirmed with Germán after the full audit and alignment interview:
 
-1. **Docs re-alignment** (`PRODUCT.md`, `AGENTS.md`, `specs.md`, `SECURITY_AND_COMPLIANCE.md`, this plan): `agy` runs all production batches, Claude Code handles repo code; ideas/drafts reviewed before full renders; no English clipping without dubbing; short recorded voiceovers in v1 plus a local voice-cloning spike; stories cover 3D and planned 2D high-energy formats.
-2. **Quota, doctor, disk guard and batch discard** (`fix(studio)`): prevent zero-cost batches from poisoning `vs quota --plan`, add `useG1Credits`/free RAM/lock checks to `vs doctor`, enforce the 10 GB disk minimum in heavy commands, and add `vs batch discard`.
-3. **Publisher safety & efficiency** (`fix(publisher)`): safe `rotateKey`, `executor`-scoped `resolveLost`, deduplicated R2 upload with safe ordering, `staleMedia` after `--local`, `inbox_sent_at` column (`cloud/0002`), Instagram `assertReady()` after `EXPIRED`, `tunnel.ts` parity with `media.ts`, streamed uploads instead of buffering whole MP4s in RAM.
-4. **Localization, patch & clip cache integrity** (`fix(studio)`): lock `vs localize` `TEXTS` to texts/voices only, honor `brief.derived_locales`, check `briefProblems` before TTS, surface held `en` variants in `vs review`, re-run `batchProblems` in `vs patch`, allow `/story/style` in `PATCHABLE`, check cached clip audio atomically.
-5. **Content compliance & real-timestamp QA** (`fix(studio)`): enforce `ai_facts` for music/stories, tighten claim and insert-number validation, and run `safe_zone`/`visual_pace` with real TTS/Whisper word timestamps.
-6. **Workflow speed & aligned features** (`feat(studio)`): resident Python Whisper worker, LUFS cache, `vs fit`, `vs gc`, pitch-first / `--draft` flow, recorded WAV voiceover ingestion, local voice-cloning spike (4 GB VRAM / CPU), 2D high-energy stories, and more automated clipping.
+1. **Docs re-alignment** · Done (`#41`): `agy` runs all production batches, Claude Code handles repo code; ideas/drafts reviewed before full renders; no English clipping without dubbing; short recorded voiceovers in v1 plus a local voice-cloning spike; stories cover 3D and planned 2D high-energy formats.
+2. **Quota, doctor, disk guard and batch discard** · Done (`#42`): prevent zero-cost batches from poisoning `vs quota --plan`, add `useG1Credits`/free RAM/lock checks to `vs doctor`, enforce the 10 GB disk minimum in heavy commands, and add `vs batch discard`.
+3. **Publisher safety & efficiency** · Done (`#43`): safe `rotateKey`, `executor`-scoped `resolveLost`, deduplicated R2 upload with safe ordering, `staleMedia` after `--local`, `inbox_sent_at` column (`cloud/0002`), Instagram `assertReady()` after `EXPIRED`, `tunnel.ts` parity with `media.ts`, streamed uploads instead of buffering whole MP4s in RAM.
+4. **Localization, patch & clip cache integrity** · Done (`#45`): lock `vs localize` `TEXTS` to texts/voices only, honor `brief.derived_locales`, check `briefProblems` before TTS, surface held `en` variants in `vs review`, re-run `batchProblems` in `vs patch`, allow `/story/style` in `PATCHABLE`, check cached clip audio atomically.
+5. **Content compliance & real-timestamp QA** · Done (`#47`): enforce `ai_facts` for stories, tighten claim and insert-number validation, and run `safe_zone`/`visual_pace` with real TTS/Whisper word timestamps.
+6. **Workflow speed & aligned features**:
+   - Done (`#48`): resident Python Whisper worker and cached LUFS.
+   - Done (`#49`): `vs fit` and `vs gc`.
+   - Done (this PR): `vs say --from <wav>` recorded voiceover ingestion and `vs batch render|finish --only <slots>`.
+   - Remaining **[PC] [You]**: local voice-cloning spike (4 GB VRAM / CPU), 2D high-energy stories, and more automated clipping.
 
 ---
 

@@ -31,6 +31,8 @@ test.each([
   [["say", "hola", "extra"]],
   [["say", "--lang", "fr", "hola"]],
   [["say", "--dry-run"]],
+  [["say", "--from", "workspace/a.wav", "--dry-run"]],
+  [["say", "--from", "workspace/a.wav", "hola"]],
   [["sheet", "abc"]],
   [["sheet", "abc", "--at", "3", "--in", "1", "--out", "2"]],
   [["words", "abc", "--in", "3"]],

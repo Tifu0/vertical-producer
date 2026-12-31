@@ -17,6 +17,7 @@ import { manifestProblems, type Render, renderVariant } from "./render.js";
 type Print = (line: string) => void;
 
 const SLOTS = [1, 2, 3] as const;
+type Slot = (typeof SLOTS)[number];
 /** Between the three variants. Beyond this, the agent is spending quota without knowing what is wrong. */
 const MAX_QA_FAILURES = 3;
 
@@ -156,14 +157,20 @@ function saveResult(
   insertVariant(db, { slot, manifest, mp4, report, status });
 }
 
-/** Renders what is missing or has changed. Returns whether the three variants pass QA. */
-export async function renderBatch(root: string, id: string, render: Render, print: Print): Promise<boolean> {
+/** Renders what is missing or has changed in the selected slots. Returns whether they pass QA. */
+export async function renderBatch(
+  root: string,
+  id: string,
+  render: Render,
+  print: Print,
+  slots: readonly Slot[] = SLOTS,
+): Promise<boolean> {
   const { brief, manifests, problems } = readBatch(root, id);
   if (problems.length > 0) throw new Error(problems.join("\n"));
   // One connection for the whole batch: opening and closing it takes about 0.3 s on Windows.
   const db = openMigrated(root);
   try {
-    return await renderPending(root, db, { id, brief, manifests }, render, print);
+    return await renderPending(root, db, { id, brief, manifests }, render, print, slots);
   } finally {
     db.close();
   }
@@ -177,11 +184,13 @@ async function renderPending(
   { id, brief, manifests }: Batch,
   render: Render,
   print: Print,
+  slots: readonly Slot[],
 ): Promise<boolean> {
   assertGenerating(db, id);
   let passed = 0;
   for (const [i, manifest] of manifests.entries()) {
-    const slot = i + 1;
+    const slot = (i + 1) as Slot;
+    if (!slots.includes(slot)) continue;
     assertFewFailures(db, id);
     const old = rowOf(db, manifest.variant_id);
     if (old?.manifest_sha256 === hashOf(manifest)) {
@@ -203,18 +212,26 @@ async function renderPending(
       print(`${slot}: ${c.status} ${c.id}: ${c.measured} (expected ${c.expected})`);
   }
   assertFewFailures(db, id);
-  return passed === SLOTS.length;
+  return passed === slots.length;
 }
 
-/** Hands the three variants over for review and writes down what the batch cost. */
-export function finishBatch(root: string, id: string, usage: () => Fractions, print: Print): void {
+/** Hands the selected variants over for review and writes down what the batch cost. */
+export function finishBatch(
+  root: string,
+  id: string,
+  usage: () => Fractions,
+  print: Print,
+  slots: readonly Slot[] = SLOTS,
+): void {
   const { manifests, problems } = readBatch(root, id);
   if (problems.length > 0) throw new Error(problems.join("\n"));
   withDatabase(root, (db) => {
     assertGenerating(db, id);
     const pending = manifests.flatMap((manifest, i) => {
+      const slot = (i + 1) as Slot;
+      if (!slots.includes(slot)) return [];
       const row = rowOf(db, manifest.variant_id);
-      return row?.status === "ready_review" && row.manifest_sha256 === hashOf(manifest) ? [] : [i + 1];
+      return row?.status === "ready_review" && row.manifest_sha256 === hashOf(manifest) ? [] : [slot];
     });
     if (pending.length > 0) throw new Error(`not rendered with QA passed: ${pending.join(", ")}`);
     assertTransition(BATCH, "generating", "in_review");
@@ -250,19 +267,39 @@ export function discardBatch(root: string, id: string, print: Print): void {
 
 const ACTIONS = ["start", "validate", "render", "finish", "discard"] as const;
 
+function parseSlots(raw: string): Slot[] | null {
+  const parts = raw.split(",");
+  if (parts.length === 0 || parts.length > SLOTS.length) return null;
+  const seen = new Set<Slot>();
+  for (const part of parts) {
+    if (!/^[123]$/.test(part)) return null;
+    const slot = Number(part) as Slot;
+    if (seen.has(slot)) return null;
+    seen.add(slot);
+  }
+  return [...seen];
+}
+
 /** `null` if the arguments are not valid. */
 export function parseBatch(args: readonly string[]) {
   const action = ACTIONS.find((name) => name === args[0]);
-  return action && args[1] && args.length === 2 ? { action, target: args[1] } : null;
+  const target = args[1];
+  if (!action || !target) return null;
+  if (args.length === 2) return { action, target, slots: [...SLOTS] as Slot[] };
+  if (args.length === 4 && args[2] === "--only" && (action === "render" || action === "finish")) {
+    const slots = parseSlots(args[3] ?? "");
+    return slots ? { action, target, slots } : null;
+  }
+  return null;
 }
 
 export async function batch(
-  { action, target }: NonNullable<ReturnType<typeof parseBatch>>,
+  { action, target, slots }: NonNullable<ReturnType<typeof parseBatch>>,
   root: string,
   print: Print,
 ): Promise<number> {
   if (action === "start") startBatch(root, target, readUsage, print);
-  if (action === "finish") finishBatch(root, target, readUsage, print);
+  if (action === "finish") finishBatch(root, target, readUsage, print, slots);
   if (action === "discard") discardBatch(root, target, print);
   if (action === "validate") {
     const problems = validateBatch(root, target);
@@ -272,7 +309,7 @@ export async function batch(
   }
   if (action === "render") {
     const render: Render = (folder, manifest, brief) => renderVariant(folder, manifest, brief, narrate);
-    return (await withHeavyLock(root, () => renderBatch(root, target, render, print))) ? 0 : 1;
+    return (await withHeavyLock(root, () => renderBatch(root, target, render, print, slots))) ? 0 : 1;
   }
   return 0;
 }
