@@ -36,6 +36,8 @@ test.each([
   [["words", "abc", "--in", "3"]],
   [["batch", "start"]],
   [["batch", "discard"]],
+  [["fit"]],
+  [["gc", "--days", "0"]],
   [["batch", "approve", "bat_a11"]],
   [["ingest", "video.mp4"]],
   [["ingest", "video.mp4", "--rights", "found-it"]],

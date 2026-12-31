@@ -5,6 +5,8 @@ import { approve } from "./commands/approve.js";
 import { batch, parseBatch } from "./commands/batch.js";
 import { capture, parseCapture } from "./commands/capture.js";
 import { cloud, parseCloud, rotateKey } from "./commands/cloud.js";
+import { fitCommand, parseFit } from "./commands/fit.js";
+import { gc, parseGc } from "./commands/gc.js";
 import { ingest, parseIngest } from "./commands/ingest.js";
 import { inspect } from "./commands/inspect.js";
 import { localize, parseLocalize } from "./commands/localize.js";
@@ -57,6 +59,10 @@ const USAGE = `Usage: vs <command>
                    normalize a video to the final format
   render <manifest> [--brief <json>]
                    voice, render, mix and run quality control
+  fit <manifest> [--write]
+                   fit each voiced scene's duration_sec and SFX offsets to its voice
+  gc [--days <n>] [--dry-run]
+                   remove stale files from workspace/cache/
   batch start <brief>
                    open a batch of three variants and say where their manifests go
   batch validate <batch>
@@ -134,6 +140,10 @@ export async function run(args: readonly string[], root: string, print: Print): 
   if (captureOptions) return orError(capture(captureOptions, root, print), print);
   const renderOptions = command === "render" ? parseRender(args.slice(1)) : null;
   if (renderOptions) return orError(render(renderOptions, root, print), print);
+  const fitOptions = command === "fit" ? parseFit(args.slice(1)) : null;
+  if (fitOptions) return orError(fitCommand(fitOptions, root, print), print);
+  const gcOptions = command === "gc" ? parseGc(args.slice(1)) : null;
+  if (gcOptions) return orError(Promise.resolve(gc(gcOptions, root, print)), print);
   const ingestOptions = command === "ingest" ? parseIngest(args.slice(1)) : null;
   if (ingestOptions) return orError(ingest(ingestOptions, root, print), print);
   const sheetOptions = command === "sheet" ? parseSheet(args.slice(1)) : null;
