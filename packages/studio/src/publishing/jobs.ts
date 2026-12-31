@@ -37,6 +37,7 @@ export function planJobs({ root, variant, platforms, accounts, at, cloud }: Plan
     duration_sec: duration,
   };
   const missing: string[] = [];
+  let sharedCloudKey: string | null = null;
   const jobs = platforms.flatMap((platform): PublishJob[] => {
     const own = accounts.filter((account) => account.platform === platform);
     const [account] = own;
@@ -61,9 +62,15 @@ export function planJobs({ root, variant, platforms, accounts, at, cloud }: Plan
       ];
     if (platform === "x") return [{ ...base, platform, executor: "manual", text: copy.x.text }];
     const executor = account.publish_mode === "manual" ? "manual" : cloud?.bucket ? "cloud" : "local";
-    // TikTok takes the file from the PC. Instagram always needs an address, even if it is a temporary one.
+    // Cloud jobs for the same variant share one R2 object; TikTok local uses FILE_UPLOAD directly.
     const needsUrl = executor === "cloud" || (executor === "local" && platform === "instagram");
-    const r2_key = needsUrl ? newMediaKey() : null;
+    let r2_key: string | null = null;
+    if (needsUrl) {
+      if (executor === "cloud") {
+        sharedCloudKey = sharedCloudKey ?? newMediaKey();
+        r2_key = sharedCloudKey;
+      } else r2_key = newMediaKey();
+    }
     if (platform === "tiktok")
       return [{ ...base, platform, executor, r2_key, suggested_caption: copy.tiktok.caption }];
     return [{ ...base, platform, executor, r2_key, caption: copy.instagram.caption, share_to_feed: true }];

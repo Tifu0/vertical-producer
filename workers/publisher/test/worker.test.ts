@@ -118,3 +118,50 @@ test("the videos that nobody needs any more are deleted once a day", async () =>
   const keys = await staleMedia(sql, new Date("2026-12-31T10:00:00Z"));
   expect(keys.map((key) => key.slice(2, 6)).sort()).toEqual(["aaaa", "cccc"]);
 });
+
+test("staleMedia deletes taken-over local jobs, honors inbox_sent_at, and preserves shared keys", async () => {
+  await addAccount(sql, await sharedKey, "instagram");
+  await addAccount(sql, await sharedKey, "tiktok");
+  await job("ffff", "published", "2026-12-29T12:00:00Z");
+  await sql("UPDATE publish_jobs SET executor = 'local' WHERE id = 'ffff'");
+
+  const shared = `m/${"d".repeat(32)}.mp4`;
+  const payload = (platform: "instagram" | "tiktok") =>
+    JSON.stringify({ ...jobFor(platform), job_id: `job_${platform}`, executor: "cloud", r2_key: shared });
+  await sql(
+    `INSERT INTO publish_jobs(id, variant_id, social_account_id, idempotency_key, executor, scheduled_at, payload_json,
+       creative_tags_json, status, next_attempt_at, published_at, created_at)
+     VALUES ('sh_ig', 'v_s', 'acc_instagram', 'sh_ig', 'cloud', :at, :payload, '{}', 'published', :at, :at, :at)`,
+    { at: "2026-12-29T10:00:00Z", payload: payload("instagram") },
+  );
+  await sql(
+    `INSERT INTO publish_jobs(id, variant_id, social_account_id, idempotency_key, executor, scheduled_at, payload_json,
+       creative_tags_json, status, next_attempt_at, created_at)
+     VALUES ('sh_tt', 'v_s', 'acc_tiktok', 'sh_tt', 'cloud', :at, :payload, '{}', 'queued', :at, :at)`,
+    { at: "2026-12-29T10:00:00Z", payload: payload("tiktok") },
+  );
+
+  const inboxKey = `m/${"e".repeat(32)}.mp4`;
+  const inboxPayload = JSON.stringify({
+    ...jobFor("tiktok"),
+    job_id: "job_tt_old",
+    executor: "cloud",
+    r2_key: inboxKey,
+  });
+  await sql(
+    `INSERT INTO publish_jobs(id, variant_id, social_account_id, idempotency_key, executor, scheduled_at, payload_json,
+       creative_tags_json, status, next_attempt_at, inbox_sent_at, created_at)
+     VALUES ('tt_old', 'v_i', 'acc_tiktok', 'tt_old', 'cloud', :at, :payload, '{}', 'inbox_sent', :recent, :old, :at)`,
+    {
+      at: "2026-12-29T10:00:00Z",
+      recent: "2026-12-31T09:30:00Z",
+      old: "2026-12-29T10:00:00Z",
+      payload: inboxPayload,
+    },
+  );
+
+  const keys = await staleMedia(sql, new Date("2026-12-31T10:00:00Z"));
+  expect(keys).toContain(`m/${"ffff".padEnd(32, "0")}.mp4`);
+  expect(keys).toContain(inboxKey);
+  expect(keys).not.toContain(shared);
+});

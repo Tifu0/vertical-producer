@@ -6,26 +6,40 @@ import type { AddressInfo } from "node:net";
 const START_MS = 30_000;
 const PUBLIC_URL = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/;
 
+function rangeOf(
+  header: string | null,
+  size: number,
+): { start: number; end: number; partial: boolean } | null {
+  const whole = { start: 0, end: size - 1, partial: false };
+  const [, first, last] = header?.match(/^bytes=(\d*)-(\d*)$/) ?? [];
+  if (!first && !last) return whole;
+  const start = first ? Number(first) : Math.max(0, size - Number(last));
+  const end = first && last ? Math.min(Number(last), size - 1) : size - 1;
+  if (start > end) return null;
+  return { start, end, partial: true };
+}
+
 /** Serves the videos that it is told to, each under its own unguessable name, and nothing else of the PC. */
 export async function serveVideos() {
   const files = new Map<string, string>();
   const server = createServer((request, response) => {
-    const file = files.get((request.url ?? "").slice(1));
+    const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname.slice(1);
+    const file = files.get(pathname);
     if (!file || !["GET", "HEAD"].includes(request.method ?? "")) {
       response.writeHead(404).end();
       return;
     }
     const { size } = statSync(file);
-    const [, from, to] = request.headers.range?.match(/^bytes=(\d+)-(\d*)$/) ?? [];
-    const start = Number(from ?? 0);
-    const end = Math.min(to ? Number(to) : size - 1, size - 1);
-    if (start > end) {
+    const range = rangeOf(request.headers.range ?? null, size);
+    if (!range) {
       response.writeHead(416, { "content-range": `bytes */${size}` }).end();
       return;
     }
-    response.writeHead(from ? 206 : 200, {
+    const { start, end, partial } = range;
+    response.writeHead(partial ? 206 : 200, {
       ...{ "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": end - start + 1 },
-      ...(from && { "content-range": `bytes ${start}-${end}/${size}` }),
+      ...{ "x-robots-tag": "noindex", "cache-control": "private, max-age=3600" },
+      ...(partial && { "content-range": `bytes ${start}-${end}/${size}` }),
     });
     if (request.method === "HEAD") response.end();
     else createReadStream(file, { start, end }).pipe(response);

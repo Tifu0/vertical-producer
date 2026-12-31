@@ -362,3 +362,45 @@ test("no token or signed address stays in the database after any kind of failure
     expect(stored).not.toContain(DECOY);
   }
 });
+
+test("resolveLost only checks jobs of its own executor", async () => {
+  await open("instagram");
+  db.exec("UPDATE publish_jobs SET executor = 'cloud', status = 'needs_check' WHERE id = 'job_instagram'");
+  expect(await resolveLost({ ...runner, executor: "local" })).toEqual([]);
+  expect(row("instagram").status).toBe("needs_check");
+});
+
+test("tiktok inbox_sent records inbox_sent_at separately from next_attempt_at", async () => {
+  await open("tiktok");
+  const done = await finish("tiktok");
+  expect(done.status).toBe("inbox_sent");
+  expect(typeof done.inbox_sent_at).toBe("string");
+  db.exec("UPDATE publish_jobs SET next_attempt_at = '2026-01-01T00:00:00Z' WHERE id = 'job_tiktok'");
+  // Moving next_attempt_at does not hide a recent inbox draft from the 5-draft limit.
+  expect(row("tiktok").inbox_sent_at).toBeTruthy();
+});
+
+test("retrying an expired Instagram container during publishing re-checks account identity", async () => {
+  await open("instagram");
+  clock.advance(40);
+  await runOne(runner); // preparing -> processing (container created)
+  clock.advance(20);
+  await runOne(runner); // processing -> publishing
+  world.state.override.push(["status_code", () => Response.json({ status_code: "EXPIRED" })]);
+  await runOne(runner); // publishing -> processing with ref=null
+  world.state.override.length = 0;
+  world.state.owner = "someone_else";
+  expect((await finish("instagram")).status).toBe("failed");
+  expect(world.state.instagram).toEqual([]);
+});
+
+test("exhausting MAX_ATTEMPTS via repeated requeue keeps attempt_count at 6", async () => {
+  await open("tiktok");
+  for (let i = 0; i < 20; i++)
+    world.state.override.push([
+      "status/fetch",
+      () => Response.json({ data: { status: "FAILED", fail_reason: "video_pull_failed" } }),
+    ]);
+  const done = await finish("tiktok");
+  expect(done).toMatchObject({ status: "failed", attempt_count: 6 });
+});

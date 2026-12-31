@@ -45,22 +45,33 @@ async function runnerOf(env: Env): Promise<Runner> {
   };
 }
 
-/** Videos that no platform needs any more. A failed job keeps its own in case it is repeated, until it expires. */
+const keyOf = (row: Record<string, unknown>): string | null => {
+  const job = PublishJob.parse(JSON.parse(String(row.payload_json)));
+  return "r2_key" in job && job.r2_key ? job.r2_key : null;
+};
+
+/**
+ * Videos that no job needs any more. Taken-over local jobs still count (their file may be in R2), and a key
+ * shared across platforms stays until every referencing job is stale.
+ */
 export async function staleMedia(sql: Sql, now: Date): Promise<string[]> {
-  const rows = await sql(
-    `SELECT payload_json FROM publish_jobs
-     WHERE executor = 'cloud' AND created_at > :since AND (status = 'cancelled'
-       OR (status = 'published' AND published_at < :until) OR (status = 'inbox_sent' AND next_attempt_at < :until))`,
-    // The bucket expires everything after seven days.
-    {
-      since: new Date(now.getTime() - 9 * DAY_MS).toISOString(),
-      until: new Date(now.getTime() - DAY_MS).toISOString(),
-    },
+  const params = {
+    since: new Date(now.getTime() - 9 * DAY_MS).toISOString(),
+    until: new Date(now.getTime() - DAY_MS).toISOString(),
+  };
+  const stalePredicate = `(status = 'cancelled'
+    OR (status = 'published' AND published_at < :until)
+    OR (status = 'inbox_sent' AND COALESCE(inbox_sent_at, next_attempt_at) < :until))`;
+  const stale = await sql(
+    `SELECT payload_json FROM publish_jobs WHERE created_at > :since AND ${stalePredicate}`,
+    params,
   );
-  return rows.flatMap((row) => {
-    const job = PublishJob.parse(JSON.parse(String(row.payload_json)));
-    return "r2_key" in job && job.r2_key ? [job.r2_key] : [];
-  });
+  const kept = await sql(
+    `SELECT payload_json FROM publish_jobs WHERE created_at > :since AND NOT ${stalePredicate}`,
+    params,
+  );
+  const inUse = new Set(kept.flatMap((row) => keyOf(row) ?? []));
+  return [...new Set(stale.flatMap((row) => keyOf(row) ?? []))].filter((key) => !inUse.has(key));
 }
 
 async function daily(env: Env): Promise<void> {

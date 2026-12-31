@@ -44,3 +44,15 @@ export async function uploadVideo(
     body: data,
   });
 }
+
+export async function deleteVideo(
+  fetch: Fetch,
+  cloud: CloudConfig,
+  apiToken: string,
+  key: string,
+): Promise<void> {
+  await call(fetch, `${objectsUrl(cloud)}/${key}`, {
+    method: "DELETE",
+    headers: bearer(apiToken),
+  });
+}

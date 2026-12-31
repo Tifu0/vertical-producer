@@ -111,29 +111,49 @@ export async function rotateKey(
   const store = await openStore(root, secrets, fetch);
   try {
     const old = await tokenKey(secrets);
+    const oldText = await secrets.get("token-key");
     const text = newKey();
     const key = await importKey(text);
     const accounts = await store.sql("SELECT * FROM social_accounts WHERE access_token_enc IS NOT NULL");
-    const changes: Row[] = [];
+    const changes: { next: Row; prev: Row }[] = [];
     for (const account of accounts) {
       const id = String(account.id);
-      const change: Row = { id, token_version: account.token_version ?? null };
+      const next: Row = { id, token_version: account.token_version ?? null };
+      const prev: Row = { id, token_version: Number(account.token_version) + 1 };
       for (const field of TOKEN_FIELDS) {
         const place = placeOf(id, field);
         const sealed = account[field];
-        change[field] = sealed ? await encrypt(key, await decrypt(old, String(sealed), place), place) : null;
+        next[field] = sealed ? await encrypt(key, await decrypt(old, String(sealed), place), place) : null;
+        prev[field] = sealed ?? null;
       }
-      changes.push(change);
+      changes.push({ next, prev });
     }
-    // The key goes first: a token sealed with a key that was not kept would be lost.
+    const updateSql = `UPDATE social_accounts SET access_token_enc = :access_token_enc,
+      refresh_token_enc = :refresh_token_enc, prev_refresh_token_enc = :prev_refresh_token_enc,
+      token_version = token_version + 1
+      WHERE id = :id AND token_version = :token_version RETURNING id`;
+    // Write the new key first so a crash mid-loop cannot leave rows sealed with an unsaved key; roll back on failure.
     await secrets.set("token-key", text);
-    for (const change of changes)
-      await store.sql(
-        `UPDATE social_accounts SET access_token_enc = :access_token_enc, refresh_token_enc = :refresh_token_enc,
-           prev_refresh_token_enc = :prev_refresh_token_enc, token_version = token_version + 1
-         WHERE id = :id AND token_version = :token_version`,
-        change,
-      );
+    const applied: Row[] = [];
+    try {
+      for (const { next, prev } of changes) {
+        const updated = await store.sql(updateSql, next);
+        if (updated.length === 0) throw new Error(`${next.id} changed during rotation`);
+        applied.push(prev);
+      }
+    } catch (error) {
+      const stuck: string[] = [];
+      for (const prev of applied.reverse()) {
+        const restored = await store.sql(updateSql, prev).catch(() => []);
+        if (restored.length === 0) stuck.push(String(prev.id));
+      }
+      if (stuck.length === 0 && oldText) await secrets.set("token-key", oldText);
+      else if (stuck.length > 0)
+        throw new Error(
+          `${(error as Error).message}; rollback failed for ${stuck.join(", ")} (do not discard current token-key)`,
+        );
+      throw error;
+    }
     print(`${changes.length} accounts have a new key${store.cloud ? ". Now: vs cloud secrets" : ""}`);
     return 0;
   } finally {
