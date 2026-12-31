@@ -38,7 +38,7 @@ Complements [specs.md](specs.md). It summarizes rules and licenses as we read th
 | Minimum of 10 minutes between approving and publishing, with `vs publish cancel` | `packages/publisher`                | S4-04 |
 | Set of real hostile texts in Spanish and English                                 | `tests/fixtures/injection/`         | S2-04 |
 
-No filter detects every injection. The defence that counts is that, even if the agent gets it wrong, **it cannot publish without you**. `ask` is a Claude Code rule; S3-05 must check the equivalent in `agy` and Codex. Where there is none, `vs approve` requires you to type in a terminal a code that only appears in `batch_compare.html`.
+No filter detects every injection. The defence that counts is that, even if the agent gets it wrong, **it cannot publish without you**. `ask` is a Claude Code rule, and it [also holds in auto mode](https://code.claude.com/docs/en/permissions). Do not use `bypassPermissions` in this repository: its documentation does not say that the question remains. Outside Claude Code, in `agy` or Codex, `vs approve` only works in a terminal and asks you to type the code that `batch_compare.html` shows next to the video.
 
 ### 3.2 Running third-party code
 

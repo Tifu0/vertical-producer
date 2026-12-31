@@ -26,19 +26,14 @@ export function schemaVersion(db: DatabaseSync): number {
 
 /** Applies the pending migrations in a single transaction. Returns how many. */
 export function migrate(db: DatabaseSync, files: readonly string[]): number {
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  return transaction(db, () => {
     const current = schemaVersion(db);
     if (current > files.length) throw new Error("the database belongs to a newer version of vs");
     const pending = files.slice(current);
     for (const file of pending) db.exec(readFileSync(file, "utf8"));
     db.exec(`PRAGMA user_version = ${files.length}`);
-    db.exec("COMMIT");
     return pending.length;
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+  });
 }
 
 /** Opens the database of this folder up to date and closes it at the end. */
@@ -55,4 +50,17 @@ export function openMigrated(root: string): DatabaseSync {
   const db = openDatabase(databasePath(root));
   migrate(db, localMigrations());
   return db;
+}
+
+/** Everything or nothing. */
+export function transaction<T>(db: DatabaseSync, job: () => T): T {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = job();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }

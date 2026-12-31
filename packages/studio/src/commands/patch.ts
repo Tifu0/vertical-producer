@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { assertTransition, CampaignBrief, ReviewPatch, VARIANT } from "@vs/contracts";
 import { narrate } from "../audio/tts/narrate.js";
 import { briefProblems } from "../batch/check.js";
-import { withDatabase } from "../db.js";
+import { transaction, withDatabase } from "../db.js";
 import { withHeavyLock } from "../lock.js";
 import { safePath } from "../paths.js";
 import { applyPatch } from "../review/patch.js";
@@ -52,20 +52,15 @@ export async function patchVariant(
     print(`${base.id} stays as it was: the correction does not pass QA`);
     return false;
   }
-  withDatabase(root, (db) => {
-    db.exec("BEGIN IMMEDIATE");
-    try {
+  withDatabase(root, (db) =>
+    transaction(db, () => {
       assertCurrent(variantById(db, base.id), patch);
       assertTransition(VARIANT, base.status, "superseded");
       db.prepare("UPDATE variants SET status = 'superseded' WHERE id = ?").run(base.id);
       insertVariant(db, { slot: base.slot, manifest, ...result, status: "ready_review" });
       db.prepare("UPDATE variants SET framejam_review_id = ? WHERE id = ?").run(patch.review_id, variant_id);
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
-  });
+    }),
+  );
   // What was asked for and what was done about it: v2 learns from it.
   const folder = `workspace/renders/${variant_id}/v${version}`;
   mkdirSync(safePath(root, folder), { recursive: true });

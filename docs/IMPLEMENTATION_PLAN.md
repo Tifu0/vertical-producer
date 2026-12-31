@@ -243,12 +243,10 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Before:** the longest English does not leave the safe area; the scene adjusts to the new audio; in Mode A the audio is kept; without an English account nothing is generated.
 - **Done:** the winner of each mode has a derived version with QA passed.
 
-### S3-05 · Approval
+### S3-05 · Approval · Done, except on the PC
 
-- **Depends on:** S3-01, S3-04.
-- **Files:** `packages/studio/src/commands/approve.ts`, `.claude/settings.json`, `.claude/skills/publish/SKILL.md`.
-- **Before:** approving a superseded version, one without QA or one with another hash fails; approving twice does not duplicate; downgrading a required label fails.
-- **Done:** **[PC] [You]** the sprint goal, timed. `vs approve` asks for confirmation in Claude Code, `agy` and Codex.
+- **Includes:** `vs approve <variant>` and the `ask` rules of `.claude/settings.json`. Outside Claude Code it asks for the code that the comparison page shows next to each video.
+- **Missing:** **[PC] [You]** the sprint goal, timed, and the question of `vs approve` seen in Claude Code, `agy` and Codex.
 
 ---
 

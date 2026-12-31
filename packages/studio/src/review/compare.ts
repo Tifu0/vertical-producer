@@ -21,7 +21,7 @@ const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;
 const html = (text: string) => text.replace(/[&<>"]/g, (c) => ENTITIES[c] ?? c);
 
 /** Typed by Germán to approve outside Claude Code. It belongs to one MP4: another version has another code. */
-const approvalCode = (mp4Sha256: string) =>
+export const approvalCode = (mp4Sha256: string) =>
   createHash("sha256").update(`approve:${mp4Sha256}`).digest("hex").slice(0, 6);
 
 const SCRIPT = `const videos = [...document.querySelectorAll("video")];
