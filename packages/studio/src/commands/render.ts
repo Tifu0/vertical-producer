@@ -15,7 +15,7 @@ import { type Cue, mixScenes } from "../master/mix.js";
 import { safePath } from "../paths.js";
 import { contentChecks, readManifest } from "../qa/content.js";
 import { qualityReport } from "../qa/index.js";
-import { compileScene, gestureSounds } from "../render/compile.js";
+import { compileScene, gestureSounds, storyContinuity } from "../render/compile.js";
 import { renderScene } from "../render/scene-cache.js";
 import { repeatedPlot } from "../story/plots.js";
 
@@ -33,13 +33,14 @@ export function manifestProblems(
   const repeated = repeatedPlot(root, manifest);
   if (repeated) return [`the story repeats the premise and the ending of ${repeated}`];
   const { fps } = manifest.canvas;
-  return manifest.scenes.flatMap((scene) => {
+  const walks = storyContinuity(manifest.scenes);
+  return manifest.scenes.flatMap((scene, i) => {
     if (scene.renderer === "clip") {
       const opened = openSource(root, scene.source_sha256);
       return clipProblems(scene, opened, fps).map((problem) => `${scene.id}: ${problem}`);
     }
     try {
-      compileScene(root, scene, fps, [], manifest.story);
+      compileScene(root, scene, fps, [], manifest.story, walks[i]);
       return [];
     } catch (error) {
       return [(error as Error).message];
@@ -101,7 +102,8 @@ export async function renderVariant(
     for (const { asset, at: offset, gainDb } of sounds)
       sfx.push({ file: safePath(root, asset), at: at + offset, gainDb });
   };
-  for (const scene of manifest.scenes) {
+  const walks = storyContinuity(manifest.scenes);
+  for (const [i, scene] of manifest.scenes.entries()) {
     const opened = clips.get(scene.id);
     const take = spoken.get(scene.id);
     if (scene.renderer === "clip" && opened) {
@@ -112,7 +114,7 @@ export async function renderVariant(
       addSounds(editSounds(scene, fps));
     } else if (scene.renderer === "hyperframes" && take) {
       sceneWords[scene.id] = take.words;
-      videos.push(await renderScene(root, scene, fps, take.words, manifest.story));
+      videos.push(await renderScene(root, scene, fps, take.words, manifest.story, walks[i]));
       voices.push({ file: take.wav, at, duration: take.duration });
       addSounds(gestureSounds(scene, take.words));
     } else throw new Error(`${scene.id}: its sound is missing`);

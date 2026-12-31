@@ -8,7 +8,13 @@ import { describe, expect, test } from "vitest";
 import { storyManifest } from "../../../contracts/test/fixtures.js";
 import { ffmpeg } from "../../src/ffmpeg.js";
 import { paceCheck } from "../../src/qa/pace.js";
-import { beatTimes, compileScene, gestureSounds, type HyperframesScene } from "../../src/render/compile.js";
+import {
+  beatTimes,
+  compileScene,
+  gestureSounds,
+  type HyperframesScene,
+  storyContinuity,
+} from "../../src/render/compile.js";
 import { openProject, withPage } from "../../src/render/page.js";
 import { renderScene } from "../../src/render/scene-cache.js";
 
@@ -430,6 +436,119 @@ describe("staged", () => {
       expect(bounds.prop).not.toBeNull();
       expect(bounds.prop?.left ?? -1).toBeGreaterThanOrEqual(40);
       expect(bounds.prop?.right ?? 9999).toBeLessThanOrEqual(1040);
+    });
+  }, 120_000);
+
+  test("walking carries street offset and leg phase across cuts and eases smoothly into/out of stops", async () => {
+    const raw = storyManifest();
+    raw.story.style = "cinema_3d";
+    raw.scenes = [
+      {
+        ...raw.scenes[0],
+        id: "sc_walk_a",
+        duration_sec: 3,
+        shot: {
+          ...raw.scenes[0].shot,
+          set: "sunset_street",
+          camera: { framing: "wide", on: null, move: "track_back" },
+          actors: [
+            { id: "bruno", action: "walk_forward", mood: "happy" },
+            { id: "luna", action: "walk_forward", mood: "neutral" },
+          ],
+        },
+      },
+      {
+        ...raw.scenes[0],
+        id: "sc_walk_b",
+        duration_sec: 3,
+        shot: {
+          ...raw.scenes[0].shot,
+          set: "sunset_street",
+          camera: { framing: "wide", on: null, move: "track_back" },
+          actors: [
+            { id: "bruno", action: "walk_forward", mood: "happy" },
+            { id: "luna", action: "walk_forward", mood: "smug" },
+          ],
+        },
+      },
+      {
+        ...raw.scenes[1],
+        id: "sc_stop",
+        duration_sec: 2.5,
+        shot: {
+          ...raw.scenes[1].shot,
+          set: "sunset_street",
+          camera: { framing: "medium", on: null, move: "static" },
+          actors: [
+            { id: "bruno", action: "idle", mood: "happy" },
+            { id: "luna", action: "idle", mood: "smug" },
+          ],
+        },
+      },
+    ];
+    const parsed = VariantManifest.parse(raw);
+    const walks = storyContinuity(parsed.scenes);
+    expect(walks[0]).toMatchObject({ startOffset: 0, fromWalk: false, toWalk: true });
+    expect(walks[1]?.startOffset).toBeLessThan(-1.5);
+    expect(walks[1]).toMatchObject({ fromWalk: true, toWalk: false });
+    expect(walks[1]?.walkPhase ?? 0).toBeGreaterThan(2);
+    expect(walks[2]?.startOffset).toBeLessThan(walks[1]?.startOffset ?? 0);
+
+    const walkA = compileScene(REPO, parsed.scenes[0] as HyperframesScene, 30, WORDS, parsed.story, walks[0]);
+    const walkB = compileScene(REPO, parsed.scenes[1] as HyperframesScene, 30, WORDS, parsed.story, walks[1]);
+    const stopC = compileScene(REPO, parsed.scenes[2] as HyperframesScene, 30, WORDS, parsed.story, walks[2]);
+
+    await withPage(async (page) => {
+      type WalkDebug = {
+        draw: (t: number) => void;
+        scrollOffset: () => number;
+        walkPace: (t: number) => number;
+      };
+      await openProject(page, walkA);
+      const a = await page.evaluate(() => {
+        const s = (window as unknown as { __story: WalkDebug }).__story;
+        s.draw(0);
+        const start = s.scrollOffset();
+        s.draw(3);
+        return {
+          start,
+          end: s.scrollOffset(),
+          p0: s.walkPace(0),
+          pMid: s.walkPace(1.5),
+          pEnd: s.walkPace(3),
+        };
+      });
+      expect(a.p0).toBe(0);
+      expect(a.pMid).toBe(1);
+      expect(a.pEnd).toBe(1);
+      expect(a.end).toBeCloseTo(walks[1]?.startOffset ?? 0, 5);
+
+      await openProject(page, walkB);
+      const b = await page.evaluate(() => {
+        const s = (window as unknown as { __story: WalkDebug }).__story;
+        s.draw(0);
+        const start = s.scrollOffset();
+        s.draw(3);
+        return {
+          start,
+          end: s.scrollOffset(),
+          p0: s.walkPace(0),
+          pMid: s.walkPace(1.5),
+          pEnd: s.walkPace(3),
+        };
+      });
+      expect(b.start).toBeCloseTo(a.end, 5);
+      expect(b.p0).toBe(1);
+      expect(b.pMid).toBe(1);
+      expect(b.pEnd).toBe(0);
+
+      await openProject(page, stopC);
+      const c = await page.evaluate(() => {
+        const s = (window as unknown as { __story: WalkDebug }).__story;
+        s.draw(0);
+        return s.scrollOffset();
+      });
+      expect(c).toBeCloseTo(b.end, 5);
     });
   }, 120_000);
 });
