@@ -99,3 +99,17 @@ test("an ambiguous comment becomes a question, not a change", async () => {
   expect(lines).toEqual(["ask Germán (c_2): ¿El corte o la voz?"]);
   expect(read(base.id).status).toBe("ready_review");
 });
+
+test("a patch cannot duplicate another sibling's opening", async () => {
+  const rendered: VariantManifest[] = [];
+  await expect(
+    apply(patch([replace("/scenes/0/caption_text", "Gancho question")]), fakeRender("pass", rendered)),
+  ).rejects.toThrow(/same opening/);
+  expect(rendered).toEqual([]);
+});
+
+test("ReviewPatch allows changing /story/style", async () => {
+  const { ReviewPatch } = await import("@vs/contracts");
+  const raw = patch([replace("/story/style", "soft_blocks")]);
+  expect(ReviewPatch.parse(raw).ops).toHaveLength(1);
+});

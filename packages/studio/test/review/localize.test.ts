@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { VariantManifest } from "@vs/contracts";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -10,7 +10,7 @@ import { withDatabase } from "../../src/db.js";
 import { ffmpeg } from "../../src/ffmpeg.js";
 import { connectManual } from "../../src/publishing/accounts.js";
 import { openStore, tokenKey } from "../../src/publishing/store.js";
-import { type Translation, translate } from "../../src/review/localize.js";
+import { type Translation, textsOf, translate } from "../../src/review/localize.js";
 import { variantById } from "../../src/review/variants.js";
 import { fakePc, type Pc } from "../publishing/fixture.js";
 import { fakeRender, newRoot, reviewBatch } from "./fixture.js";
@@ -157,4 +157,99 @@ test("only texts and voices can change", async () => {
     await expect(run(ids[0], { texts: { ...TEXTS, [path]: 1 } }), path).rejects.toThrow(/only the texts/);
   expect(parseLocalize(["var_1", "--hold"])).toBeNull();
   expect(parseLocalize(["var_1", "a.json", "--hold"])).toEqual({ id: "var_1", file: "a.json", hold: true });
+});
+
+test("non-text template_vars and picture/timing changes in inserts, popups or shot are rejected", () => {
+  const app = VariantManifest.parse({
+    ...VariantManifest.parse(storyManifest()),
+    mode: "zero_source",
+    story: undefined,
+    visual_archetype: "app_demo",
+    scenes: [
+      {
+        id: "sc_demo",
+        renderer: "hyperframes",
+        template: "app_mockup",
+        template_vars: { title: "Hola", taps: "50 50", focus: "10 20", positions: "40", allow_static: true },
+        media_assets: ["workspace/a.png"],
+        duration_sec: 5,
+        caption_text: "Mira",
+        tts_spoken_text: "Mira.",
+        claim_ids: [],
+        sfx: [],
+      },
+    ],
+  });
+  const exported = textsOf(app);
+  expect(Object.keys(exported)).toContain("/scenes/0/template_vars/title");
+  for (const key of ["taps", "focus", "positions", "allow_static"])
+    expect(Object.keys(exported)).not.toContain(`/scenes/0/template_vars/${key}`);
+  expect(() => translate(app, { ...exported, "/scenes/0/template_vars/taps": "10 10" }, "voice")).toThrow(
+    /only the texts|cannot change/,
+  );
+
+  const clipRaw = clipManifest();
+  clipRaw.scenes[0].popups = [{ at_sec: 6, text: "Antes", emoji: "🔥" }];
+  clipRaw.scenes[0].inserts = [{ kind: "figure", from_sec: 8, to_sec: 9, text: "10", label: "Dato" }];
+  clipRaw.scenes[0].caption_text = "Tienes 10 puntos";
+  const clip = VariantManifest.parse(clipRaw);
+  const clipTexts = textsOf(clip);
+  expect(() =>
+    translate(
+      clip,
+      {
+        ...COPY,
+        ...clipTexts,
+        "/scenes/0/caption_text": "You have 10 points",
+        "/scenes/0/popups": [{ at_sec: 7, text: "Before", emoji: "🔥" }],
+      },
+      "voice",
+    ),
+  ).toThrow(/picture|unchanged/);
+  expect(() =>
+    translate(
+      clip,
+      {
+        ...COPY,
+        ...clipTexts,
+        "/scenes/0/caption_text": "You have 10 points",
+        "/scenes/0/inserts": [{ kind: "figure", from_sec: 8.5, to_sec: 9.5, text: "10", label: "Data" }],
+      },
+      "voice",
+    ),
+  ).toThrow(/picture|unchanged/);
+
+  const story = VariantManifest.parse(storyManifest());
+  const storyTexts = textsOf(story);
+  const changedShot = structuredClone((story.scenes[0] as { shot: Record<string, unknown> }).shot);
+  changedShot.set = "street";
+  expect(() =>
+    translate(
+      story,
+      {
+        ...storyTexts,
+        "/story/cast/0/voice_id": "v1",
+        "/story/cast/1/voice_id": "v2",
+        "/scenes/0/shot": changedShot as never,
+      },
+      "v1",
+    ),
+  ).toThrow(/picture|unchanged/);
+});
+
+test("localization honors brief.derived_locales and stops after 3 QA failures", async () => {
+  await englishAccount();
+  const batchId = read(String(ids[0])).batchId;
+  const briefFile = join(root, `workspace/batches/${batchId}/brief.json`);
+  const brief = JSON.parse(readFileSync(briefFile, "utf8"));
+  const before = voices.length;
+  writeFileSync(briefFile, JSON.stringify({ ...brief, derived_locales: [] }));
+  await expect(run()).rejects.toThrow(/derived_locales|English is not enabled/);
+  expect(voices).toHaveLength(before);
+
+  writeFileSync(briefFile, JSON.stringify({ ...brief, derived_locales: ["en"] }));
+  expect(await run(ids[0], { verdict: "fail" })).toBe(false);
+  expect(await run(ids[0], { verdict: "fail" })).toBe(false);
+  expect(await run(ids[0], { verdict: "fail" })).toBe(false);
+  await expect(run(ids[0], { verdict: "pass" })).rejects.toThrow(/3 QA failures/);
 });

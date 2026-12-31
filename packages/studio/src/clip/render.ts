@@ -116,7 +116,7 @@ export async function renderClip(
     .digest("hex");
   const cache = join(workspaceDir(root), "cache", "clips");
   const [video, audio] = [join(cache, `${key}.mp4`), join(cache, `${key}.wav`)];
-  if (existsSync(video)) return { video, audio };
+  if (existsSync(video) && existsSync(audio)) return { video, audio };
 
   const temporary = join(cache, randomUUID());
   try {
@@ -129,13 +129,15 @@ export async function renderClip(
     const section = ["-ss", String(scene.in_sec), "-t", String(scene.out_sec - scene.in_sec), "-i", file];
     const frames = String(Math.round(duration * fps));
     const partial = join(temporary, "out.mp4");
+    const partialAudio = join(temporary, "out.wav");
     ffmpeg([
       ...["-y", ...section, ...lists.flatMap((list) => ["-f", "concat", "-safe", "0", "-i", list])],
       ...["-filter_complex", graph, "-map", "[out]", "-an", "-frames:v", frames],
       // Nearly lossless and quick: the master compresses it again.
       ...["-c:v", "libx264", "-preset", "veryfast", "-crf", "12", partial],
     ]);
-    ffmpeg(["-y", ...section, "-filter_complex", sound, "-map", "[sound]", audio]);
+    ffmpeg(["-y", ...section, "-filter_complex", sound, "-map", "[sound]", partialAudio]);
+    renameSync(partialAudio, audio);
     renameSync(partial, video);
   } finally {
     rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
