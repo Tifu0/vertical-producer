@@ -31,11 +31,12 @@ Write the three plots in two sentences each before any manifest: what happens an
 
 Start from [variant.example.json](variant.example.json). For anything it does not show, search `packages/contracts/src/story.ts` instead of reading the generated JSON Schema.
 
-- **Scene:** one line of dialogue, one voice, one camera. From 2 to 5 s each; 10 to 14 lines for 40 to 50 s.
+- **Scene:** one line of dialogue, one voice, one camera. From 1.5 to 5 s each. As a guide, 11 to 13 lines last 30 to 35 s and the pizza story 44 s; for more, add plot, not pauses.
 - **What exists:** sets in `compositions/story_3d/sets`, styles in `compositions/story_3d/styles`; actions, moods, props, hair and outfits in `story.ts`. If the best idea needs something that is not there, write the story with what there is and tell Germán what is missing. Adding it is code, with its own PR.
 - **Voices:** the current engine has two in Spanish, the ones in the example, and two characters cannot share one. So two speak at most, narrator included; the others can act without a line. A narrator has `look: null` and is not among the `actors`.
-- **Voice text:** `tts_spoken_text` has no digits or symbols; `pnpm vs say --dry-run "<caption>"` returns it.
-- **Beats:** at least one per line, on the word that carries the joke, and never more than 4 s without one. At most 3 `hit` in the whole video. An emoji adds something the line does not say or makes it land; not the same one twice in a row. Keep two zooms of one line at least 1 s apart: closer, the jump back looks like a bounce.
+- **Voice text:** `tts_spoken_text` has no digits or symbols; `pnpm vs say --dry-run "<caption>"` returns it. If the check of the voice rejects a line several times, it is usually a name that the transcription spells in another way ("Toni", "Tony"): change it only in `tts_spoken_text`.
+- **Props:** a prop exists only in the scenes that name it. Repeat it in every scene where it should still be in the hand, above all if somebody asks for it.
+- **Beats:** at least one per line, on the word that carries the joke, and never more than 4 s without one. At most 3 `hit` in the whole video. An emoji adds something the line does not say or makes it land; not the same one twice in a row, nor the object already in the hand. Look at what it draws: 📅 shows a date in English, and 👉 points right, away from whoever stands on the left. Keep two zooms of one line at least 1 s apart: closer, the jump back looks like a bounce.
 - **Camera:** alternate framings. `close_up` for reactions and lies, `medium` for two people talking, `wide` for arriving, leaving or changing place.
 - **Acting:** the mood of whoever listens matters as much as that of whoever speaks. `falls` brings a prop out of a character's hair: use it once.
 - **Music:** `pnpm vs vault list --mood <mood>` lists the tracks. Give each variant a different one, with `music_ducking`, and add `background_music` to `ai_facts`.
@@ -45,7 +46,7 @@ Start from [variant.example.json](variant.example.json). For anything it does no
 ## 4. Check, render and look
 
 1. `pnpm vs batch validate <batch>` until it has no problems. It is free: fix the JSON, never the contract.
-2. `pnpm vs batch render <batch>`, only with 4 GB of memory free on the PC. If it says that a narration needs more `duration_sec`, change it there and repeat: the voices already made are kept. Leave 0.35 to 0.5 s after each voice, not more. After three QA failures the batch stops: explain to Germán what fails and do not open another one to get around it.
+2. `pnpm vs batch render <batch>`, only with 4 GB of memory free on the PC. The voices come first, and if one does not fit nothing is drawn: it says the `duration_sec` that each scene needs. Change it there and repeat: the voices already made are kept. Leave 0.35 to 0.5 s after each voice, not more. After three QA failures the batch stops: explain to Germán what fails and do not open another one to get around it.
 3. Look at the contact sheet of each variant, `workspace/renders/<variant_id>/v1/master.mp4.sheet.jpg`. A covered face, a weak start or two variants that look the same are fixed by editing the manifest and rendering again.
 4. `pnpm vs batch finish <batch>`. It records the quota used and closes the variants to changes.
 

@@ -153,6 +153,22 @@ describe("staged", () => {
     });
   }, 120_000);
 
+  test("whoever walks out while talking is still there at the last word", async () => {
+    await withPage(async (page) => {
+      await openProject(
+        page,
+        compile((m) => {
+          m.scenes[0].duration_sec = 2.5;
+          m.scenes[0].shot.camera = { framing: "wide", on: null };
+          m.scenes[0].shot.actors[0].action = "walk_out";
+        }),
+      );
+      const [last, end] = await at(page, [WORDS[1]?.end ?? 0, 2.5]);
+      expect(last?.inside).toBeGreaterThan(0.5);
+      expect(end?.inside).toBeLessThan(0);
+    });
+  }, 120_000);
+
   test("no action puts a hand into the other character", async () => {
     await withPage(async (page) => {
       const clashes: string[] = [];
