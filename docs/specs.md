@@ -129,7 +129,7 @@ A label is easy to change, so the first sentence (or the hook title of a clip) m
 
 ### 3.4 Review
 
-Target workflow (re-aligned 2026-12-31): propose three **ideas/scripts or fast drafts** first so Germán picks the winner before spending full render time, voice and QA on all three variants (with an optional second render for side-by-side comparison). **Current v1 code** still renders all three variants in `vs batch render` until the pitch-first / `--draft` task lands.
+Target workflow (re-aligned 2026-12-31): propose three **ideas/scripts or fast drafts** first so Germán picks the winner before spending full render time, voice and QA on all three variants (with an optional second render for side-by-side comparison). `vs batch render <batch> --only <slots>` and `vs batch finish <batch> --only <slots>` let a batch render and review only the chosen slot(s) while still validating all three distinct concepts.
 
 1. `vs review <batch>` checks that each MP4 is still the one that passed QA, generates `batch_compare.html` (three columns, no server or external resources) and returns the paths of the MP4s.
 2. The agent opens each variant with `open_review({ title, videoPath })` and waits with `wait_for_feedback({ reviewId })`. That call returns `pending` after ~50 s; it is repeated up to 12 times and then stops.
@@ -233,7 +233,7 @@ The transitions are in [`states.ts`](../packages/contracts/src/states.ts) as dat
 
 ### 7.1 Batches and variants
 
-- `generating → in_review`: `vs batch finish`, with three variants in `ready_review` whose manifests have not changed since they were rendered.
+- `generating → in_review`: `vs batch finish`, with the selected variants (`--only`, default all three) in `ready_review` whose manifests have not changed since they were rendered.
 - While the batch is `generating`, a variant is corrected in its own row and keeps version 1, also if it had already passed QA: nobody has reviewed it yet. Versions start with the review.
 - The third QA failure of the batch, adding up its three variants, stops it: `vs` renders nothing more in it and the agent tells you. An error before the QA, such as a narration that does not fit, does not count.
 - `in_review → approved`: the winner moves to `winner` and the others to `rejected` in the same transaction.
@@ -337,7 +337,7 @@ They come from what was learned on your channel and can be adjusted per profile:
 
 - Engine: ZONOS3-Mini with its ggml server on the CPU, only on `127.0.0.1`. Measured on the reference PC: 0.53 s of compute per second of audio, 2 GB of RAM and 2.5% wrong words in Spanish (0.9% in English). The GPU gains little and gets occupied. Installation in [tools/zonos3](../tools/zonos3/README.md).
 - Qwen3-TTS 0.6B is discarded: 3.57 s per second of audio with the GPU, with sentences above the 4 s limit, and its dependencies would need license exceptions.
-- The voices from ZONOS3-Mini are provisional and **sound robotic to Germán**. Planned v1 path (2026-12-31): ingest short voiceovers recorded by Germán (15–30 s WAV, cleaned and timed with the same transcription step) while evaluating a local voice-cloning model that fits in 4 GB VRAM / CPU. The engine is changed with another `TtsEngine`; a recording comes in as WAV and uses the same transcription to get the timings.
+- The voices from ZONOS3-Mini are provisional and **sound robotic to Germán**. `vs say --from <wav> [--lang en]` ingests a short voiceover recorded by Germán (path inside `workspace/` or `assets/`), trims pauses longer than 0.35 s, and caches the cleaned WAV and word timings from the same Whisper worker while evaluating a local voice-cloning model that fits in 4 GB VRAM / CPU. The engine is changed with another `TtsEngine`; a recording comes in as WAV and uses the same transcription to get the timings.
 - **Unclear:** the ZONOS3-Mini catalogue does not say who recorded the voices or with what permission.
 - The normalizer turns dates, amounts, percentages, acronyms and versions into words in both languages. The contract rejects any digit in `tts_spoken_text`.
 - Pauses longer than 0.35 s are cut down to that before the take is transcribed: the model stops for up to 1.5 s after a full stop. The change goes into the cache key, so voices are generated again once and `duration_sec` may have to be shortened.
