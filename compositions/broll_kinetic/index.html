@@ -18,11 +18,19 @@
         overflow: hidden;
       }
 
+      /* The middle of the photo stays above the text, which goes over its lower end. */
+      #photos {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 1380px;
+        overflow: hidden;
+      }
+
       /* Whatever the photo is like, the text can be read. */
       .shade {
         position: absolute;
         inset: 0;
-        background: linear-gradient(transparent 12%, rgb(22 32 92 / 82%) 42%, rgb(22 32 92 / 82%) 66%, transparent 92%);
+        background: linear-gradient(transparent 34%, rgb(22 32 92 / 70%) 50%, var(--ink) 71%);
       }
 
       #captions .line {
@@ -96,8 +104,8 @@
         // The first group is already complete at frame 0: it is the cover.
         if (scene.chunks[0]) scene.chunks[0].start = -180;
         showChunks(document.querySelector("#captions"), {
-          maxPx: 168,
-          maxHeight: 620,
+          maxPx: 156,
+          maxHeight: 480,
           enter: [{ opacity: 0, transform: "translateY(-40px)" }, { opacity: 1, transform: "none" }],
           pop: true,
           waiting: 1,

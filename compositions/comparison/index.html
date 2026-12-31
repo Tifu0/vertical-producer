@@ -8,9 +8,30 @@
       #table {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        grid-auto-rows: 138px;
-        gap: 16px 20px;
-        height: auto;
+        grid-template-rows: 124px;
+        grid-auto-rows: minmax(0, 1fr);
+        gap: 18px 20px;
+        height: 770px;
+      }
+
+      /* The empty table can be seen from the start and says how much is left. */
+      .slot {
+        border-radius: 26px;
+        background: rgb(255 248 231 / 10%);
+      }
+
+      #photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: rgb(22 32 92 / 74%);
       }
 
       .cell {
@@ -19,6 +40,7 @@
         gap: 16px;
         align-items: center;
         box-sizing: border-box;
+        height: 100%;
         padding: 0 20px;
         border-radius: 26px;
         background: rgb(255 248 231 / 14%);
@@ -92,6 +114,16 @@
     <script src="scene.js"></script>
     <script>
       buildScene(() => {
+        if (scene.media[0]) {
+          const photo = document.createElement("img");
+          photo.id = "photo";
+          photo.alt = "";
+          photo.src = scene.media[0];
+          const shade = document.createElement("div");
+          shade.className = "shade";
+          document.querySelector(".glow").after(photo, shade);
+          photo.animate([{ transform: "scale(1.04)" }, { transform: "scale(1.2)" }], { duration: totalMs, fill: "both" });
+        }
         const SHAPES = { left: "M10 10 38 38M38 10 10 38", right: "M7 26 19 38 41 11" };
         const SVG = "http://www.w3.org/2000/svg";
         const cell = (side, text, head) => {
@@ -109,8 +141,10 @@
           const words = document.createElement("p");
           words.textContent = text;
           box.append(words);
-          document.querySelector("#table").append(box);
-          shrinkToFit(words, head ? 62 : 44, 116);
+          const slot = document.createElement("div");
+          if (!head) slot.className = "slot";
+          slot.append(box);
+          document.querySelector("#table").append(slot);
           return box;
         };
         const points = (text) => text.split("|").map((point) => point.trim());
@@ -128,6 +162,11 @@
             );
           });
         });
+        // Only now do the rows have their final height.
+        for (const words of document.querySelectorAll("#table p")) {
+          const head = words.parentElement.classList.contains("head");
+          shrinkToFit(words, head ? 66 : 68, words.parentElement.clientHeight - 12);
+        }
         // The first group is already complete at frame 0: it is the cover.
         if (scene.chunks[0]) scene.chunks[0].start = -180;
         showChunks(document.querySelector("#captions"), {
@@ -135,6 +174,7 @@
           maxHeight: 180,
           enter: [{ opacity: 0, transform: "translateY(-20px)" }, { opacity: 1, transform: "none" }],
           pop: true,
+          waiting: 1,
         });
       });
     </script>

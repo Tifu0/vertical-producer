@@ -322,6 +322,9 @@ test("a comparison has two equal columns and only shows figures that are said", 
   expect(() => compileScene(root, table(), 30)).not.toThrow();
   expect(gestureSounds(table(), [])).toHaveLength(2);
   expect(() => compileScene(root, table({ right_points: "Una | Gratis | Más" }), 30)).toThrow("same number");
+  const behind = (n: number) => ({ ...table(), media_assets: Array(n).fill("workspace/app.png") });
+  expect(compileScene(root, behind(1), 30).map((file) => file.name)).toContain("media-0.png");
+  expect(() => compileScene(root, behind(2), 30)).toThrow("only has one photo");
   const priced = { left_points: "Cinco apps | 49 € al mes" };
   expect(() => compileScene(root, table(priced), 30)).toThrow("not in the caption: 49");
   expect(() => compileScene(root, table(priced, "Pagas 49 € al mes. Gratis."), 30)).not.toThrow();

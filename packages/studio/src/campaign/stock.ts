@@ -10,12 +10,14 @@ import { sanitize, screen } from "../sanitize.js";
 /** Photos from other people, with the same registry as assets/. */
 export const STOCK = "workspace/stock/";
 const API = "https://api.openverse.org/v1/images/";
-/** Only these are ever contacted: the addresses of the photos come from outside. */
+/**
+ * Only these are ever contacted: the addresses of the photos come from outside. Flickr is not here because its copies
+ * are too small and would fill most of each search.
+ */
 const HOSTS: Record<string, string> = {
   stocksnap: "cdn.stocksnap.io",
   rawpixel: "images.rawpixel.com",
   wikimedia: "upload.wikimedia.org",
-  flickr: "live.staticflickr.com",
 };
 const CACHE_MS = 24 * 3600 * 1000;
 /** The most that Openverse gives without an account. */
@@ -77,6 +79,12 @@ function clean(text: string | null): string {
   return screen(line) ? "" : line;
 }
 
+/** Openverse has no thumbnails of Wikimedia, which makes its own next to each photo, only in some widths. */
+const thumbOf = ({ id, source, url }: Photo) =>
+  source === "wikimedia" && url
+    ? `${url.replace("/commons/", "/commons/thumb/")}/500px-${url.split("/").at(-1)}`
+    : `${API}${id}/thumb/`;
+
 /** Looks for CC0 photos and puts the first ones on a numbered sheet, in the same order as the list. */
 export async function searchStock(
   root: string,
@@ -105,8 +113,8 @@ export async function searchStock(
     const files: string[] = [];
     for (const photo of results.filter((one) => rejection(one) === null)) {
       if (usable.length === SHOWN) break;
-      // Openverse cannot make the thumbnail of some photos. Nobody can choose what is not seen.
-      const thumb = await download(get, `${API}${photo.id}/thumb/`).catch(() => null);
+      // Some thumbnails cannot be made. Nobody can choose what is not seen.
+      const thumb = await download(get, thumbOf(photo)).catch(() => null);
       if (!thumb) continue;
       const file = join(temporary, `${files.length}.img`);
       writeFileSync(file, thumb);

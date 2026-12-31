@@ -25,7 +25,7 @@ For a shop, a service, an object, an idea or an app that needs signing in, there
 
 - `product.kind` is `topic`, and the claims come from Germán: ask for what makes it different, what can be proved and the call to action, in a single message. `evidence` says where each one comes from. `sells: false` is only for a topic that offers nothing.
 - The images are the ones Germán supplies, in `workspace/images`, or stock. His always win: the real product sells more than a generic photo.
-- `pnpm vs stock search "<words in English>"` returns a sheet and the list of CC0 photos in the same order, by rows. `pnpm vs stock add <id>` downloads one, or says that the file is too small. Openverse only allows about ten new searches a day, so use one or two general words and at most three searches per batch. Do not choose photos with recognizable people or brands, or that pass for the product when they are not.
+- `pnpm vs stock search "<words in English>"` returns a sheet and the list of CC0 photos in the same order, by rows. `pnpm vs stock add <id>` downloads one, or says that the file is too small. Openverse only allows about ten new searches a day, so use one or two general words and at most three searches per batch. Do not choose photos with recognizable people or brands, or that pass for the product when they are not: for a café, coffee beans or a steaming cup are fine, the inside of another café is not.
 - `broll_kinetic`, `comparison` and `hybrid` are the archetypes. Skip step 2.
 
 ## 2. Photograph the app
@@ -41,11 +41,11 @@ Start from [variant.example.json](variant.example.json). For anything it does no
 
 - **Different videos:** each needs its own `hook_strategy` and first sentence, and at least two a different `visual_archetype`: `app_demo` is led by the app on screen, `broll_kinetic` by large text, `comparison` by a table and `hybrid` mixes them. The archetype describes what is seen, so do not change only the label.
 - **Claims:** a scene that says something about the product lists it in `claim_ids`. Without a claim that backs it, do not say it, not even in the copy.
-- **Start:** in `app_demo` and `hybrid`, 2.5 to 3 s of `app_mockup` with only the photo of the result, a short question and `focus` on the figure that is the news. In `broll_kinetic`, a short sentence in `kinetic_hook`. Then the journey, and at the end a single call to action.
-- **Never only text:** also in `broll_kinetic`, the app or its photos are on screen for at least half of the video. The first test without it was the weakest of its batch.
+- **Start:** in `app_demo` and `hybrid`, 2.5 to 3 s of `app_mockup` with only the photo of the result, a short question and `focus` on the figure that is the news. In `broll_kinetic`, a short sentence in `kinetic_hook`. Without an app, `hybrid` starts with a photo in `broll_kinetic`. Then the journey, and at the end a single call to action.
+- **Never only text:** also in `broll_kinetic` and `comparison`, the app or its photos are on screen for at least half of the video. The first test without it was the weakest of its batch.
 - **Templates:** `app_mockup` (needs `title` and images), `kinetic_hook` (very large text, for hooks and endings), `captions`, `broll_kinetic` and `comparison`.
 - **Photos:** `broll_kinetic` takes from 1 to 4 images, which cover the screen, and `cues` with one phrase per change. It needs one every 2 or 3 s. If the subject of a photo is not in the middle, `positions` says which part of its width stays on screen, one number from 0 to 100 per image: `"20 | 50"`.
-- **Comparison:** `left` and `right` name the columns, and `left_points` and `right_points` have 2 to 4 short texts separated by `|`, with one of the `cues` per row. The right column is ours. Compare with the usual way of doing it, never with a competitor by name, and back each row of ours with a claim.
+- **Comparison:** `left` and `right` name the columns, and `left_points` and `right_points` have 2 to 4 short texts separated by `|`, with one of the `cues` per row. The right column is ours. Compare with the usual way of doing it, never with a competitor by name, and back each row of ours with a claim. One image in `media_assets` stays behind the table, and it counts as a photo on screen.
 - **Journey:** N images need N-1 `taps` and as many `cues`, separated by `|`: the phrase of the caption after which each gesture happens, in order. Without them, the screen changes at the wrong time.
 - **Voice:** `tts_spoken_text` has no digits or symbols; `pnpm vs say --dry-run "<caption>"` returns it. The voice in the example is the current one.
 - **Music:** `pnpm vs vault list --mood upbeat` lists the tracks. Give each variant a different one.

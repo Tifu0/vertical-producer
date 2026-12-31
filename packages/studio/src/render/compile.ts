@@ -246,6 +246,7 @@ function checkComparison(scene: HyperframesScene): void {
   const { left, right, left_points, right_points } = scene.template_vars;
   if (pointsOf(left_points).length !== pointsOf(right_points).length)
     throw new Error(`${scene.id}: both columns need the same number of points`);
+  if (scene.media_assets.length > 1) throw new Error(`${scene.id}: a comparison only has one photo behind`);
   const said = numbersIn(scene.caption_text);
   const unsaid = numbersIn([left, right, left_points, right_points].join(" ")).filter(
     (n) => !said.includes(n),

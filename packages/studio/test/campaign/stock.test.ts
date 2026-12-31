@@ -68,6 +68,13 @@ test("a photo without a thumbnail does not spoil the search", async () => {
   await expect(searchStock(root, "gone", site(photo({ id: GONE })).get)).rejects.toThrow("no usable photos");
 });
 
+test("the thumbnails of Wikimedia come from Wikimedia", async () => {
+  const url = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Cup.jpg";
+  const { get, asked } = site(photo({ source: "wikimedia", url }));
+  await searchStock(root, "coffee", get);
+  expect(asked[1]).toBe("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Cup.jpg/500px-Cup.jpg");
+});
+
 test("the size that counts is that of the file, not the one that is announced", async () => {
   const small = join(root, "small.jpg");
   ffmpeg(["-i", join(root, "photo.jpg"), "-vf", "scale=960:638", small]);
