@@ -119,11 +119,11 @@
                       },
                       "hair_style": {
                         "type": "string",
-                        "enum": ["short", "long", "buns", "cap", "bald"]
+                        "enum": ["short", "long", "buns", "ponytail", "cap", "bald"]
                       },
                       "outfit": {
                         "type": "string",
-                        "enum": ["hoodie", "dungarees", "shirt"]
+                        "enum": ["hoodie", "dungarees", "shirt", "jacket"]
                       },
                       "top": {
                         "type": "string",
@@ -787,6 +787,11 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "move": {
+                        "default": "static",
+                        "type": "string",
+                        "enum": ["static", "track_back", "whip_pan", "orbit_180", "split"]
                       }
                     },
                     "required": ["framing", "on"],
@@ -814,7 +819,12 @@
                             "cheer",
                             "jump",
                             "walk_in",
-                            "walk_out"
+                            "walk_out",
+                            "walk_forward",
+                            "cross_arms",
+                            "eye_roll",
+                            "throw",
+                            "stop"
                           ]
                         },
                         "mood": {
@@ -831,11 +841,25 @@
                     "properties": {
                       "name": {
                         "type": "string",
-                        "enum": ["pizza", "phone", "gift"]
+                        "enum": [
+                          "pizza",
+                          "phone",
+                          "gift",
+                          "cup",
+                          "ticket",
+                          "book",
+                          "crown",
+                          "ice",
+                          "clock",
+                          "screen",
+                          "worm",
+                          "recycle",
+                          "music_note"
+                        ]
                       },
                       "motion": {
                         "type": "string",
-                        "enum": ["rests", "held", "falls"]
+                        "enum": ["rests", "held", "falls", "float", "toss"]
                       },
                       "by": {
                         "type": "string",
@@ -900,6 +924,10 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "tone": {
+                                  "type": "string",
+                                  "enum": ["yellow", "red", "blue"]
                                 }
                               },
                               "additionalProperties": false

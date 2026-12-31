@@ -103,9 +103,9 @@ window.showChunks = (container, { maxPx, maxHeight, enter, pop = false, waiting 
  * The emoji swings while it is there; the figures fall in one after another. An emoji alone goes to one `side` of the
  * head, so it can have its own `size`.
  */
-window.showPopup = async ({ text, emoji, start, end }, { size, side }) => {
+window.showPopup = async ({ text, emoji, tone, start, end }, { size, side }) => {
   const popup = document.createElement("p");
-  popup.className = "popup";
+  popup.className = tone ? `popup tone-${tone}` : "popup";
   popup.dataset.safe = "";
   const add = (content, className, frames, options) => {
     const span = document.createElement("span");

@@ -34,5 +34,59 @@
     "source": "tools/sfx/README.md",
     "sha256": "7e80d27bc0da0cc23873849c16a7c49d759907e7dfeaddbcae8779807299b7c6",
     "added": "2026-12-30"
+  },
+  "sfx/boom.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "f005ae010385a74e9ca6d055d3c96c0f0100d06e134b8d9b06cde21f10577a15",
+    "added": "2026-12-31"
+  },
+  "sfx/discord.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "4e46f70c94fb0e1812da4aa07b20fdb7d06f6fa789d1321d353ecd35985c61c4",
+    "added": "2026-12-31"
+  },
+  "sfx/ice.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "2b65cb819e30344822f6848053b262890c1d292a578707915aea4952e3e91859",
+    "added": "2026-12-31"
+  },
+  "sfx/ping.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "c443358609da47590016854e7038e6990f7f480a2d4a2731364cba1ba9ba73e4",
+    "added": "2026-12-31"
+  },
+  "sfx/roar.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "ff0c11f45ff61671feb34dec8ce0eb24b2c4602b8f11316367bbec79c0c123c4",
+    "added": "2026-12-31"
+  },
+  "sfx/scratch.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "1edff0c4890bf296d23be50f068ff627004caf8cfaa2711bec441ffac63154d8",
+    "added": "2026-12-31"
+  },
+  "sfx/shatter.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "86bdd0d0cc5d7bd2917aabc0870afb748731b531895b605d4f4197c960a1aeb5",
+    "added": "2026-12-31"
+  },
+  "sfx/snap.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "8adbd8a75c67ffba59ba095c2cbd965a2b3773cbe8899bf591d91dccafe2ef45",
+    "added": "2026-12-31"
+  },
+  "sfx/tick.wav": {
+    "license": "CC0-1.0",
+    "source": "tools/sfx/README.md",
+    "sha256": "f9527ac2a00d55dfb5271273f3323182b9a79d65bb6a0446998c7f4cb4545e44",
+    "added": "2026-12-31"
   }
 }

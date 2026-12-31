@@ -23,6 +23,7 @@ const CLOSER = 1.25;
 const REACH = { punch: 0.13, hit: 0.07 };
 const SHAKE = { seconds: 0.4, px: 26 };
 const FALL = { from: 0.35, seconds: 0.4 };
+const TOSS = { from: 0.25, seconds: 0.95 };
 
 const place = (count, i) => ({
   x: (i - (count - 1) / 2) * (count > 2 ? 0.8 : 1),
@@ -50,11 +51,19 @@ function film(camera, { x, top, zoom, line, shake = [0, 0] }) {
     top - (HEIGHT / 2 - line + shake[1]) / zoom,
     HEIGHT / zoom / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))),
   );
+  camera.rotation.set(0, 0, 0);
 }
+
+const camDist = (zoom) => HEIGHT / zoom / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
 
 /** Draws the scene from its data. The picture depends only on the second asked for. */
 export function play(canvas, { duration, story }) {
   const { shot, cast, words, zooms } = story;
+  const move = shot.camera.move ?? "static";
+  const isSplit = move === "split" && shot.actors.length >= 2;
+  const splitEl = document.querySelector("#split-fx");
+  if (splitEl) splitEl.style.display = isSplit ? "block" : "none";
+
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(WIDTH, HEIGHT, false);
@@ -63,7 +72,8 @@ export function play(canvas, { duration, story }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = style.exposure;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(style.sky[set.sky]);
+  scene.background = new THREE.Color(style.sky[set.sky] ?? style.sky.day);
+  if (style.fog) scene.fog = new THREE.Fog(...style.fog);
   light(scene);
   const kit = createKit(style);
   set.build(kit, scene);
@@ -78,6 +88,7 @@ export function play(canvas, { duration, story }) {
       x,
       z,
       side,
+      fourthWall: isSplit,
       phase: i * 0.37,
       duration,
       words: speaks ? words : [],
@@ -113,26 +124,61 @@ export function play(canvas, { duration, story }) {
     const k = last ? clamp(past / REACH[last.style]) : 0;
     const mix = (field) => base[field] + (close[field] - base[field]) * k;
     const force = last?.style === "hit" && past < SHAKE.seconds ? SHAKE.px * Math.exp(-past * 7.5) : 0;
+    const zoomScale =
+      move === "track_back"
+        ? 1.12 - 0.16 * ramp(t, 0, duration) + 0.012 * Math.sin(t * 9)
+        : 1 + 0.06 * ramp(t, 0, duration);
     return {
       x: mix("x"),
       top: mix("top"),
       line: mix("line"),
-      zoom: mix("zoom") * (1 + 0.06 * ramp(t, 0, duration)),
+      zoom: mix("zoom") * zoomScale,
       shake: [force * Math.sin(past * 72 + 1), force * Math.sin(past * 57 + 1)],
     };
   };
   const camera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 0.1, 40);
+  const splitCam = new THREE.PerspectiveCamera(FOV, WIDTH / 2 / HEIGHT, 0.1, 40);
 
   const owner = actors.find(({ data }) => data.id === shot.prop?.by);
   const prop = owner ? kit.group(scene) : null;
-  if (prop) PROPS[shot.prop.name](kit, prop);
+  const propAnim = prop ? PROPS[shot.prop.name](kit, prop) : null;
   const carry = (t) => {
     const { model, data, top } = owner;
+    propAnim?.(t);
     if (shot.prop.motion === "held") {
       const hand = model.arms[data.side === -1 ? 0 : 1].hand;
       hand.updateWorldMatrix(true, false);
       prop.position.setFromMatrixPosition(hand.matrixWorld).add(new THREE.Vector3(0, 0.1, 0.12));
       prop.rotation.set(0.9, 0, 0);
+      prop.scale.setScalar(1);
+      return;
+    }
+    if (shot.prop.motion === "float") {
+      const edge = data.side === 1 ? -0.48 : 0.48;
+      const offset = shot.camera.framing === "close_up" ? edge * 0.96 : edge * 1.1;
+      prop.visible = true;
+      prop.scale.setScalar(Math.max(0.01, ramp(t, 0.05, 0.3)));
+      prop.position.set(data.x + offset, top * 0.56 + 0.06 * Math.sin(t * 3.8), 0.58);
+      prop.rotation.set(0.12 * Math.sin(t * 2.1), t * 1.35, 0);
+      return;
+    }
+    if (shot.prop.motion === "toss") {
+      const targetPos = set.trash ?? [1.18, 0.25, -0.2];
+      const u = clamp((t - TOSS.from) / TOSS.seconds);
+      // Slight slow-motion hang right near the apex of the toss.
+      const eased = u < 0.5 ? u * (1.2 - 0.4 * u) : 0.5 + (u - 0.5) * (0.6 + 0.8 * (u - 0.5));
+      const p = clamp(eased);
+      const hand = model.arms[data.side === -1 ? 1 : 0].hand;
+      hand.updateWorldMatrix(true, false);
+      const startPos = new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld);
+      prop.visible = true;
+      prop.scale.setScalar(1);
+      prop.position.set(
+        startPos.x + (targetPos[0] - startPos.x) * p,
+        startPos.y + (targetPos[1] - startPos.y) * p + 0.72 * Math.sin(p * Math.PI),
+        startPos.z + (targetPos[2] - startPos.z) * p,
+      );
+      prop.rotation.set(p * 8.5, p * 4.2, p * 5.0);
       return;
     }
     const [x, y, z] = set.surface;
@@ -155,13 +201,48 @@ export function play(canvas, { duration, story }) {
   const arrange = (t) => {
     for (const { model, data } of actors) pose(model, data, t);
     if (prop) carry(t);
-    film(camera, view(t));
+    const v = view(t);
+    if (move === "orbit_180") {
+      const dist = camDist(v.zoom);
+      const angle = -0.58 + 1.16 * ramp(t, 0, duration);
+      const lookY = v.top - (HEIGHT / 2 - v.line + v.shake[1]) / v.zoom;
+      camera.position.set(v.x + Math.sin(angle) * dist + v.shake[0] / v.zoom, lookY, Math.cos(angle) * dist);
+      camera.lookAt(v.x, lookY, 0);
+    } else if (move === "whip_pan") {
+      const whip = 1 - ramp(t, 0, 0.2);
+      const dir = (shot.speaker === actors[0]?.data.id ? -1 : 1) * whip;
+      film(camera, { ...v, x: v.x + dir * 0.95 });
+      camera.rotation.z = dir * 0.07;
+    } else {
+      film(camera, v);
+    }
     camera.updateMatrixWorld();
     scene.updateMatrixWorld();
   };
+
   const draw = (t) => {
     arrange(t);
-    renderer.render(scene, camera);
+    if (!isSplit) {
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, WIDTH, HEIGHT);
+      renderer.render(scene, camera);
+      return;
+    }
+    renderer.setScissorTest(true);
+    const half = WIDTH / 2;
+    actors.slice(0, 2).forEach((actor, idx) => {
+      const punch = zooms.findLast(({ at }) => t >= at);
+      const k = punch ? clamp((t - punch.at) / REACH[punch.style]) : 0;
+      const z = 540 * (1 + 0.08 * ramp(t, 0, duration) + 0.12 * k);
+      const y = actor.top - (HEIGHT / 2 - 590) / z;
+      splitCam.position.set(actor.data.x, y, camDist(z));
+      splitCam.lookAt(actor.data.x, y, 0);
+      splitCam.updateMatrixWorld();
+      renderer.setViewport(idx * half, 0, half, HEIGHT);
+      renderer.setScissor(idx * half, 0, half, HEIGHT);
+      renderer.render(scene, splitCam);
+    });
+    renderer.setScissorTest(false);
   };
 
   /**

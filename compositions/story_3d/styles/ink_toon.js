@@ -11,7 +11,7 @@ export default {
   build: { head: 0.86, legs: 1.3, width: 0.88 },
   material: (color) => new THREE.MeshToonMaterial({ color, gradientMap: steps }),
   exposure: 1.45,
-  sky: { night: "#392a63", day: "#ffe29a" },
+  sky: { night: "#392a63", day: "#ffe29a", sunset: "#f28c4b" },
   ambient: ["#ffffff", "#9a7fb8", 1.4],
   key: ["#fff4e0", 2.6],
   rim: ["#ff8fd0", 0.5],

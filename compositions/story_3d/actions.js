@@ -67,6 +67,54 @@ const ACTIONS = {
     const from = Math.max(end - 1.1, spoken - 0.1);
     return walk(t, 2.6 * ramp(t, from, end), t > from, 1);
   },
+  // Energetic forward walk-and-talk towards the camera.
+  walk_forward: (t) => {
+    const swing = 0.46 * wave(t, 2.1);
+    return {
+      step: swing,
+      near: [0.35 + swing * 0.65, 0.06, 0.75 + 0.12 * wave(t, 2.1)],
+      far: [0.3 - swing * 0.65, 0.06, 0.65],
+      hop: 0.026 * Math.abs(wave(t, 2.1)),
+      lean: 0.08,
+    };
+  },
+  cross_arms: (t) => {
+    const k = ramp(t, 0.08, 0.32);
+    return {
+      near: [0.68 * k, -0.05 * k, 1.18 * k],
+      far: [0.62 * k, -0.04 * k, 1.12 * k],
+      tilt: 0.09 * k,
+      lean: -0.04 * k,
+    };
+  },
+  eye_roll: (t) => {
+    const k = ramp(t, 0.08, 0.35);
+    return {
+      near: [0.22 * k, 0.25 * k, 1.1 * k],
+      far: [0.22 * k, 0.25 * k, 1.1 * k],
+      tilt: -0.14 * k,
+      gaze: [0, 0.95 * k],
+    };
+  },
+  throw: (t) => {
+    const wind = ramp(t, 0, 0.18) * (1 - ramp(t, 0.18, 0.36));
+    const snap = ramp(t, 0.18, 0.45) * (1 - ramp(t, 0.65, 1.1));
+    return {
+      far: [0.3 + 1.55 * snap - 0.55 * wind, 0.28 + 0.2 * wind, 0.9 * wind + 0.2 * snap],
+      near: [0.25, 0.08, 0.5],
+      lean: 0.12 * snap - 0.08 * wind,
+      hop: 0.025 * snap,
+    };
+  },
+  stop: (t) => {
+    const k = ramp(t, 0.05, 0.22);
+    return {
+      near: [0.2 + 1.25 * k, 0.04, 0.45 - 0.3 * k],
+      far: [0.3 * k, 0.22 * k, 0.7 * k],
+      lean: 0.14 * k,
+      hop: 0.04 * Math.sin(clamp(t / 0.22) * Math.PI),
+    };
+  },
 };
 
 /** `away` is how many metres from the mark, and `heading` whether it goes back to it (-1) or leaves (1). */
@@ -96,16 +144,17 @@ export function bodyPose(actor, t) {
   const arms = near === 1 ? [move.far ?? rest, move.near ?? rest] : [move.near ?? rest, move.far ?? rest];
   const blinkAt = (t + phase * 2.3) % 2.7;
   const leaving = (move.heading ?? 0) * -near * 1.1;
+  const front = actor.fourthWall;
   return {
     arms,
     walk: -near * (move.away ?? 0),
-    turn: leaving || side * 0.4,
+    turn: front ? 0 : leaving || side * 0.4,
     step: move.step ?? 0,
     hop: (move.hop ?? 0) + 0.07 * kick,
     breath: 0.006 * wave(t, 0.45, phase),
     lean: 0.04 + (move.lean ?? 0),
     sway: 0.02 * wave(t, 0.4, phase),
-    look: side * 0.16 + 0.05 * wave(t, 0.3, phase),
+    look: front ? 0.03 * wave(t, 0.3, phase) : side * 0.16 + 0.05 * wave(t, 0.3, phase),
     nod: (mood.nod ?? 0) + 0.06 * wave(t, 1.8) * speaking,
     tilt: (mood.tilt ?? 0) + (move.tilt ?? 0),
     open,
@@ -114,6 +163,6 @@ export function bodyPose(actor, t) {
     browUp: mood.browUp + 0.25 * speaking * wave(t, 0.9),
     wide: mood.wide + 0.2 * kick,
     blink: clamp(1 - Math.abs(blinkAt - 1.3) / 0.08),
-    gaze: move.gaze ?? [side * 0.5, 0],
+    gaze: move.gaze ?? (front ? [0, 0] : [side * 0.5, 0]),
   };
 }

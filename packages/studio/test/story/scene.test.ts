@@ -288,4 +288,78 @@ describe("staged", () => {
     },
     120_000,
   );
+
+  test("cinema_3d, sunset_street, ponytail/jacket, new actions, camera moves, props and popup tones work", async () => {
+    const project = compile((m) => {
+      m.story.style = "cinema_3d";
+      m.story.cast[1].look.hair_style = "ponytail";
+      m.story.cast[1].look.outfit = "jacket";
+      m.scenes[0].shot.set = "sunset_street";
+      m.scenes[0].shot.camera = { framing: "medium", on: null, move: "orbit_180" };
+      m.scenes[0].shot.actors = [
+        { id: "bruno", action: "walk_forward", mood: "happy" },
+        { id: "luna", action: "cross_arms", mood: "smug" },
+      ];
+      m.scenes[0].shot.prop = { name: "screen", motion: "float", by: "bruno" };
+      m.scenes[0].shot.beats = [{ cue: "pizza", popup: { text: "IMAX", emoji: "🎬", tone: "yellow" } }];
+    });
+    expect(() => compile((m) => Object.assign(m.story, { style: "cinema_3d" }))).not.toThrow();
+    expect(() =>
+      compile((m) => {
+        m.scenes[0].shot.set = "sunset_street";
+      }),
+    ).not.toThrow();
+
+    await withPage(async (page) => {
+      await openProject(page, project);
+      const t0 = hash(await picture(page, 0.2));
+      const t1 = hash(await picture(page, 1.4));
+      expect(hash(await picture(page, 0.2))).toBe(t0);
+      expect(t1).not.toBe(t0);
+      const toneClass = await page.evaluate(() => document.querySelector(".popup")?.className ?? "");
+      expect(toneClass).toContain("tone-yellow");
+
+      await openProject(
+        page,
+        compile((m) => {
+          m.story.style = "cinema_3d";
+          m.scenes[0].shot.set = "sunset_street";
+          m.scenes[0].shot.camera = { framing: "close_up", on: null, move: "split" };
+          m.scenes[0].shot.actors = [
+            { id: "bruno", action: "cheer", mood: "happy" },
+            { id: "luna", action: "eye_roll", mood: "smug" },
+          ];
+          m.scenes[0].shot.prop = { name: "ticket", motion: "toss", by: "luna" };
+        }),
+      );
+      const splitVisible = await page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>("#split-fx");
+        return el ? getComputedStyle(el).display : "missing";
+      });
+      expect(splitVisible).toBe("block");
+      const s0 = hash(await picture(page, 0.3));
+      const s1 = hash(await picture(page, 1.2));
+      expect(hash(await picture(page, 0.3))).toBe(s0);
+      expect(s1).not.toBe(s0);
+
+      const clashes: string[] = [];
+      for (const action of ["walk_forward", "cross_arms", "eye_roll", "throw", "stop"]) {
+        await openProject(
+          page,
+          compile((m) => {
+            m.story.style = "cinema_3d";
+            m.scenes[0].shot.set = "sunset_street";
+            m.scenes[0].shot.actors = [
+              { id: "bruno", action, mood: "neutral" },
+              { id: "luna", action: "idle", mood: "neutral" },
+            ];
+          }),
+        );
+        const seconds = Array.from({ length: 20 }, (_, i) => i / 10);
+        const when = (await at(page, seconds)).flatMap((face, i) => (face.clash ? [seconds[i]] : []));
+        if (when.length > 0) clashes.push(`${action}: ${when.join(" ")}`);
+      }
+      expect(clashes).toEqual([]);
+    });
+  }, 180_000);
 });
