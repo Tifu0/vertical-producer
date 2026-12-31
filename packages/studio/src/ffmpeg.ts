@@ -12,10 +12,11 @@ function runTool(tool: "ffmpeg" | "ffprobe", args: readonly string[]) {
 export const ffmpeg = (args: readonly string[]): string =>
   runTool("ffmpeg", ["-hide_banner", "-nostdin", "-nostats", ...args]).stderr;
 
-/** For small outputs that are read without a file in between, such as a frame. */
-export function ffmpegBytes(args: readonly string[]): Buffer {
-  const command = ["-v", "error", "-nostdin", ...args];
+/** For small outputs that are read without a file in between, such as a frame. `input` is what `-i -` reads. */
+export function ffmpegBytes(args: readonly string[], input?: Buffer): Buffer {
+  const command = ["-v", "error", ...(input ? [] : ["-nostdin"]), ...args];
   const { error, status, stdout, stderr } = spawnSync("ffmpeg", command, {
+    input,
     maxBuffer: 64 * 1024 ** 2,
     windowsHide: true,
   });

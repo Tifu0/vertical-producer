@@ -28,3 +28,26 @@ export const SpokenText = z
   .min(1)
   .max(600)
   .refine((t) => !/[0-9€$%&@#/\\]/.test(t), "normalize digits, symbols and dates to words");
+
+/**
+ * `punch` gets close at once, `push` little by little and `hit` adds a shake, a flash and a boom: it is for the two
+ * or three strongest moments.
+ */
+export const ZoomStyle = z.enum(["punch", "push", "hit"]);
+
+/** Figure or emoji that jumps in when it is spoken, such as "-50 %" or 🔥. */
+export const POPUP_CONTENT = {
+  text: z.string().min(1).max(12).nullable().default(null),
+  emoji: z
+    .string()
+    .max(12)
+    .regex(/^\p{Extended_Pictographic}(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)*$/u)
+    .nullable()
+    .default(null),
+};
+export const hasContent = (p: { text: string | null; emoji: string | null }) =>
+  p.text !== null || p.emoji !== null;
+export const NO_CONTENT = "needs a text or an emoji";
+
+/** A word without its punctuation or capitals: "€17.400," and "17.400" are the same. */
+export const bareWord = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");

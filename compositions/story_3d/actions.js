@@ -80,11 +80,13 @@ function walk(t, away, moving, heading) {
 
 /** Pose of an actor at a second of the scene. `side` is where the others are: -1 left, 1 right, 0 nobody. */
 export function bodyPose(actor, t) {
-  const { side, phase, duration, words } = actor;
+  const { side, phase, duration, words, kicks } = actor;
   const mood = MOODS[actor.mood];
   const move = ACTIONS[actor.action](t, duration);
   const open = mouth(words, t);
   const speaking = words.some(({ start, end }) => t > start - 0.1 && t < end + 0.1) ? 1 : 0;
+  // A small jump with wide eyes at each zoom, so that the strong word is also seen in the body.
+  const kick = Math.max(0, ...kicks.map(({ at }) => Math.sin(clamp((t - at) / 0.3) * Math.PI)));
   const near = side || 1;
   const rest = [0.15, 0.05, 0.35];
   const arms = near === 1 ? [move.far ?? rest, move.near ?? rest] : [move.near ?? rest, move.far ?? rest];
@@ -95,7 +97,7 @@ export function bodyPose(actor, t) {
     walk: -near * (move.away ?? 0),
     turn: leaving || side * 0.4,
     step: move.step ?? 0,
-    hop: move.hop ?? 0,
+    hop: (move.hop ?? 0) + 0.07 * kick,
     breath: 0.006 * wave(t, 0.45, phase),
     lean: 0.04 + (move.lean ?? 0),
     sway: 0.02 * wave(t, 0.4, phase),
@@ -106,7 +108,7 @@ export function bodyPose(actor, t) {
     smile: mood.smile * (1 - open),
     anger: mood.anger,
     browUp: mood.browUp + 0.25 * speaking * wave(t, 0.9),
-    wide: mood.wide,
+    wide: mood.wide + 0.2 * kick,
     blink: clamp(1 - Math.abs(blinkAt - 1.3) / 0.08),
     gaze: move.gaze ?? [side * 0.5, 0],
   };

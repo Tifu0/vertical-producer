@@ -17,6 +17,11 @@ const FRAMING = {
   close_up: { zoom: 760, line: 525 },
 };
 const MARGIN = 60;
+/** A zoom gets this much closer, but never more than a close-up: a face would no longer fit under the captions. */
+const CLOSER = 1.25;
+/** Seconds that a zoom takes to get close. */
+const REACH = { punch: 0.13, hit: 0.07 };
+const SHAKE = { seconds: 0.4, px: 26 };
 const FALL = { from: 0.35, seconds: 0.4 };
 
 const place = (count, i) => ({
@@ -39,17 +44,17 @@ function light(scene) {
 }
 
 /** Flat camera: moving it along its axis keeps the heads on their line at any zoom. */
-function film(camera, target, zoom, line) {
+function film(camera, { x, top, zoom, line, shake = [0, 0] }) {
   camera.position.set(
-    target.x,
-    target.top - (HEIGHT / 2 - line) / zoom,
+    x + shake[0] / zoom,
+    top - (HEIGHT / 2 - line + shake[1]) / zoom,
     HEIGHT / zoom / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))),
   );
 }
 
 /** Draws the scene from its data. The picture depends only on the second asked for. */
 export function play(canvas, { duration, story }) {
-  const { shot, cast, words } = story;
+  const { shot, cast, words, zooms } = story;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(WIDTH, HEIGHT, false);
@@ -68,7 +73,16 @@ export function play(canvas, { duration, story }) {
     const { x, z } = place(count, i);
     const speaks = actor.id === shot.speaker;
     const side = count === 1 ? 0 : Math.sign((count - 1) / 2 - i) || 1;
-    const data = { ...actor, x, z, side, phase: i * 0.37, duration, words: speaks ? words : [] };
+    const data = {
+      ...actor,
+      x,
+      z,
+      side,
+      phase: i * 0.37,
+      duration,
+      words: speaks ? words : [],
+      kicks: speaks ? zooms : [],
+    };
     const model = character(kit, scene, cast[actor.id]);
     // Measured standing, so that the camera does not follow every movement.
     model.place.position.set(x, 0, z);
@@ -80,7 +94,33 @@ export function play(canvas, { duration, story }) {
   const [left, right] = [Math.min(...framed.map((a) => a.left)), Math.max(...framed.map((a) => a.right))];
   const target = { x: (left + right) / 2, top: Math.max(...framed.map((a) => a.top)) };
   const framing = FRAMING[shot.camera.framing];
-  const zoom = Math.min(framing.zoom, (WIDTH - MARGIN * 2) / (right - left));
+  const fits = Math.min(framing.zoom, (WIDTH - MARGIN * 2) / (right - left));
+  const near = Math.min(fits * CLOSER, FRAMING.close_up.zoom);
+  // A close-up with a zoom starts further away, so that there is somewhere to go.
+  const base = { ...target, line: framing.line, zoom: zooms.length > 0 ? near / CLOSER : fits };
+  const hero = actors.find(({ data }) => data.id === shot.speaker) ?? framed[0];
+  const share = clamp((near - FRAMING.medium.zoom) / (FRAMING.close_up.zoom - FRAMING.medium.zoom));
+  const close = {
+    x: framed.length === 1 ? target.x : hero.data.x,
+    top: hero.top,
+    line: FRAMING.medium.line + (FRAMING.close_up.line - FRAMING.medium.line) * share,
+    zoom: near,
+  };
+  /** Each zoom starts from the first framing: the jump back is one more change. */
+  const view = (t) => {
+    const last = zooms.findLast(({ at }) => t >= at);
+    const past = last ? t - last.at : 0;
+    const k = last ? clamp(past / REACH[last.style]) : 0;
+    const mix = (field) => base[field] + (close[field] - base[field]) * k;
+    const force = last?.style === "hit" && past < SHAKE.seconds ? SHAKE.px * Math.exp(-past * 7.5) : 0;
+    return {
+      x: mix("x"),
+      top: mix("top"),
+      line: mix("line"),
+      zoom: mix("zoom") * (1 + 0.06 * ramp(t, 0, duration)),
+      shake: [force * Math.sin(past * 72 + 1), force * Math.sin(past * 57 + 1)],
+    };
+  };
   const camera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 0.1, 40);
 
   const owner = actors.find(({ data }) => data.id === shot.prop?.by);
@@ -115,7 +155,7 @@ export function play(canvas, { duration, story }) {
   const arrange = (t) => {
     for (const { model, data } of actors) pose(model, data, t);
     if (prop) carry(t);
-    film(camera, target, zoom * (1 + 0.06 * ramp(t, 0, duration)), framing.line);
+    film(camera, view(t));
     camera.updateMatrixWorld();
     scene.updateMatrixWorld();
   };
@@ -132,8 +172,11 @@ export function play(canvas, { duration, story }) {
     arrange(t);
     const { model } = actors.find(({ data }) => data.id === id);
     const box = new THREE.Box3().setFromObject(model.face, true);
+    const xs = [box.min.x, box.max.x].map(
+      (x) => ((new THREE.Vector3(x, box.max.y, 0.3).project(camera).x + 1) * WIDTH) / 2,
+    );
     const ys = [box.min, box.max].map(
-      (v) => (1 - new THREE.Vector3(target.x, v.y, 0.3).project(camera).y) * (HEIGHT / 2),
+      (v) => (1 - new THREE.Vector3(camera.position.x, v.y, 0.3).project(camera).y) * (HEIGHT / 2),
     );
     const head = new THREE.Box3().setFromObject(model.head, true);
     const [from, to] = [head.min.x, head.max.x].map(
@@ -152,6 +195,8 @@ export function play(canvas, { duration, story }) {
       .filter((actor) => actor.model !== model)
       .flatMap((actor) => parts(actor.model.place));
     return {
+      left: Math.min(...xs),
+      right: Math.max(...xs),
       top: Math.min(...ys),
       bottom: Math.max(...ys),
       mouth: model.lips.scale.y,

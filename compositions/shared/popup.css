@@ -1,0 +1,38 @@
+/* Only for the templates with popups: the font is 2 MB. */
+@font-face {
+  font-family: "Noto Color Emoji";
+  src: url("noto-color-emoji.woff2") format("woff2");
+}
+
+.popup {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  /* Room to jump inside the safe area. */
+  padding: 20px 40px 0;
+  color: var(--signal);
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  -webkit-text-stroke: 16px var(--ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 45%));
+}
+
+.popup span {
+  display: inline-block;
+  white-space: pre;
+}
+
+.popup .emoji {
+  font-family: "Noto Color Emoji", sans-serif;
+  font-weight: 400;
+  -webkit-text-stroke: 0;
+  margin-right: 0.15em;
+  /* A white edge, like a sticker: a dark emoji is lost over dark hair. */
+  filter: drop-shadow(4px 0 0 white) drop-shadow(-4px 0 0 white) drop-shadow(0 4px 0 white)
+    drop-shadow(0 -4px 0 white);
+}
