@@ -28,8 +28,10 @@ const HAIR = {
   },
   cap(kit, head, color, accent) {
     kit.box(head, [0.71, 0.3, 0.2], [0, 0.36, -0.23], color, 0.09);
-    kit.box(head, [0.73, 0.24, 0.64], [0, 0.62, -0.01], accent, 0.11);
-    kit.box(head, [0.56, 0.05, 0.3], [0, 0.53, 0.42], accent, 0.02);
+    const crown = kit.box(head, [0.73, 0.24, 0.64], [0, 0.62, -0.01], accent, 0.11);
+    const peak = kit.box(head, [0.56, 0.05, 0.3], [0, 0.53, 0.42], accent, 0.02);
+    // Their shadow would cover half of the face like a mask.
+    crown.castShadow = peak.castShadow = false;
   },
   bald() {},
 };

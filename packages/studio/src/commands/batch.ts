@@ -45,10 +45,15 @@ function withDatabase<T>(root: string, job: (db: DatabaseSync) => T): T {
   }
 }
 
+/** What the batch comes from, outside the brief. A story comes from nothing else. */
+function sourceRef(brief: CampaignBrief): string | null {
+  if (brief.mode === "story") return null;
+  return brief.mode === "source_clip" ? brief.source.ref : brief.product.ref;
+}
+
 /** Opens a batch: from here on, the quota that is spent belongs to it. */
 export function startBatch(root: string, briefPath: string, usage: () => Fractions, print: Print): string {
   const brief = CampaignBrief.parse(readJson(briefPath));
-  if (brief.mode === "story") throw new Error("batches of stories arrive with S2-14");
   if (brief.mode === "zero_source" && new Set(brief.allowed_archetypes).size < 2)
     throw new Error("allowed_archetypes: the three variants need at least two archetypes");
   const before = usage();
@@ -73,10 +78,7 @@ export function startBatch(root: string, briefPath: string, usage: () => Fractio
     );
     db.prepare(
       "INSERT INTO content_batches(id, campaign_id, source_ref, quota_json) VALUES (?, ?, ?, ?)",
-    ).run(
-      ...[id, brief.campaign_id, brief.mode === "source_clip" ? brief.source.ref : brief.product.ref],
-      JSON.stringify({ before }),
-    );
+    ).run(id, brief.campaign_id, sourceRef(brief), JSON.stringify({ before }));
   });
   const folder = folderOf(id);
   mkdirSync(safePath(root, folder), { recursive: true });

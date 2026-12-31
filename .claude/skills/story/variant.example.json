@@ -1,0 +1,220 @@
+{
+  "schema_version": "1.0",
+  "variant_id": "var_20261231_a1b2c3_1",
+  "batch_id": "bat_20261231_a1b2c3",
+  "campaign_id": "camp_ejemplo_historia",
+  "profile_id": "prof_historias",
+  "version": 1,
+  "locale": "es",
+  "derived_from": null,
+  "mode": "story",
+  "visual_archetype": "story_3d",
+  "hook_strategy": "paradox",
+  "story": {
+    "premise": "A Nico le llega un regalo sin remitente y su vecina sabe demasiado sobre lo que hay dentro.",
+    "ending": "El regalo es un despertador: la vecina lleva un mes sin dormir por los ronquidos de Nico.",
+    "style": "ink_toon",
+    "cast": [
+      {
+        "id": "nico",
+        "name": "Nico",
+        "personality": "Confiado y ruidoso, no se entera de nada",
+        "voice_id": "default_87250baa043e5bba",
+        "look": {
+          "height": "tall",
+          "skin": "#c68642",
+          "eyes": "#2b1a10",
+          "hair": "#1d1a26",
+          "hair_style": "cap",
+          "outfit": "shirt",
+          "top": "#3f6fd8",
+          "bottom": "#2b2f45",
+          "accent": "#ffcf3f"
+        }
+      },
+      {
+        "id": "vera",
+        "name": "Vera",
+        "personality": "Educada por fuera, al límite por dentro",
+        "voice_id": "default_43e790fc116fd62a",
+        "look": {
+          "height": "adult",
+          "skin": "#f3c6a5",
+          "eyes": "#2d4a6b",
+          "hair": "#7a3b1d",
+          "hair_style": "long",
+          "outfit": "hoodie",
+          "top": "#7d4fc4",
+          "bottom": "#2f3350",
+          "accent": "#f28cb1"
+        }
+      }
+    ]
+  },
+  "compliance": {
+    "ai_facts": ["script_or_copy", "stylized_graphics", "generic_synthetic_voice"],
+    "disclosure": {
+      "youtube": false,
+      "instagram": true,
+      "tiktok": true,
+      "x": false,
+      "eu_visible_notice": false
+    }
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "safe_zone": {
+      "top_px": 269,
+      "bottom_px": 672,
+      "left_px": 65,
+      "right_px": 120
+    }
+  },
+  "audio": {
+    "tts": {
+      "engine": "zonos3_mini",
+      "voice_id": "default_87250baa043e5bba"
+    },
+    "music_track": null,
+    "music_ducking": true,
+    "target_lufs": -16
+  },
+  "platform_copy": {
+    "youtube": {
+      "title": "El regalo tenía trampa",
+      "description": "Nico recibe un regalo sin remitente. Su vecina sabe por qué."
+    },
+    "instagram": {
+      "caption": "¿Tú lo abrirías?"
+    },
+    "tiktok": {
+      "caption": "La vecina lo sabía todo"
+    },
+    "x": {
+      "text": "Un regalo sin remitente nunca es buena señal."
+    }
+  },
+  "scenes": [
+    {
+      "id": "sc_regalo",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 3.2,
+      "caption_text": "Me ha llegado un regalo y no sé de quién es.",
+      "tts_spoken_text": "Me ha llegado un regalo y no sé de quién es.",
+      "shot": {
+        "speaker": "nico",
+        "set": "street",
+        "camera": {
+          "framing": "medium",
+          "on": "nico"
+        },
+        "actors": [
+          {
+            "id": "nico",
+            "action": "idle",
+            "mood": "surprised"
+          }
+        ],
+        "prop": {
+          "name": "gift",
+          "motion": "held",
+          "by": "nico"
+        },
+        "beats": [
+          {
+            "cue": "regalo",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "🎁"
+            }
+          },
+          {
+            "cue": "no sé de quién",
+            "zoom": "punch"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_vecina",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 2.8,
+      "caption_text": "Qué raro. Ábrelo antes de dormir.",
+      "tts_spoken_text": "Qué raro. Ábrelo antes de dormir.",
+      "shot": {
+        "speaker": "vera",
+        "set": "street",
+        "camera": {
+          "framing": "medium",
+          "on": null
+        },
+        "actors": [
+          {
+            "id": "nico",
+            "action": "idle",
+            "mood": "happy"
+          },
+          {
+            "id": "vera",
+            "action": "shrug",
+            "mood": "smug"
+          }
+        ],
+        "beats": [
+          {
+            "cue": "antes de dormir",
+            "zoom": "punch",
+            "popup": {
+              "emoji": "👀"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_giro",
+      "renderer": "hyperframes",
+      "template": "story_3d",
+      "template_vars": {},
+      "media_assets": [],
+      "duration_sec": 4.2,
+      "caption_text": "Es un despertador. Llevo un mes oyéndote roncar.",
+      "tts_spoken_text": "Es un despertador. Llevo un mes oyéndote roncar.",
+      "shot": {
+        "speaker": "vera",
+        "set": "kitchen",
+        "camera": {
+          "framing": "close_up",
+          "on": "vera"
+        },
+        "actors": [
+          {
+            "id": "vera",
+            "action": "idle",
+            "mood": "angry"
+          }
+        ],
+        "beats": [
+          {
+            "cue": "despertador",
+            "popup": {
+              "emoji": "⏰"
+            }
+          },
+          {
+            "cue": "un mes",
+            "zoom": "hit"
+          }
+        ]
+      }
+    }
+  ]
+}

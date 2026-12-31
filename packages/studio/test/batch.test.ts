@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { QAReport } from "@vs/contracts";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { brief as clipBrief, clipManifest, HASH, manifest } from "../../contracts/test/fixtures.js";
+import {
+  brief as clipBrief,
+  clipManifest,
+  HASH,
+  manifest,
+  storyManifest,
+} from "../../contracts/test/fixtures.js";
 import { batchProblems } from "../src/batch/check.js";
 import { finishBatch, renderBatch, startBatch, validateBatch } from "../src/commands/batch.js";
 import { openDatabase } from "../src/db.js";
@@ -168,6 +174,53 @@ test("clips need two sections, and context when the video belongs to someone els
   const card = { ...manifest().scenes[0], id: "sc_card" };
   for (const m of twoSections) m.scenes.push(card);
   expect(batchProblems(twoSections, "permission")).toEqual([]);
+});
+
+const ENDINGS = [
+  "La última porción cae del pelo de Luna y la delata.",
+  "Bruno recuerda que se la comió dormido y pide perdón.",
+  "El repartidor vuelve: nunca llegó a entregarla.",
+];
+const storyBrief = (style?: string) => {
+  const { source: _, ...base } = clipBrief();
+  return {
+    ...base,
+    ...{ mode: "story", objective: "organic_growth", allowed_archetypes: ["story_3d"] },
+    story: { premise: "Alguien se ha comido la pizza de Bruno", tone: "humor absurdo", style },
+    duration_sec: { min: 5, max: 60 },
+  };
+};
+const openStories = (edit: (story: any, i: number) => void = () => {}, style?: string) =>
+  open((m, i) => {
+    const { mode, visual_archetype, story, scenes } = storyManifest();
+    Object.assign(m, { mode, visual_archetype, story, scenes });
+    Object.assign(scenes[0], { caption_text: `Gancho ${HOOKS[i]}`, duration_sec: 6 });
+    scenes[0].shot.beats = [];
+    story.ending = ENDINGS[i];
+    edit(story, i);
+  }, storyBrief(style));
+
+test("three stories from one premise need more than one plot", () => {
+  expect(validateBatch(root, openStories())).toEqual([]);
+  const reworded = [
+    "La última porción cae del pelo de Luna y la delata.",
+    "Del pelo de Luna cae la última porción, y eso la delata.",
+    "Luna se delata: la última porción le cae del pelo.",
+  ];
+  const same = openStories((story, i) => {
+    story.ending = reworded[i];
+  });
+  expect(validateBatch(root, same)).toEqual([expect.stringContaining("plot")]);
+});
+
+test("each story picks its style, unless the brief asks for one", () => {
+  const mixed = (story: any, i: number) => {
+    if (i === 1) story.style = "ink_toon";
+  };
+  expect(validateBatch(root, openStories(mixed))).toEqual([]);
+  expect(validateBatch(root, openStories(mixed, "soft_blocks"))).toEqual([
+    expect.stringMatching(/^2: style.*soft_blocks/),
+  ]);
 });
 
 test("a batch does not start without quota, nor with a brief that can never pass", () => {

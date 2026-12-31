@@ -1,4 +1,5 @@
 import type { CampaignBrief, Rights, VariantManifest } from "@vs/contracts";
+import { samePlot } from "../story/plots.js";
 
 /** Two stretches that share less than this part of the shorter one are different sections. */
 const SAME_SECTION = 0.5;
@@ -43,6 +44,9 @@ export function batchProblems(variants: readonly VariantManifest[], rights: Righ
     problems.push("visual_archetype: at least two variants must differ");
   if (first?.mode === "source_clip" && rest.every((v) => sameSection(sections(first), sections(v))))
     problems.push("at least two variants must come from a different section of the video");
+  const [plot, ...others] = variants.flatMap((v) => (v.story ? [v.story] : []));
+  if (plot && others.every((other) => samePlot(plot, other)))
+    problems.push("at least two stories must have another plot: change what happens, not the wording");
   // Permission is not enough to monetize: YouTube asks for something that the original does not have (specs §3.1).
   if (rights !== "own")
     variants.forEach((v, i) => {
@@ -62,6 +66,8 @@ export function briefProblems(manifest: VariantManifest, brief: CampaignBrief, i
   );
   if (!brief.allowed_archetypes.includes(manifest.visual_archetype))
     problems.push(`visual_archetype: the brief only allows ${brief.allowed_archetypes.join(", ")}`);
+  if (brief.mode === "story" && brief.story.style && manifest.story?.style !== brief.story.style)
+    problems.push(`style: the brief asks for ${brief.story.style}`);
   const total = manifest.scenes.reduce((sum, s) => sum + s.duration_sec, 0);
   const { min, max } = brief.duration_sec;
   if (total < min || total > max)

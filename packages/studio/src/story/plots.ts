@@ -23,6 +23,12 @@ function alike(a: string, b: string): boolean {
   return smallest > 0 && [...one].filter((word) => two.has(word)).length / smallest >= SAME;
 }
 
+type Plot = { premise: string; ending: string };
+
+/** The same premise with another ending is another story, and so is the reverse. */
+export const samePlot = (a: Plot, b: Plot): boolean =>
+  alike(a.premise, b.premise) && alike(a.ending, b.ending);
+
 /** The approved story whose premise and ending this one repeats. YouTube does not monetize that. */
 export function repeatedPlot(root: string, manifest: VariantManifest): string | null {
   const { story } = manifest;
@@ -36,8 +42,8 @@ export function repeatedPlot(root: string, manifest: VariantManifest): string | 
          WHERE status = 'winner' AND manifest_json ->> '$.mode' = 'story' AND id NOT IN (?, ?)`,
       )
       .all(manifest.variant_id, manifest.derived_from ?? "");
-    const twin = approved.find(
-      (old) => alike(String(old.premise), story.premise) && alike(String(old.ending), story.ending),
+    const twin = approved.find((old) =>
+      samePlot({ premise: String(old.premise), ending: String(old.ending) }, story),
     );
     return twin ? String(twin.id) : null;
   } finally {
