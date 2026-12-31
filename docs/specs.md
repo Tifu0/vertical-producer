@@ -422,4 +422,3 @@ Each point has a task that resolves it before building on top.
 | Whether Reels accept `is_ai_generated`: Meta lists it for containers in general | S4-06 | Label it by hand in the app                     |
 | 10 ms of Worker CPU                                                             | S4-02 | Move that step to the PC                        |
 | Local voice cloning that fits in 4 GB VRAM / CPU with permissive license        | Spike | Stay on recorded WAV voiceovers                 |
-| Exact `agy` settings key/file location for `useG1Credits`                       | S2-02 | `vs doctor` warns when it cannot verify it      |
