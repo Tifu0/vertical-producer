@@ -23,7 +23,7 @@ const MOODS = {
   smug: { anger: 0.25, browUp: 0.4, wide: 0.72, smile: 0.8, tilt: 0.08 },
 };
 
-/** Each one returns only what it moves. `near` is the arm next to the others and `far` the opposite one. */
+/** Each one gets the second, the end of the scene and the end of its own voice, and returns only what it moves. `near` is the arm next to the others and `far` the opposite one. */
 const ACTIONS = {
   idle: () => ({}),
   point: (t) => {
@@ -47,7 +47,7 @@ const ACTIONS = {
     const k = ramp(t, 0, 0.3);
     const arm = [0.2 * k, 0.12 + 1.95 * k + 0.12 * wave(t, 2.4) * k, 0.2];
     // The near arm goes up in front: to the side it would go into the other character.
-    const front = [2.2 * k, -0.1 * k, 0.35 + 0.1 * wave(t, 2.4) * k];
+    const front = [1.6 * k, -0.1 * k, 0.35 + 0.1 * wave(t, 2.4) * k];
     return { near: front, far: arm, hop: 0.05 * k * Math.abs(wave(t, 1.2)) };
   },
   jump: (t) => {
@@ -62,7 +62,11 @@ const ACTIONS = {
   },
   // It starts at the edge of the frame, not outside: the first words are often heard before the walk ends.
   walk_in: (t) => walk(t, 0.65 * (1 - ramp(t, 0, 0.9)), t < 0.9, -1),
-  walk_out: (t, end) => walk(t, 2.6 * ramp(t, end - 1.1, end), t > end - 1.1, 1),
+  // Whoever is talking hurries: the last word is still said on screen.
+  walk_out: (t, end, spoken) => {
+    const from = Math.max(end - 1.1, spoken - 0.1);
+    return walk(t, 2.6 * ramp(t, from, end), t > from, 1);
+  },
 };
 
 /** `away` is how many metres from the mark, and `heading` whether it goes back to it (-1) or leaves (1). */
@@ -82,7 +86,7 @@ function walk(t, away, moving, heading) {
 export function bodyPose(actor, t) {
   const { side, phase, duration, words, kicks } = actor;
   const mood = MOODS[actor.mood];
-  const move = ACTIONS[actor.action](t, duration);
+  const move = ACTIONS[actor.action](t, duration, words.at(-1)?.end ?? 0);
   const open = mouth(words, t);
   const speaking = words.some(({ start, end }) => t > start - 0.1 && t < end + 0.1) ? 1 : 0;
   // A small jump with wide eyes at each zoom, so that the strong word is also seen in the body.

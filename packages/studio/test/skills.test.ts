@@ -8,7 +8,7 @@ const SKILLS = join(import.meta.dirname, "../../../.claude/skills");
 const read = (skill: string, name: string): unknown =>
   JSON.parse(readFileSync(join(SKILLS, skill, `${name}.example.json`), "utf8"));
 
-test.each(["vertical-batch", "app-promo"])("the examples of /%s meet the contract", (skill) => {
+test.each(["vertical-batch", "app-promo", "story"])("the examples of /%s meet the contract", (skill) => {
   const brief = CampaignBrief.parse(read(skill, "brief"));
   const manifest = VariantManifest.parse(readManifest(read(skill, "variant")));
   expect(manifest).toMatchObject({ mode: brief.mode, profile_id: brief.profile_id });

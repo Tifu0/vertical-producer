@@ -36,7 +36,8 @@ const Character = z.strictObject({
 export const StoryIdea = z.strictObject({
   premise: z.string().min(10).max(600),
   tone: z.string().min(3).max(120),
-  style: Name.default("soft_blocks"),
+  /** `null` lets each variant choose its own. */
+  style: Name.nullable().default(null),
 });
 
 export const Story = z.strictObject({

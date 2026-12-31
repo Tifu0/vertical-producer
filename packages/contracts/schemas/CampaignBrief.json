@@ -502,9 +502,16 @@
               "maxLength": 120
             },
             "style": {
-              "default": "soft_blocks",
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{2,40}$"
+              "default": null,
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{2,40}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": ["premise", "tone"],

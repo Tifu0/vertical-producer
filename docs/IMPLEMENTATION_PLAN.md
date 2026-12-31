@@ -208,12 +208,13 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 - **Change:** the characters are built in code (S2-11), so there are no model files and no license exception to approve.
 - **Done:** a 45 s story with two characters, two sets and QA passed.
 
-### S2-14 · Story batches (Stories)
+### S2-14 · Story batches (Stories) · Done
 
 - **Depends on:** S2-07, S2-13.
-- **Files:** `.claude/skills/story/SKILL.md`, `packages/studio/src/commands/batch.ts`.
+- **Files:** `.claude/skills/story/`, `packages/studio/src/batch/check.ts`, `packages/studio/src/commands/batch.ts`.
 - **Before:** three variants with the same plot are rejected.
 - **Done:** **[PC] [You]** three variants from one premise of yours. Record the quota used.
+- **Measured on 2026-12-31:** three stories of 30 to 35 s from one premise passed QA at the first attempt, in about 13 min: 4 of voices and 8 of render, and never less than 1.7 GB of memory free. Claude did all the work, so the `agy` limits did not change.
 
 ---
 
