@@ -17,8 +17,8 @@ Starting research: [RESEARCH_REPORT.md](RESEARCH_REPORT.md) (in Spanish). When t
 | D7  | **If the cloud fails, the PC publishes** with the same code and the same lease.                                                                                                | Germán's decision. See §7.4.                                                                                                                                                                                                                                                                                                                 |
 | D8  | **GSAP forbidden.** Animation with CSS, WAAPI, Anime.js (MIT) and lottie-web (MIT).                                                                                            | Its [license](https://gsap.com/community/standard-license/) is not MIT/Apache/BSD. Possible exception through the process in [SECURITY_AND_COMPLIANCE.md §3.7](SECURITY_AND_COMPLIANCE.md#37-software-and-model-licenses).                                                                                                                   |
 | D9  | **The AI label is decided per platform and per criterion**, not by the fact of having used AI.                                                                                 | Germán's decision. See §6.                                                                                                                                                                                                                                                                                                                   |
-| D10 | **Batches in Spanish; the winner is localized into English** and published on the English account.                                                                             | Germán's decision: reuse each generation.                                                                                                                                                                                                                                                                                                    |
-| D11 | **Synthetic catalogue voice in v1.** Cloning Germán's voice is left for later.                                                                                                 | Germán's decision.                                                                                                                                                                                                                                                                                                                           |
+| D10 | **Spanish first on the four platforms; English only when worthwhile.** No English clipping with Spanish audio.                                                                   | Germán's decision (re-aligned 2026-12-31): reuse winners only where language matches expectations (dubbing required for Mode A EN).                                                                                                                                                                                                            |
+| D11 | **Recorded voiceovers first in v1, plus a local voice-cloning spike.** ZONOS3-Mini stays only as a provisional fallback/draft engine.                                          | Germán's decision (2026-12-31): ZONOS3-Mini catalogue voices sound robotic and lack documented origin/permission.                                                                                                                                                                                                                              |
 | D12 | **Native Windows first.** WSL2 only for what does not work on Windows. Docker is not needed in v1.                                                                             | FFmpeg, NVENC, Playwright and the agents already work on Windows. With 16 GB of RAM and 60 GB free, Docker takes resources away.                                                                                                                                                                                                             |
 
 ### Corrections to the report
@@ -80,13 +80,13 @@ Each table has a single owner and is not replicated. `publish_jobs.variant_id` p
 
 What each flow is for and their order are in [PRODUCT.md](PRODUCT.md). Everything after the manifest (render, QA, review, localization, publishing) is shared, and a flow only adds what the others cannot give it.
 
-| Flow              | Starts from                           | Mode                     | Section |
-| ----------------- | ------------------------------------- | ------------------------ | ------- |
-| **1 · Campaigns** | An app, a website or a product        | B · `zero_source`        | 3.2     |
-| **2 · Clipping**  | A long video, his or a creator's      | A · `source_clip`        | 3.1     |
-| **3 · Stories**   | A script with a cast of 3D characters | C · `story` (from S2-12) | 3.6     |
+| Flow              | Starts from                                      | Mode                     | Status / section            |
+| ----------------- | ------------------------------------------------ | ------------------------ | --------------------------- |
+| **Campaigns**     | An app, a website or a product                   | B · `zero_source`        | Code ready · §3.2           |
+| **Stories**       | A script with a cast of 3D (or planned 2D) chars | C · `story`              | 3D ready; 2D planned · §3.6 |
+| **Clipping**      | A long video, his or a creator's                 | A · `source_clip`        | Code ready; more automation planned · §3.1 |
 
-Each flow has its own `profile`, with its accounts, voice and style. While English has no accounts, §3.5 generates no English versions.
+Each flow has its own `profile`, with its accounts, voice and style. While English has no accounts (or `derived_locales` excludes `en`), §3.5 generates no English versions.
 
 ### 3.1 Clipping · Mode A · `source_clip`
 
@@ -129,6 +129,8 @@ A label is easy to change, so the first sentence (or the hook title of a clip) m
 
 ### 3.4 Review
 
+Target workflow (re-aligned 2026-12-31): propose three **ideas/scripts or fast drafts** first so Germán picks the winner before spending full render time, voice and QA on all three variants (with an optional second render for side-by-side comparison). **Current v1 code** still renders all three variants in `vs batch render` until the pitch-first / `--draft` task lands.
+
 1. `vs review <batch>` checks that each MP4 is still the one that passed QA, generates `batch_compare.html` (three columns, no server or external resources) and returns the paths of the MP4s.
 2. The agent opens each variant with `open_review({ title, videoPath })` and waits with `wait_for_feedback({ reviewId })`. That call returns `pending` after ~50 s; it is repeated up to 12 times and then stops.
 3. The agent translates the pins into a `ReviewPatch`. A comment it cannot translate goes to `unresolved` and it asks you; it does not make it up.
@@ -137,13 +139,13 @@ A label is easy to change, so the first sentence (or the hook title of a clip) m
 
 ### 3.5 Localization into English
 
-When the winner is approved, `vs localize <variant> <json>` creates a derived variant. Without the JSON, it prints the path of each text; the agent returns them in English. Only texts and voices can change: the picture stays the approved one. `vs` rejects it if any text that is seen or heard is missing.
+When the winner is approved and English is worthwhile for that flow (`derived_locales` includes `en` and there is an active `en` account), `vs localize <variant> <json>` creates a derived variant. Without the JSON, it prints the path of each text; the agent returns them in English. Only texts and voices can change: the picture stays the approved one. `vs` rejects it if any text that is seen or heard is missing.
 
-| Source | What changes in the English version                                                                     |
-| ------ | ------------------------------------------------------------------------------------------------------- |
-| Mode B | On-screen texts, English voice and copy. The duration of each scene is recalculated with the new audio. |
-| Mode C | The same as Mode B, with one English voice per character.                                               |
-| Mode A | Captions and copy in English; **the original Spanish audio is kept**. No dubbing in v1.                 |
+| Source | What changes in the English version                                                                                                                                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mode B | On-screen texts, English voice and copy. The duration of each scene is recalculated with the new audio.                                                                  |
+| Mode C | One English voice per character. **Current limitation:** `narrate.ts` only configures one English voice (`VOICES.en`), so multi-speaker stories need a second voice first. |
+| Mode A | **Held until dubbing exists** (re-aligned 2026-12-31). Do not ship English captions over Spanish audio.                                                                  |
 
 The derived version goes through the full QA and is a `winner` without another approval, as Germán asked; queueing it still asks him, like any `vs publish`. It is only generated if there is an active account with `locale = 'en'`, so as not to spend quota on something unpublishable. `--hold` keeps it waiting if you want to see it first, and then `vs approve` closes it. The same MP4 is never uploaded to two accounts on the same platform.
 
@@ -335,7 +337,7 @@ They come from what was learned on your channel and can be adjusted per profile:
 
 - Engine: ZONOS3-Mini with its ggml server on the CPU, only on `127.0.0.1`. Measured on the reference PC: 0.53 s of compute per second of audio, 2 GB of RAM and 2.5% wrong words in Spanish (0.9% in English). The GPU gains little and gets occupied. Installation in [tools/zonos3](../tools/zonos3/README.md).
 - Qwen3-TTS 0.6B is discarded: 3.57 s per second of audio with the GPU, with sentences above the 4 s limit, and its dependencies would need license exceptions.
-- The voices are provisional. Germán may end up recording his own or using a clone of it. The engine is changed with another `TtsEngine`; a recording comes in as WAV and uses the same transcription to get the timings.
+- The voices from ZONOS3-Mini are provisional and **sound robotic to Germán**. Planned v1 path (2026-12-31): ingest short voiceovers recorded by Germán (15–30 s WAV, cleaned and timed with the same transcription step) while evaluating a local voice-cloning model that fits in 4 GB VRAM / CPU. The engine is changed with another `TtsEngine`; a recording comes in as WAV and uses the same transcription to get the timings.
 - **Unclear:** the ZONOS3-Mini catalogue does not say who recorded the voices or with what permission.
 - The normalizer turns dates, amounts, percentages, acronyms and versions into words in both languages. The contract rejects any digit in `tts_spoken_text`.
 - Pauses longer than 0.35 s are cut down to that before the take is transcribed: the model stops for up to 1.5 s after a full stop. The change goes into the cache key, so voices are generated again once and `duration_sec` may have to be shortened.
@@ -419,3 +421,5 @@ Each point has a task that resolves it before building on top.
 | Instagram with standard access on own account                                   | S4-06 | Assisted                                        |
 | Whether Reels accept `is_ai_generated`: Meta lists it for containers in general | S4-06 | Label it by hand in the app                     |
 | 10 ms of Worker CPU                                                             | S4-02 | Move that step to the PC                        |
+| Local voice cloning that fits in 4 GB VRAM / CPU with permissive license        | Spike | Stay on recorded WAV voiceovers                 |
+| Exact `agy` settings key/file location for `useG1Credits`                       | S2-02 | `vs doctor` warns when it cannot verify it      |

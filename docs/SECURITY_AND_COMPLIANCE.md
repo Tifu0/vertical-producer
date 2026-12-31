@@ -75,7 +75,7 @@ No filter detects every injection. The defence that counts is that, even if the 
 | X API, and its $0.20 surcharge per post with a link | There is no API adapter in v1. The contract also rejects links and bare domains in the X text |
 | R2 overage                                          | 5 GB cap in `vs`, deletion 24 h after publishing and expiry after 7 days                      |
 | Workers                                             | Free plan: at the limit it fails, it does not bill                                            |
-| Google AI credits                                   | `useG1Credits` disabled; `vs doctor` checks it                                                |
+| Google AI credits                                   | `useG1Credits` disabled; `vs doctor` checks known settings paths and warns if unverifiable    |
 | Runaway quota use                                   | 25% reserve, a maximum of two automatic fixes per variant, and a cost record per batch        |
 
 ### 3.6 Copyright and Content ID
