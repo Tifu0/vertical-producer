@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { hostname } from "node:os";
 import type { PublishJob } from "@vs/contracts";
 import { type ApiPlatform, type Fetch, type Runner, renew } from "@vs/publisher";
@@ -51,8 +51,27 @@ export async function localRunner(root: string, { sql }: Store, { secrets, fetch
       return `${url}/${job.r2_key}`;
     },
     media: async (job) => {
-      const data = new Uint8Array(readFileSync(videoOf(root, job)));
-      return { size: data.length, read: async (from, to) => data.slice(from, to) };
+      const file = videoOf(root, job);
+      const { size } = statSync(file);
+      return {
+        size,
+        read: async (from, to) => {
+          const length = Math.max(0, to - from);
+          const chunk = new Uint8Array(new ArrayBuffer(length));
+          const fd = openSync(file, "r");
+          try {
+            let offset = 0;
+            while (offset < length) {
+              const read = readSync(fd, chunk, offset, length - offset, from + offset);
+              if (read === 0) break;
+              offset += read;
+            }
+          } finally {
+            closeSync(fd);
+          }
+          return chunk;
+        },
+      };
     },
   };
   return {

@@ -7,7 +7,7 @@ import { parsePublish, publish } from "../../src/commands/publish.js";
 import { connectManual } from "../../src/publishing/accounts.js";
 import { openStore, tokenKey } from "../../src/publishing/store.js";
 import { newRoot, reviewBatch } from "../review/fixture.js";
-import { fakePc, type Pc } from "./fixture.js";
+import { fakePc, type Pc, writeCloud } from "./fixture.js";
 
 let root: string;
 let ids: string[];
@@ -149,4 +149,53 @@ test("a command that is not complete is not guessed", () => {
   ])
     expect(parse(bad), bad).toBeNull();
   expect(parse("run --wait --local")).toMatchObject({ wait: true, takeOver: true });
+});
+
+test("cloud queue uploads a shared MP4 once and deletes it if enqueue fails", async () => {
+  const { database } = await import("../../../publisher/test/setup.js");
+  const d1 = database();
+  try {
+    writeCloud(root);
+    await pc.secrets.set("cloudflare-token", DECOY);
+    const uploads: string[] = [];
+    const deletes: string[] = [];
+    let failEnqueue = false;
+    const cloudFetch: typeof fetch = async (url, init = {}) => {
+      if (url.toString().includes("/d1/")) {
+        const { sql, params } = JSON.parse(String(init.body));
+        if (failEnqueue && String(sql).startsWith("INSERT INTO publish_jobs"))
+          return Response.json({ success: false, errors: [{ message: "d1 down" }] });
+        return Response.json({ success: true, result: [{ results: d1.prepare(sql).all(...params) }] });
+      }
+      if (init.method === "PUT") {
+        uploads.push(String(url));
+        return Response.json({ success: true });
+      }
+      if (init.method === "DELETE") {
+        deletes.push(String(url));
+        return Response.json({ success: true });
+      }
+      return Response.json({ success: true, result: [{ size: 1 }], result_info: { is_truncated: false } });
+    };
+    const tools = { ...pc.tools, fetch: cloudFetch };
+    const store = await openStore(root, pc.secrets, cloudFetch);
+    const key = await tokenKey(pc.secrets);
+    await addAccount(store.sql, key, "instagram");
+    await addAccount(store.sql, key, "tiktok");
+
+    const options = parsePublish(`queue ${ids[0]} --at 2026-12-31T14:00:00Z`.split(" "));
+    if (!options) throw new Error("invalid");
+    expect(await publish(options, root, pc.print, tools)).toBe(0);
+    expect(uploads).toHaveLength(1);
+    expect(deletes).toHaveLength(0);
+
+    // A fresh variant whose first enqueue fails must not leave an orphan in R2.
+    d1.exec("DELETE FROM publish_jobs");
+    failEnqueue = true;
+    await expect(publish(options, root, pc.print, tools)).rejects.toThrow(/d1 down/);
+    expect(uploads).toHaveLength(2);
+    expect(deletes).toHaveLength(1);
+  } finally {
+    d1.close();
+  }
 });

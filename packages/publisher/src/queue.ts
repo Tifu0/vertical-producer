@@ -124,7 +124,8 @@ async function assertReady(runner: Runner, context: StepContext): Promise<void> 
   if (job.platform !== "tiktok") return;
   const [drafts] = await runner.sql(
     `SELECT count(*) AS n FROM publish_jobs
-     WHERE social_account_id = :id AND status = 'inbox_sent' AND next_attempt_at > :since`, // since when it is there
+     WHERE social_account_id = :id AND status = 'inbox_sent'
+       AND COALESCE(inbox_sent_at, next_attempt_at) > :since`,
     { id: account.id, since: iso(now.getTime() - DAY) },
   );
   if (Number(drafts?.n) >= PENDING_DRAFTS)
@@ -139,14 +140,25 @@ async function saveStep(runner: Runner, row: Row, step: Step): Promise<void> {
   const from = String(row.status);
   if (step.status !== from) assertTransition(JOB, from, step.status);
   const at = runner.now();
+  // Keep the retry count across preparing/processing/publishing so repeated requeues hit MAX_ATTEMPTS.
+  const finished = step.status === "published" || step.status === "inbox_sent";
   const again = step.status === "queued";
-  const attempts = again ? Number(row.attempt_count) + 1 : 0;
-  if (attempts >= MAX_ATTEMPTS) throw new PublishError("permanent", "the platform failed too many times");
+  const attempts = finished ? 0 : again ? Number(row.attempt_count) + 1 : Number(row.attempt_count);
+  if (attempts >= MAX_ATTEMPTS) {
+    assertTransition(JOB, from, "failed");
+    await save(runner, String(row.id), {
+      ...{ status: "failed", attempt_count: MAX_ATTEMPTS, error_class: "permanent" },
+      last_error: "the platform failed too many times",
+      next_attempt_at: at.toISOString(),
+    });
+    return;
+  }
   await save(runner, String(row.id), {
     ...{ status: step.status, attempt_count: attempts, error_class: null, last_error: null },
     next_attempt_at: (step.after ?? at).toISOString(),
     remote_upload_ref: step.ref === undefined ? (row.remote_upload_ref ?? null) : step.ref,
     ...(step.post && { remote_post_id: step.post.id, remote_post_url: step.post.url }),
+    ...(step.status === "inbox_sent" && { inbox_sent_at: at.toISOString() }),
     ...(step.status === "published" && { published_at: (step.after ?? at).toISOString() }),
   });
 }
@@ -201,7 +213,8 @@ export async function runOne(runner: Runner): Promise<Outcome | null> {
       row.status = "preparing";
     }
     const context = await contextOf(runner, row);
-    if (context.status === "preparing") await assertReady(runner, context);
+    // Re-check account identity whenever starting a fresh upload/container, even after a retry in processing.
+    if (context.status === "preparing" || context.ref === null) await assertReady(runner, context);
     const step = await adapterOf(context.job).step(context);
     await saveStep(runner, row, step);
     return done(step.status);
@@ -262,11 +275,12 @@ export async function retry(sql: Sql, id: string, now: Date): Promise<void> {
 
 /** Asks the platforms about the orders whose answer was lost. */
 export async function resolveLost(runner: Runner): Promise<Outcome[]> {
-  const { sql, now, owner, leaseMs } = runner;
+  const { sql, now, executor, owner, leaseMs } = runner;
   const lost = await sql(
     `UPDATE publish_jobs SET lease_owner = :owner, lease_until = :until
-     WHERE status = 'needs_check' AND (lease_until IS NULL OR lease_until < :now) RETURNING *`,
-    { owner, now: now().toISOString(), until: iso(now().getTime() + leaseMs) },
+     WHERE status = 'needs_check' AND executor = :executor
+       AND (lease_until IS NULL OR lease_until < :now) RETURNING *`,
+    { owner, executor, now: now().toISOString(), until: iso(now().getTime() + leaseMs) },
   );
   const outcomes: Outcome[] = [];
   for (const row of lost) {

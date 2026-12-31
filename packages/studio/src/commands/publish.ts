@@ -18,7 +18,7 @@ import type { z } from "zod";
 import { withDatabase } from "../db.js";
 import { safePath } from "../paths.js";
 import { accountsOf } from "../publishing/accounts.js";
-import { uploadVideo } from "../publishing/bucket.js";
+import { deleteVideo, uploadVideo } from "../publishing/bucket.js";
 import { creativeTags, planJobs } from "../publishing/jobs.js";
 import { localRunner, videoOf } from "../publishing/runner.js";
 import { type Secrets, systemSecrets } from "../publishing/secrets.js";
@@ -94,13 +94,27 @@ async function queue(
     print("nothing has been queued");
     return 0;
   }
+  const uploaded = new Set<string>();
+  const committed = new Set<string>();
+  const cloudToken =
+    store.cloud && jobs.some((job) => job.executor === "cloud")
+      ? ((await tools.secrets.get("cloudflare-token")) ?? "")
+      : "";
   for (const job of jobs) {
-    if (job.executor === "cloud" && store.cloud && "r2_key" in job && job.r2_key) {
-      const token = (await tools.secrets.get("cloudflare-token")) ?? "";
+    const key = job.executor === "cloud" && store.cloud && "r2_key" in job ? job.r2_key : null;
+    if (key && store.cloud && !uploaded.has(key)) {
       const data = new Uint8Array(readFileSync(videoOf(root, job)));
-      await uploadVideo(tools.fetch, store.cloud, token, job.r2_key, data);
+      await uploadVideo(tools.fetch, store.cloud, cloudToken, key, data);
+      uploaded.add(key);
     }
-    await enqueue(store.sql, job, creativeTags(variant), tools.now());
+    try {
+      await enqueue(store.sql, job, creativeTags(variant), tools.now());
+      if (key) committed.add(key);
+    } catch (error) {
+      if (key && store.cloud && uploaded.has(key) && !committed.has(key))
+        await deleteVideo(tools.fetch, store.cloud, cloudToken, key).catch(() => {});
+      throw error;
+    }
     print(`${job.job_id}  ${job.platform}  ${local(job.scheduled_at)}  ${job.executor}`);
   }
   print("There are 10 minutes to call it off: vs publish cancel <job>");

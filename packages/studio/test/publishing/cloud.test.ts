@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { decrypt, type Fetch, importKey, placeOf } from "@vs/publisher";
+import { decrypt, type Fetch, fileSql, importKey, placeOf } from "@vs/publisher";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { addAccount, DECOY, database } from "../../../publisher/test/setup.js";
 import { cloud, parseCloud, rotateKey, workerSecrets } from "../../src/commands/cloud.js";
@@ -100,6 +100,34 @@ test("a rotated key opens every token, and the old one opens none", async () => 
   expect(row?.token_version).toBe(2);
 });
 
+test("rotateKey rolls back updated accounts and restores the old key if a later update fails", async () => {
+  writeCloud(root);
+  await pc.secrets.set("cloudflare-token", DECOY);
+  const oldKey = await tokenKey(pc.secrets);
+  const oldRaw = pc.kept.get("token-key");
+  await addAccount(fileSql(d1), oldKey, "youtube");
+  await addAccount(fileSql(d1), oldKey, "instagram");
+  let updates = 0;
+  const flaky: Fetch = async (url, init = {}) => {
+    if (url.includes("/d1/")) {
+      const { sql, params } = JSON.parse(String(init.body));
+      if (sql.startsWith("UPDATE social_accounts")) {
+        updates++;
+        if (updates === 2) return Response.json({ success: false, errors: [{ message: "network drop" }] });
+      }
+      return Response.json({ success: true, result: [{ results: d1.prepare(sql).all(...params) }] });
+    }
+    return Response.json({ success: true });
+  };
+  await expect(rotateKey(root, pc.print, { ...pc.tools, fetch: flaky })).rejects.toThrow(/network drop/);
+  expect(pc.kept.get("token-key")).toBe(oldRaw);
+  const rows = d1.prepare("SELECT id, access_token_enc FROM social_accounts ORDER BY id").all();
+  for (const row of rows)
+    expect(
+      await decrypt(oldKey, String(row.access_token_enc), placeOf(String(row.id), "access_token_enc")),
+    ).toBe(DECOY);
+});
+
 test("the Worker only receives what it needs", async () => {
   await expect(workerSecrets(root, pc.secrets)).rejects.toThrow(/connect Cloudflare first/);
   writeCloud(root);
@@ -135,6 +163,14 @@ test("through the tunnel only the video that was added can be seen, also in part
       "bytes 2-4/10",
       "234",
     ]);
+    const suffix = await get("m/abc.mp4?v=1", "bytes=-2");
+    expect([suffix.status, suffix.headers.get("content-range"), await suffix.text()]).toEqual([
+      206,
+      "bytes 8-9/10",
+      "89",
+    ]);
+    expect(suffix.headers.get("x-robots-tag")).toBe("noindex");
+    expect(suffix.headers.get("cache-control")).toBe("private, max-age=3600");
     expect((await get("m/abc.mp4", "bytes=10-")).status).toBe(416);
     expect((await get("a.mp4")).status).toBe(404);
     expect((await get("../a.mp4")).status).toBe(404);
