@@ -21,14 +21,18 @@ function sameSection(a: Section[], b: Section[]): boolean {
   return shared.reduce((sum, s) => sum + s, 0) >= SAME_SECTION * Math.min(seconds(a), seconds(b));
 }
 
-/** What is seen and read first. Punctuation and capitals do not make another hook. */
-function opening({ scenes: [first] }: VariantManifest): string {
+/** What is seen and read first. */
+export function openingOf({ scenes: [first] }: VariantManifest): string {
   const text = first?.renderer === "clip" ? (first.hook_title ?? first.caption_text) : first?.caption_text;
-  return (text ?? "")
+  return text ?? "";
+}
+
+/** Punctuation and capitals do not make another hook. */
+const opening = (manifest: VariantManifest) =>
+  openingOf(manifest)
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-}
 
 const repeats = (values: readonly string[]) => new Set(values).size < values.length;
 

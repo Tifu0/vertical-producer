@@ -5,10 +5,10 @@ import type { DatabaseSync } from "node:sqlite";
 import { assertTransition, BATCH, CampaignBrief, Id, VARIANT, type VariantManifest } from "@vs/contracts";
 import { narrate } from "../audio/tts/narrate.js";
 import { batchProblems, briefProblems } from "../batch/check.js";
-import { localMigrations, migrate, openDatabase } from "../db.js";
+import { openMigrated, withDatabase } from "../db.js";
 import { storedSource } from "../ingest/index.js";
 import { withHeavyLock } from "../lock.js";
-import { databasePath, safePath } from "../paths.js";
+import { safePath } from "../paths.js";
 import { readManifest } from "../qa/content.js";
 import { batchHistory, type Fractions, planBatches, readUsage } from "../quota.js";
 import { manifestProblems, renderVariant } from "./render.js";
@@ -29,21 +29,6 @@ const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"
 const hashOf = (manifest: VariantManifest) =>
   createHash("sha256").update(JSON.stringify(manifest)).digest("hex");
 const errorText = (error: unknown) => (error as Error).message;
-
-function openMigrated(root: string): DatabaseSync {
-  const db = openDatabase(databasePath(root));
-  migrate(db, localMigrations());
-  return db;
-}
-
-function withDatabase<T>(root: string, job: (db: DatabaseSync) => T): T {
-  const db = openMigrated(root);
-  try {
-    return job(db);
-  } finally {
-    db.close();
-  }
-}
 
 /** What the batch comes from, outside the brief. A story comes from nothing else. */
 function sourceRef(brief: CampaignBrief): string | null {

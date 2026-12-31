@@ -222,12 +222,9 @@ Order set by Germán: clipping, campaigns, stories. The S2-11 experiment can go 
 
 **Goal:** three variants, two pins from you, a corrected v2 and a winner with an English version, with less than 5 minutes of your time.
 
-### S3-01 · Comparison
+### S3-01 · Comparison · Done
 
-- **Depends on:** S2-07.
-- **Files:** `packages/studio/src/review/compare.ts`.
-- **Before:** the HTML makes no external requests; a title with HTML is shown as text; only one video plays sound at a time.
-- **Done:** `vs review <batch>` opens three columns with hook, duration, QA warnings and AI label per network.
+- **Includes:** `vs review <batch>` leaves `batch_compare.html` with the three variants in columns: hook, duration, QA warnings and AI label per network. It also prints what a `ReviewPatch` needs about each one.
 
 ### S3-02 · FrameJam connection · [PC]
 
