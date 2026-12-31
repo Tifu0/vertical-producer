@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { Locale, Rights } from "@vs/contracts";
-import { transcribe } from "../audio/transcribe.js";
+import { createTranscriber } from "../audio/transcribe.js";
 import { download } from "../ingest/download.js";
 import { detectFaces } from "../ingest/faces.js";
 import { type IngestOptions, ingest as run } from "../ingest/index.js";
@@ -30,7 +30,12 @@ export async function ingest(
   print: (line: string) => void,
 ): Promise<number> {
   const started = Date.now();
-  const source = await withHeavyLock(root, () => run(root, options, { transcribe, detectFaces, download }));
+  const listener = createTranscriber(root);
+  const source = await withHeavyLock(root, () =>
+    run(root, options, { transcribe: listener.transcribe, detectFaces, download }).finally(() =>
+      listener.close(),
+    ),
+  );
   print(`workspace/sources/${source.sha256}`);
   print(
     `${Math.round(source.duration_sec)} s of video, ${source.shots.length + 1} shots, ` +

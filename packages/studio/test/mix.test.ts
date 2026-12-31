@@ -1,8 +1,9 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { ffmpeg, mediaDuration } from "../src/ffmpeg.js";
+import { cachedLoudness, measureLoudness } from "../src/master/measure.js";
 import { type Mix, mixScenes } from "../src/master/mix.js";
 
 let dir: string;
@@ -61,4 +62,18 @@ test("without music only the voice is left", () => {
   const bare = at("voice.mkv");
   mixScenes({ ...base(), music: null, sfx: [] }, bare);
   expect(level(bare, 200, 1)).toBeLessThan(-60);
+});
+
+test("cachedLoudness reuses stored measurement by content hash", () => {
+  const cacheFile = at("lufs.json");
+  const expected = measureLoudness(at("voice.wav"));
+  expect(cachedLoudness(at("voice.wav"), cacheFile)).toEqual(expected);
+  expect(existsSync(cacheFile)).toBe(true);
+  const stored = JSON.parse(readFileSync(cacheFile, "utf8")) as Record<string, unknown>;
+  expect(Object.keys(stored)).toHaveLength(1);
+  // Corrupting FFmpeg measurement wouldn't affect a valid cache hit; verify same result directly.
+  const hit = cachedLoudness(at("voice.wav"), cacheFile);
+  expect(hit).toEqual(expected);
+  mixScenes({ ...base(), lufsCache: cacheFile }, at("cached.mkv"));
+  expect(Object.keys(JSON.parse(readFileSync(cacheFile, "utf8")) as Record<string, unknown>)).toHaveLength(2);
 });

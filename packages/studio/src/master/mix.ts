@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { ffmpeg } from "../ffmpeg.js";
-import { measureLoudness } from "./measure.js";
+import { cachedLoudness, measureLoudness } from "./measure.js";
 
 export type Cue = { file: string; at: number; duration: number };
 export type Mix = {
@@ -9,6 +9,7 @@ export type Mix = {
   voices: readonly Cue[];
   music: { file: string; ducking: boolean } | null;
   sfx: readonly { file: string; at: number; gainDb: number }[];
+  lufsCache?: string;
 };
 
 const FADE_SEC = 0.03;
@@ -19,8 +20,8 @@ const DUCK = "sidechaincompress=threshold=0.03:ratio=6:attack=20:release=350";
 const STEREO = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo";
 
 /** Fixed gain, so voice and music keep the same distance whatever level the files have. */
-function gainTo(target: number, file: string): string {
-  const { lufs } = measureLoudness(file);
+function gainTo(target: number, file: string, lufsCache?: string): string {
+  const { lufs } = lufsCache ? cachedLoudness(file, lufsCache) : measureLoudness(file);
   if (!Number.isFinite(lufs)) throw new Error(`${file} is silent`);
   return `volume=${(target - lufs).toFixed(2)}dB`;
 }
@@ -30,7 +31,7 @@ const fades = (duration: number) =>
 const delay = (at: number) => `adelay=${Math.round(at * 1000)}:all=1`;
 
 /** Joins the scenes without re-encoding and mixes the sound. `output` is .mkv: it takes H.264 with lossless audio. */
-export function mixScenes({ videos, duration, voices, music, sfx }: Mix, output: string): void {
+export function mixScenes({ videos, duration, voices, music, sfx, lufsCache }: Mix, output: string): void {
   const list = `${output}.txt`;
   writeFileSync(
     list,
@@ -48,7 +49,11 @@ export function mixScenes({ videos, duration, voices, music, sfx }: Mix, output:
   const whole = `apad,atrim=end=${duration}`;
   const tracks: string[] = [];
   voices.forEach((cue, i) => {
-    add(cue.file, `${gainTo(VOICE_LUFS, cue.file)},${fades(cue.duration)},${delay(cue.at)}`, `v${i}`);
+    add(
+      cue.file,
+      `${gainTo(VOICE_LUFS, cue.file, lufsCache)},${fades(cue.duration)},${delay(cue.at)}`,
+      `v${i}`,
+    );
   });
   if (voices.length > 0) {
     const labels = voices.map((_, i) => `[v${i}]`).join("");
@@ -56,7 +61,7 @@ export function mixScenes({ videos, duration, voices, music, sfx }: Mix, output:
     tracks.push("[voice]");
   }
   if (music) {
-    const chain = `atrim=end=${duration},${gainTo(MUSIC_LUFS, music.file)},${fades(duration)}`;
+    const chain = `atrim=end=${duration},${gainTo(MUSIC_LUFS, music.file, lufsCache)},${fades(duration)}`;
     add(music.file, chain, "music", ["-stream_loop", "-1"]);
     if (music.ducking && voices.length > 0) {
       filters.push("[voice]asplit[spoken][key]", `[music][key]${DUCK}[ducked]`);
