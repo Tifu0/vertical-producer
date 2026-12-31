@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -11,14 +11,10 @@ import { withHeavyLock } from "../lock.js";
 import { safePath } from "../paths.js";
 import { readManifest } from "../qa/content.js";
 import { batchHistory, type Fractions, planBatches, readUsage } from "../quota.js";
-import { manifestProblems, renderVariant } from "./render.js";
+import { hashOf, insertVariant } from "../review/variants.js";
+import { manifestProblems, type Render, renderVariant } from "./render.js";
 
 type Print = (line: string) => void;
-type Render = (
-  root: string,
-  manifest: VariantManifest,
-  brief: CampaignBrief,
-) => ReturnType<typeof renderVariant>;
 
 const SLOTS = [1, 2, 3] as const;
 /** Between the three variants. Beyond this, the agent is spending quota without knowing what is wrong. */
@@ -26,8 +22,6 @@ const MAX_QA_FAILURES = 3;
 
 const folderOf = (id: string) => `workspace/batches/${Id.parse(id)}`;
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
-const hashOf = (manifest: VariantManifest) =>
-  createHash("sha256").update(JSON.stringify(manifest)).digest("hex");
 const errorText = (error: unknown) => (error as Error).message;
 
 /** What the batch comes from, outside the brief. A story comes from nothing else. */
@@ -154,24 +148,7 @@ function saveResult(
       clip.source_sha256,
       manifest.batch_id,
     );
-  db.prepare(
-    `INSERT INTO variants(id, batch_id, variant_slot, version, visual_archetype, hook_strategy, manifest_json,
-       manifest_sha256, mp4_path, mp4_sha256, duration_sec, ai_facts_json, disclosure_json, qa_report_json,
-       status, qa_failures)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET visual_archetype = excluded.visual_archetype,
-       hook_strategy = excluded.hook_strategy, manifest_json = excluded.manifest_json,
-       manifest_sha256 = excluded.manifest_sha256, mp4_path = excluded.mp4_path, mp4_sha256 = excluded.mp4_sha256,
-       duration_sec = excluded.duration_sec, ai_facts_json = excluded.ai_facts_json,
-       disclosure_json = excluded.disclosure_json, qa_report_json = excluded.qa_report_json,
-       status = excluded.status, qa_failures = qa_failures + excluded.qa_failures`,
-  ).run(
-    ...[manifest.variant_id, manifest.batch_id, slot, manifest.version, manifest.visual_archetype],
-    ...[manifest.hook_strategy, JSON.stringify(manifest), hashOf(manifest), mp4, report.mp4_sha256],
-    manifest.scenes.reduce((sum, s) => sum + s.duration_sec, 0),
-    ...[JSON.stringify(manifest.compliance.ai_facts), JSON.stringify(manifest.compliance.disclosure)],
-    ...[JSON.stringify(report), status, status === "qa_failed" ? 1 : 0],
-  );
+  insertVariant(db, { slot, manifest, mp4, report, status });
 }
 
 /** Renders what is missing or has changed. Returns whether the three variants pass QA. */

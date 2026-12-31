@@ -45,6 +45,12 @@ export function manifestProblems(
   });
 }
 
+export type Render = (
+  root: string,
+  manifest: VariantManifest,
+  brief: CampaignBrief,
+) => ReturnType<typeof renderVariant>;
+
 /** From the manifest to the master with its QA report. */
 export async function renderVariant(
   root: string,
